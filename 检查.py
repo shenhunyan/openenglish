@@ -25,7 +25,7 @@ print('=== 1. 基本结构 ===')
 chk('meta' in D and D['meta']['ver'].startswith('v'), 'meta.ver 存在（%s）' % D.get('meta', {}).get('ver'))
 chk('OE' in html and 'window.OE' in html, 'window.OE 对外接口存在')
 chk('PAPER_TYPES' in html and 'buildPaper' in html, '组卷题型表与生成函数存在')
-for v in ['home','words','phrases','phon','grammar','wordform','confuse','exam','quiz','paper']:
+for v in ['home','words','phrases','phon','grammar','lexis','wordform','confuse','exam','quiz','paper']:
     chk('data-v="%s"' % v in html and 'VIEWS.%s' % v in html, '视图 %s 存在' % v)
 
 print('=== 2. 语音 ===')
@@ -55,12 +55,39 @@ _tlv = {}
 for t in D['tenses']: _tlv[t[5]] = _tlv.get(t[5], 0) + 1
 chk(_tlv == {'初中': 8, '高中': 8}, '时态级别：初中 8 / 高中 8（实际 %s）' % _tlv)
 chk(len(D['passive']) == 9 and len(D['nonfinite']) == 10, '被动 9 / 非谓语 10')
-chk(len(D['clauses']) == 10 and len(D['modals']) == 10 and len(D['patterns']) == 10, '从句 10 / 情态 10 / 句式 10')
+chk('｜' in json.dumps(D, ensure_ascii=False) and 'jl(' in html, '例句双例分隔符（｜）与渲染函数存在')
+chk(len(D['clauses']) == 16 and len(D['modals']) == 10 and len(D['patterns']) == 10, '从句 16 / 情态 10 / 句式 10')
 chk(len(D['preps']) == 13 and len(D['conj']) == 13 and len(D['agreement']) == 10, '介词 13 / 连词 13 / 主谓一致 10')
 chk(len(D.get('prep_colloc', [])) == 98 and all(len(r) == 4 for r in D['prep_colloc']), '介词搭配 98 条 × 4 列')
 chk(len(D.get('basic_verbs', [])) == 50 and set(D['basic_verbs']) <= {v[0] for v in D['verbs']}, '小学基础动词 50 个均在动词表内')
 chk(len(D['confuse']) == 30 and all(len(c) == 5 for c in D['confuse']), '易混词 30 组 × 5 列')
 chk(len({c[0] for c in D['confuse']}) == 30, '易混词组名不重复')
+
+print('=== 4b. 句子 / 词类 / 短语（v0.2 新增）===')
+chk(len(D['sent_parts']) == 9 and all(len(r) == 4 for r in D['sent_parts']), '句子成分 9 项 × 4 列')
+chk(len(D['basic_patterns']) == 6 and all(len(r) == 5 for r in D['basic_patterns']), '基本句型 6 行（SV/SVO/SVP/SVOO/SVOC/there be）× 5 列')
+chk(len(D['sent_struct']) == 4 and len(D['sent_func']) == 8, '句子结构 4 类 / 句子用途 8 类')
+chk(len(D['inversion']) == 12 and all(len(r) == 4 for r in D['inversion']), '倒装 12 条 × 4 列')
+chk(len(D['subjunctive']) == 14 and all(len(r) == 4 for r in D['subjunctive']), '虚拟语气 14 类 × 4 列')
+chk(all(len(c) == 4 for c in D['clauses']) and len({c[0] for c in D['clauses']}) == 16, '从句 16 类 × 4 列、类别不重')
+chk(len(D['pronouns']) == 8 and all(len(r) == 6 for r in D['pronouns']), '人称代词 8 行 × 6 列')
+chk(len(D['pronoun_notes']) == 9 and len(D['articles']) == 10 and len(D['comparison']) == 14, '代词用法 9 / 冠词 10 / 比较级 14')
+chk(len(D['numerals']) == 10 and len(D['noun_notes']) == 10, '数词 10 / 名词要点 10')
+chk(len(D['phrase_notes']) == 38 and all(len(r) == 3 for r in D['phrase_notes']), '短语易混用法 38 组 × 3 列')
+
+# 例句池答案必须能在对应数据表的类别名中找到（防止选项缺失导致题目作废）
+_cls_names = {c[0] for c in D['clauses']}
+chk(all(c[1] in _cls_names for c in D['clause_q']), '从句例句池答案均在 16 类从句名下')
+chk(len(D['clause_q']) >= 40 and len({c[0] for c in D['clause_q']}) == len(D['clause_q']), '从句例句池 ≥40 条且句子不重复（%d）' % len(D['clause_q']))
+chk(len({c[1] for c in D['clause_q']}) == 16, '从句例句池覆盖全部 16 类')
+_st_names = {s[0] for s in D['sent_struct']}
+chk(all(s[1] in _st_names for s in D['sent_q']), '句子结构例句池答案均在 4 类结构名下')
+_fn_names = {s[0] for s in D['sent_func']}
+chk(all(s[1] in _fn_names for s in D['func_q']), '句子用途例句池答案均在 8 类用途名下')
+_po = set(D['pattern_opts'])
+chk(all(p[1] in _po for p in D['pattern_q']), '特殊句式例句池答案均在选项池内')
+chk(len(D['pattern_opts']) == 10 and len(D['pattern_q']) == 30, '特殊句式选项池 10 / 例句池 30')
+chk(len({p[0] for p in D['pattern_q']}) == len(D['pattern_q']), '特殊句式例句不重复')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']
@@ -73,11 +100,12 @@ chk(all(len(w) == 7 and all(str(x).strip() for x in w[:6]) for w in W), '每词 
 chk(all(w[0].isascii() and w[0].isalpha() for w in W), '单词为纯字母')
 chk(all('/' not in w[1] and w[1] for w in W), '音标字段无斜杠包裹、非空')
 chk(sum(1 for w in W if w[2] in ('n.','v.','adj.','adv.','pron.','num.','art.','prep.','conj.','interj.') or '/' in w[2]) == len(W), '词性均为常见缩写或组合')
-chk(len(P) == 105 and len({p[0] for p in P}) == 105, '短语 105 条不重复')
+chk(len(P) == 540 and len({p[0] for p in P}) == len(P), '短语 540 条不重复（实际 %d）' % len(P))
 plv = {}
 for p in P: plv[p[2]] = plv.get(p[2], 0) + 1
-chk(plv == {'初中': 75, '高中': 30}, '短语级别 初中75/高中30（实际 %s）' % plv)
+chk(plv == {'初中': 316, '高中': 224}, '短语级别 初中316/高中224（实际 %s）' % plv)
 chk(all(len(p) == 4 and all(str(x).strip() for x in p) for p in P), '短语 4 列齐全')
+chk(len({p[3] for p in P}) == 7, '短语 7 类（实际 %s）' % sorted({p[3] for p in P}))
 
 print('=== 6. 课标 / 题型 ===')
 chk(len(D['levels']) == 8, '分级 8 行（课标三级 + 高中）')
@@ -88,7 +116,7 @@ chk('3500' in json.dumps(D['vocab_notes'], ensure_ascii=False), '词汇量口径
 
 print('=== 7. 组卷题型 ===')
 chk('PAPER_TYPES' in html and 'PAPER_GROUPS' in html, '题型表与分组存在')
-for tid in ['meaning','cnmatch','spell','ipa','verb','phrase','confuse','tense','prep','pos']:
+for tid in ['meaning','cnmatch','spell','ipa','verb','phrase','confuse','tense','prep','pos','clausetype','senttype','functype','pattype','phrasematch']:
     chk(tid in html, '题型 id %s 存在' % tid)
 chk(html.count('p-tcb') >= 1 and 'p-gcb' in html and 'p-key' in html and 'p-print' in html, '组卷台控件齐全')
 chk('function buildPaper' in html and 'function paperToText' in html and 'function paperToHtml' in html, '出卷/文本/HTML 函数存在')

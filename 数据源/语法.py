@@ -28,12 +28,12 @@ TENSES = [
 
 # 每个时态的第二例句（用「｜」与首例句分隔；用于扩题池，避免单例句反复出现）
 EX2 = {
- '一般现在时': 'She usually gets up at six.',
- '一般过去时': 'They played basketball yesterday afternoon.',
- '一般将来时': 'We will visit the Great Wall next week.',
- '现在进行时': 'My mother is cooking dinner now.',
+ '一般现在时': 'She usually gets up at six.｜He goes to school by bike.',
+ '一般过去时': 'They played basketball yesterday afternoon.｜I visited my grandparents last week.',
+ '一般将来时': 'We will visit the Great Wall next week.｜She is going to be a teacher.',
+ '现在进行时': 'My mother is cooking dinner now.｜They are having a meeting in the room.',
  '过去进行时': 'They were playing football at this time yesterday.',
- '现在完成时': 'I have already finished my homework.',
+ '现在完成时': 'I have already finished my homework.｜We have known each other for ten years.',
  '过去完成时': 'She had learned English for three years before she came to China.',
  '过去将来时': 'He said he would go to the park the next day.',
  '将来进行时': 'This time next week, I will be lying on the beach.',

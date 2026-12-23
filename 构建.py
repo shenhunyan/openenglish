@@ -9,10 +9,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '数据源')
 sys.path.insert(0, SRC)
 
-import 语音, 词法, 语法, 课标, 词汇
+import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语
 
 payload = {
-    'meta': {'ver': 'v0.1', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v0.2', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -28,9 +28,9 @@ payload = {
     'tenses': 语法.TENSES,
     'passive': 语法.PASSIVE,
     'nonfinite': 语法.NONFINITE,
-    'clauses': 语法.CLAUSES,
+    'clauses': 句子.CLAUSES,
     'modals': 语法.MODALS,
-    'patterns': 语法.PATTERNS,
+    'patterns': 句子.PATTERNS,
     'preps': 语法.PREPS,
     'conj': 语法.CONJ,
     'confuse': 语法.CONFUSE,
@@ -38,13 +38,32 @@ payload = {
     'basic_verbs': 词法.BASIC_VERBS,
     'agreement': 语法.AGREEMENT,
     'words': 词汇.WORDS,
-    'phrases': 词汇.PHRASES,
+    'phrases': 短语.PHRASES,
     'levels': 课标.LEVELS,
     'vocab_notes': 课标.VOCAB_NOTES,
     'syllabus': 课标.GRAMMAR_SYLLABUS,
     'zhongkao': 课标.ZHONGKAO,
     'gaokao': 课标.GAOKAO,
     'editions': 课标.EDITION,
+    # v0.2 新增
+    'pronouns': 词类.PRONOUNS,
+    'pronoun_notes': 词类.PRONOUN_NOTES,
+    'articles': 词类.ARTICLES,
+    'comparison': 词类.COMPARISON,
+    'numerals': 词类.NUMERALS,
+    'noun_notes': 词类.NOUN_NOTES,
+    'sent_parts': 句子.SENT_PARTS,
+    'basic_patterns': 句子.BASIC_PATTERNS,
+    'sent_struct': 句子.SENT_STRUCT,
+    'sent_func': 句子.SENT_FUNC,
+    'inversion': 句子.INVERSION,
+    'subjunctive': 句子.SUBJUNCTIVE,
+    'clause_q': 句式题库.CLAUSE_Q,
+    'sent_q': 句式题库.SENT_Q,
+    'func_q': 句式题库.FUNC_Q,
+    'pattern_q': 句式题库.PATTERN_Q,
+    'pattern_opts': 句式题库.PATTERN_OPTS,
+    'phrase_notes': 短语.PHRASE_NOTES,
 }
 
 data_json = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
@@ -56,12 +75,17 @@ io.open(out, 'w', encoding='utf-8', newline='\n').write(html)
 print('已生成 index.html，%d 字节' % os.path.getsize(out))
 
 stats = {
-    'words': len(词汇.WORDS), 'phrases': len(词汇.PHRASES),
+    'words': len(词汇.WORDS), 'phrases': len(短语.PHRASES),
     'letters': len(语音.LETTERS), 'phonemes': len(语音.PHONEMES), 'combos': len(语音.COMBOS),
     'tenses': len(语法.TENSES), 'passive': len(语法.PASSIVE), 'nonfinite': len(语法.NONFINITE),
-    'clauses': len(语法.CLAUSES), 'modals': len(语法.MODALS), 'patterns': len(语法.PATTERNS),
+    'clauses': len(句子.CLAUSES), 'modals': len(语法.MODALS), 'patterns': len(句子.PATTERNS),
     'preps': len(语法.PREPS), 'conj': len(语法.CONJ), 'confuse': len(语法.CONFUSE),
     'pos': len(词法.POS), 'prefix': len(词法.PREFIX), 'suffix': len(词法.SUFFIX),
     'verbs': len(词法.IRREGULAR_VERBS), 'syllabus': len(课标.GRAMMAR_SYLLABUS),
+    'sent_parts': len(句子.SENT_PARTS), 'basic_patterns': len(句子.BASIC_PATTERNS),
+    'sent_struct': len(句子.SENT_STRUCT), 'sent_func': len(句子.SENT_FUNC),
+    'inversion': len(句子.INVERSION), 'subjunctive': len(句子.SUBJUNCTIVE),
+    'clause_q': len(句式题库.CLAUSE_Q), 'pattern_q': len(句式题库.PATTERN_Q),
+    'phrase_notes': len(短语.PHRASE_NOTES),
 }
 print(json.dumps(stats, ensure_ascii=False))
