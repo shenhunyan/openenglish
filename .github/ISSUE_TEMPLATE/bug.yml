@@ -1,0 +1,34 @@
+name: Bug 反馈
+description: 页面打不开、题量不对、答案选项异常、打印错版等
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: where
+    attributes:
+      label: 页面 / 视图
+      placeholder: 例如：组卷台 → 词义选择；自测
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: 例如：选初中 + 词义选择 + 10 题 + 组卷码 abc → 生成后只有 8 题
+    validations:
+      required: true
+  - type: textarea
+    id: expect
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: Chrome / Edge 版本，电脑或手机，在线版或本地文件
+  - type: textarea
+    id: extra
+    attributes:
+      label: 补充（截图 / 组卷码 / 题目样例）

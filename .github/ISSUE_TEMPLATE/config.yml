@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 项目主页
+    url: https://github.com/shenhunyan/openenglish
+    about: 介绍、使用说明与数据来源
+  - name: 更新日志
+    url: https://github.com/shenhunyan/openenglish/blob/main/CHANGELOG.md
+    about: 每个版本做了什么

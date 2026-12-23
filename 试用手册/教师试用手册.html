@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>开放英语知识库 · 教师试用手册</title>
+<style>
+  :root{--ink:#1c1b19;--muted:#7d776c;--line:#e6e0d3;--soft:#f2f6f8;--accent:#1f5a7a;--paper:#fffdf8}
+  *{box-sizing:border-box}
+  body{margin:0;background:#f3efe6;color:var(--ink);font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",SimSun,serif;line-height:1.75}
+  .sheet{max-width:820px;margin:24px auto;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:40px 52px 34px;box-shadow:0 8px 28px rgba(60,45,20,.07)}
+  header{border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:18px}
+  h1{font-size:28px;letter-spacing:.06em;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:13.5px}
+  h2{font-size:18px;letter-spacing:.04em;margin:26px 0 10px;padding-left:10px;border-left:4px solid var(--accent)}
+  .lead{font-size:15.5px;background:var(--soft);border-radius:4px;padding:12px 16px;margin:12px 0 4px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;margin-top:8px}
+  .box{border:1px solid var(--line);border-radius:6px;padding:12px 14px;background:#fff;font-size:13.5px}
+  .box b{display:block;font-size:14.5px;margin-bottom:4px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:var(--soft);font-weight:600}
+  .qr{display:flex;gap:18px;align-items:center;margin-top:10px;border:1px dashed var(--line);border-radius:6px;padding:12px 14px}
+  .qr img{width:124px;height:124px;flex:none;border:1px solid var(--line)}
+  .url{font-family:Consolas,Menlo,monospace;font-size:13px;word-break:break-all;background:var(--soft);padding:2px 6px;border-radius:3px}
+  .note{font-size:13px;color:var(--muted)}
+  .say{background:#f6fafc;border-left:3px solid var(--accent);padding:9px 13px;margin:8px 0;font-size:14px}
+  ol.steps{margin:6px 0 0;padding-left:22px}
+  ol.steps li{margin:6px 0}
+  .meta{margin-top:20px;border-top:1px solid var(--line);padding-top:10px;color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+  @media print{
+    body{background:#fff}
+    .sheet{margin:0;box-shadow:none;border:0;padding:0;max-width:none}
+    @page{size:A4;margin:13mm 13mm}
+    h2{margin:14px 0 6px;break-after:avoid}
+    .box,table,.qr,tr{break-inside:avoid}
+    .box{padding:9px 11px}
+    table{margin-top:5px} th,td{padding:5px 7px}
+    .qr{padding:8px 10px;margin-top:6px} .qr img{width:112px;height:112px}
+    .say{padding:7px 11px;margin:5px 0}
+    ol.steps li{margin:4px 0}
+    .meta{margin-top:12px;padding-top:7px}
+  }
+  @media(max-width:640px){.sheet{padding:24px 18px}.grid{grid-template-columns:1fr}.qr{flex-direction:column;align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <header>
+    <h1>开放英语知识库 · 教师试用手册</h1>
+    <div class="sub">Open English · 一个规则驱动、离线可用的中小学英语教学工具箱 · 项目版本 v0.1（2026-12-23）</div>
+  </header>
+
+  <p class="lead">这份手册给中小学英语老师：不用注册、不用装软件、不收费，也不用担心学生数据上传。打开网址就能用；想离线就下载一个文件。诚邀您试用并指出问题。</p>
+
+  <h2>一、怎么打开（四种方式任选）</h2>
+  <div class="grid">
+    <div class="box"><b>① 手机 / 电脑直接打开（最快）</b>
+      浏览器输入网址（也可扫本页下方二维码）：<br><span class="url">https://shenhunyan.github.io/openenglish/</span><br>
+      <span class="note">建议用 Chrome / Edge；出卷打印建议用电脑。</span></div>
+    <div class="box"><b>② 下载离线版（教室没网也能用）</b>
+      打开 <span class="url">https://github.com/shenhunyan/openenglish</span>，点 <b>index.html</b> → 右上角下载按钮（Download raw file）→ 存到电脑 → 双击用 Chrome / Edge 打开。<br>
+      <span class="note">只有一个文件，约 140 KB，不联网、不上传任何数据。</span></div>
+    <div class="box"><b>③ 交给同事或学校内网</b>
+      把下载好的 <b>index.html</b> 发到备课群 / 教研组 / 学校共享目录；对方双击即可，无需安装。</div>
+    <div class="box"><b>④ 查看与参与</b>
+      数据来源、许可与已知局限见仓库 <b>SOURCES.md</b> 与 <b>README.md</b>；发现错误或有建议，在仓库 Issues 提「条目纠错」或「功能建议」。不需要会编程。</div>
+  </div>
+
+  <div class="qr">
+    <img src="data:image/png;base64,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" alt="二维码">
+    <div>
+      <div style="font-size:15px;font-weight:600;margin-bottom:4px">扫码即可打开在线版</div>
+      <div class="url">https://shenhunyan.github.io/openenglish/</div>
+      <div class="note" style="margin-top:6px">建议先用电脑打开体验「词汇」筛选、「自测」与「组卷台」，再试打印。</div>
+    </div>
+  </div>
+
+  <h2>二、试用的六个小任务（每个 1–5 分钟）</h2>
+  <table>
+    <tr><th style="width:27%">任务</th><th style="width:17%">入口</th><th>完成标准</th></tr>
+    <tr><td>1. 一分钟查一组词 / 筛词</td><td>首页 → 查单词 / 筛词</td><td>按学段（小学 / 初中 / 高中）+ 标签筛选，或搜 water / look；看音标、词性、释义。</td></tr>
+    <tr><td>2. 两分钟出一份词汇练习卷</td><td>首页 → 出练习卷</td><td>学段选初中、题型勾「词义选择 + 动词变化 + 易混词辨析」、题量 10、填组卷码 → 生成 → 勾「教师卷」对比 → 打印。</td></tr>
+    <tr><td>3. 查一个语法点</td><td>首页 → 语法体系</td><td>看「时态」16 式的结构、用法、标志词、例句；或「被动语态」「从句」。</td></tr>
+    <tr><td>4. 做一组自测</td><td>首页 → 自测</td><td>点「来一组」10 题 → 选项即判 → 看答案与解析。</td></tr>
+    <tr><td>5. 看易混词辨析</td><td>首页 → 易混词辨析</td><td>看 spend / take、borrow / lend、used to / be used to 的要点与例句。</td></tr>
+    <tr><td>6. 看课标与题型</td><td>首页 → 课标与考试题型</td><td>确认词汇量分级（二级 505 / 三级 1600 / 高中 3000–3200）与中高考题型是否符合您所在地区。</td></tr>
+  </table>
+
+  <h2>三、老师最可能问的三件事</h2>
+  <div class="say"><b>要注册吗？数据会上传吗？</b> 不用注册。所有功能都在您的浏览器里完成，不联网也能用；作答记录只存在本机浏览器（可清），没有服务器。</div>
+  <div class="say"><b>词准吗？是教育部的吗？</b> 不是官方产品，是独立整理的开源知识库。词表是项目精选的 343 个高频子集（不是官方 500/1600/3000 词完整表），释义/学段/单元为项目整理，个别条目与教材版本可能有出入，欢迎纠错。</div>
+  <div class="say"><b>能改吗？能给学生用吗？</b> 可以。代码 Apache-2.0、项目自建数据 CC BY 4.0（第三方数据保留原许可）。课堂上可以投屏、打印；给学生用时请注意「词表为精选子集」与学校要求。</div>
+
+  <h2>四、试完请告诉我（3 句话就够）</h2>
+  <ol class="steps">
+    <li>哪一步卡住了，或者哪里用着别扭？（例如：找不到入口、题目读不懂、打印不对）</li>
+    <li>哪一道题 / 哪个音标 / 释义您不认同？给了原题最好。</li>
+    <li>最想再加什么？（例如：某册单词表、某种题型、音标改美式、句型转换练习）</li>
+  </ol>
+  <p class="note">反馈方式：直接在 <span class="url">https://github.com/shenhunyan/openenglish/issues</span> 点「条目纠错」或「功能建议」；也可把意见转给分享者代提。每条纠错都会记进版本更新。</p>
+
+  <div class="meta">
+    <span>开放英语知识库 Open English · 试用手册</span>
+    <span>版本 v0.1 · 2026-12-23 · 页面由 index.html 单文件离线提供</span>
+  </div>
+</div>
+</body>
+</html>

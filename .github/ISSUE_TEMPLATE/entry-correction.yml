@@ -1,0 +1,46 @@
+name: 条目纠错
+description: 发现某个单词、短语、例句、语法点或题目有错误、有歧义，欢迎指出
+title: "[纠错] "
+labels: ["条目纠错", "待审校"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        谢谢老师！请尽量写清「位置、原文、问题、建议改法、依据」。不确定的地方标「待核」即可，不必一次写完。
+  - type: input
+    id: where
+    attributes:
+      label: 位置
+      description: 哪个标签页、哪一条
+      placeholder: 例如：词汇 / 易混词辨析 / 组卷台 / 介词搭配
+    validations:
+      required: true
+  - type: textarea
+    id: item
+    attributes:
+      label: 原条目
+      placeholder: 例如：progress n. 进步（初中 · 名词 · 九上）
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题
+      placeholder: 例如：单元归属与统编版人教版九年级上册实际单元不符；音标应为 /ˈprəʊɡres/
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: 建议改法
+      placeholder: 直接写出正确的音标 / 释义 / 学段 / 例句即可
+  - type: input
+    id: basis
+    attributes:
+      label: 依据
+      placeholder: 课标、教材版本页码、词典版本等（没有可留空）
+  - type: dropdown
+    id: confidence
+    attributes:
+      label: 确定程度
+      options: [确定, 待核]

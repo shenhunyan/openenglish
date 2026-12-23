@@ -1,0 +1,21 @@
+name: 功能建议 / 增补词表
+description: 希望新增某类词表、短语、题型或能力
+title: "[建议] "
+labels: ["功能建议"]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: 想解决什么教学场景
+      placeholder: 例如：想按人教版八年级上册单元出听写单
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: 可提供的词表 / 数据（可选）
+      placeholder: 词、音标、词性、释义、学段，每行一条即可
+  - type: textarea
+    id: notes
+    attributes:
+      label: 其他说明
