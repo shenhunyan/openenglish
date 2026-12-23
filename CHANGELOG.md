@@ -1,5 +1,33 @@
 # 更新日志 · CHANGELOG
 
+## v0.3 · 2026-12-23 · 搭配字典（动词/形容词/名词/从句介词）· 句型转换 · 组卷 18 题型
+
+**新增数据源**
+- `搭配.py`：
+  - **动词搭配 38 组中心词 / 383 条**：look / take / put / get / give / turn / come / go / make / do / keep / break / bring / call / carry / set / run / hold / stand / pick / pass / think / work / see / hear / agree / pay / send / hand / fall / cut / let / try / watch / throw / draw / drop / fill 等；每条 `[搭配, 含义, 例句]`。
+    - look 组 **24 条**：look at / for / after / out / out for / up / up to / down / down on / **into** / **in** / over / through / back / back on / forward to / around / like / as if / on / on...as / to / ahead / away —— 用户问的 look in、look into 均为真实常用搭配，已收录并给例句（look in 往里看、顺道拜访；look into 调查、研究）。
+  - **形容词搭配 9 组 / 124 条**（be worried about / be good at / be ready for / be interested in / be made of / be strict with / be different from 等）。
+  - **名词搭配 6 组 / 91 条**（make a decision / take a walk / have a rest / give a talk / do homework / play football 等）。
+  - **从句介词搭配 25 条**：in what / for what / with what / to what / on what / from what / by what / in that / except that / but that / now that / prep. + which / prep. + whom / the way (that) / so that / such that / in case / provided / supposing 等，回答「介词 + what 从句」是否存在的疑问：**存在**，属于「介词 + 名词性从句（what-clause）」，如 in what you said / for what you have done。
+  - **搭配辨析 14 组**：look at/for/after/into、look up/up to、take in/on/over/up、get over/through/across、in what/for what/with what、in that/except that/but that、because/because of 等。
+- `句型转换.py`：**99 题** 10 类（一般疑问 10 / 否定 6 / 特殊疑问 12 / 反意疑问 9 / 感叹 8 / 合并并列 4 / 合并复合 12 / 间接引语 13 / 被动语态 13 / 同义改写 12），每题 `[原句, 目标形式, 转换后, 解析]`；含「happen 等不及物动词无被动」辨析项。
+
+**页面**
+- 新增视图 **`colloc` 搭配字典**（13 个标签）：5 个子标签（动词 / 形容词 / 名词 / 从句介词 / 搭配辨析）+ 全局检索框（查 look / take / 调查 / in what）+ 重置；切换子标签自动清空检索词。
+- 新增视图 **`xform` 句型转换**：按 10 类筛选，表格给「原句 → 转换为 → 解析」。
+- 首页任务卡加「搭配字典」「句型转换」；搜索加入搭配与句型转换命中。
+
+**组卷台 17 → 18 题型**
+- 新增 `collocmean` 搭配选义、`collocfill` 搭配补全（新分组「搭配」，17 种时）与 `sentxform` 句型转换（归入「句法」）。
+- 分组：词汇 5 / 短语 1 / 词法 2 / 句法 5 / 搭配 2 / 语法 3。
+- `OE.colloc(kind)` / `OE.convert(type)` 新增；`OE.stats()` 补 verb_colloc / adj_colloc / noun_colloc / clause_prep / colloc_diff。
+
+**验证**
+- `检查.py` 新增第 4c（12 项：38 组 383 条、9/124、6/91、look 24 条含 look in/look into、从句搭配含 in what/for what/in that、14 组辨析）+ 4d（8 项：99 题、4 列、10 类全覆盖、间接引语/被动各 13、转换后不重复）；断言总数 108 → 130+。
+- Node 抽测：18 题型 × 4 学段 × 40 份 = **34,560 题 0 错**；30 题混卷 18 种题型全出。
+- 无头 Chrome：13 视图 0 错；搭配 look 检索得「1 组 · 24 条」含 look into/look in/look out；从句介词 26 行含 in what/for what/with what/in that；形容词 9 组 124 条；句型转换 109 行；组卷 16 题出 15 题型。
+- 修：切换搭配子标签时未清检索词导致换标签后空结果（加 `CL_Q=''`）；`检查.py` 原句去重断言改为「原句+目标形式」组合去重（同句可出不同类型题）。
+
 ## v0.2 · 2026-12-23 · 短语 540 条 · 从句 16 类 · 句子体系 6 表 · 词类视图 · 组卷 15 题型
 
 **新增数据源**

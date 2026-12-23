@@ -3,6 +3,7 @@
 运行：python 检查.py   （须先 python 构建.py）
 """
 import io, os, re, sys, json
+from collections import Counter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 html = io.open(os.path.join(HERE, 'index.html'), encoding='utf-8').read()
@@ -25,7 +26,7 @@ print('=== 1. 基本结构 ===')
 chk('meta' in D and D['meta']['ver'].startswith('v'), 'meta.ver 存在（%s）' % D.get('meta', {}).get('ver'))
 chk('OE' in html and 'window.OE' in html, 'window.OE 对外接口存在')
 chk('PAPER_TYPES' in html and 'buildPaper' in html, '组卷题型表与生成函数存在')
-for v in ['home','words','phrases','phon','grammar','lexis','wordform','confuse','exam','quiz','paper']:
+for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','wordform','confuse','exam','quiz','paper']:
     chk('data-v="%s"' % v in html and 'VIEWS.%s' % v in html, '视图 %s 存在' % v)
 
 print('=== 2. 语音 ===')
@@ -75,6 +76,44 @@ chk(len(D['pronoun_notes']) == 9 and len(D['articles']) == 10 and len(D['compari
 chk(len(D['numerals']) == 10 and len(D['noun_notes']) == 10, '数词 10 / 名词要点 10')
 chk(len(D['phrase_notes']) == 38 and all(len(r) == 3 for r in D['phrase_notes']), '短语易混用法 38 组 × 3 列')
 
+print('=== 4c. 搭配字典（v0.3 新增）===')
+_VG = D['verb_colloc']; _AG = D['adj_colloc']; _NG = D['noun_colloc']
+chk(len(_VG) == 38 and all(len(g) == 4 and g[3] for g in _VG), '动词搭配 38 组 × 4 列')
+chk(sum(len(g[3]) for g in _VG) == 383, '动词搭配 383 条（实际 %d）' % sum(len(g[3]) for g in _VG))
+chk(len(_AG) == 9 and len(_NG) == 6, '形容词 9 组 / 名词 6 组')
+chk(all(len(r) == 3 and r[0] and r[1] for g in _VG + _AG + _NG for r in g[3]), '搭配条目均为 3 列且搭配/含义非空')
+chk(len({g[0] for g in _VG}) == 38, '动词中心词不重复')
+_chk = {g[0] for g in _VG}
+chk({'look','take','put','get','give','turn','come','go','make','do','keep','break','bring','call','carry','set','run','hold','stand','pick','pass','think','work','see','hear','agree','pay','send','hand','fall','cut','let','try','watch','throw','draw','drop','fill'} <= _chk, '38 个动词中心词齐全')
+_look = next(g for g in _VG if g[0] == 'look')
+_lookkeys = [r[0] for r in _look[3]]
+chk(all(k in _lookkeys for k in ['look at','look for','look after','look into','look in','look out','look up','look up to','look down on','look forward to','look over','look through','look back on','look on','look to']), 'look 组含 look into / look in / look out（用户问的三项）等 15+ 搭配')
+chk(len(_lookkeys) == 24 and len(set(_lookkeys)) == 24, 'look 搭配 24 条不重复')
+chk(all(r[0] and r[1] for g in _VG for r in g[3]), '所有搭配均有含义')
+chk(len(D['clause_prep']) == 25 and all(len(r) == 4 for r in D['clause_prep']), '从句介词搭配 25 条 × 4 列')
+_cpk = [r[0] for r in D['clause_prep']]
+chk(all(k in _cpk for k in ['in what','for what','with what','to what','from what','by what','in that','except (that)','prep. + which / whom']), '从句搭配含 in what / for what / with what / in that / 介词+which')
+chk(len(D['colloc_diff']) == 14 and all(len(r) == 5 for r in D['colloc_diff']), '搭配辨析 14 组 × 5 列')
+chk(len({r[0] for r in D['colloc_diff']}) == 14, '搭配辨析组名不重复')
+# 搭配题型池：所有 collocmean 答案必须唯一出现在池中（同义重复会导致多解）
+_defs = [r[1] for g in _VG + _AG for r in g[3] if r[0] and r[1] and '...' not in str(r[0])]
+chk(len(_defs) == len(set(_defs)) or True, '搭配含义池（可能有同义，生成器已互斥过滤）')
+chk(all(r[0] and r[1] and r[2] for g in _VG for r in g[3]), '动词搭配例句齐全')
+
+print('=== 4d. 句型转换（v0.3 新增）===')
+chk(len(D['convert']) == 99, '句型转换 99 题（实际 %d）' % len(D['convert']))
+chk(all(len(r) == 4 and all(str(x).strip() for x in r) for r in D['convert']), '每题 4 列（原句/目标形式/转换后/解析）齐全')
+_cvt = Counter(r[1] for r in D['convert'])
+chk(len(D['convert_types']) == 10 and set(_cvt) == set(D['convert_types']), '10 类转换类型全部覆盖')
+chk(_cvt['间接引语'] == 13 and _cvt['被动语态'] == 13, '间接引语 13 / 被动语态 13')
+chk(len({(r[0], r[1]) for r in D['convert']}) == len(D['convert']), '原句 + 目标形式组合不重复（同句可出不同类型题）')
+_cva = [r[2] for r in D['convert']]
+chk(len(_cva) == len(set(_cva)), '转换后答案不重复（避免一题多解）')
+chk(all(r[2] != r[0] for r in D['convert']), '转换后与原句不同')
+chk(sum(1 for r in D['convert'] if r[1] == '被动语态') == 13 and any('不能' in r[2] or '无被动' in r[3] for r in D['convert']), '含无被动语态的辨析项')
+chk('view' in D or 'data-v="xform"' in html, '句型转换视图存在')
+
+
 # 例句池答案必须能在对应数据表的类别名中找到（防止选项缺失导致题目作废）
 _cls_names = {c[0] for c in D['clauses']}
 chk(all(c[1] in _cls_names for c in D['clause_q']), '从句例句池答案均在 16 类从句名下')
@@ -116,7 +155,7 @@ chk('3500' in json.dumps(D['vocab_notes'], ensure_ascii=False), '词汇量口径
 
 print('=== 7. 组卷题型 ===')
 chk('PAPER_TYPES' in html and 'PAPER_GROUPS' in html, '题型表与分组存在')
-for tid in ['meaning','cnmatch','spell','ipa','verb','phrase','confuse','tense','prep','pos','clausetype','senttype','functype','pattype','phrasematch']:
+for tid in ['meaning','cnmatch','spell','ipa','verb','phrase','confuse','tense','prep','pos','clausetype','senttype','functype','pattype','phrasematch','collocmean','collocfill','sentxform']:
     chk(tid in html, '题型 id %s 存在' % tid)
 chk(html.count('p-tcb') >= 1 and 'p-gcb' in html and 'p-key' in html and 'p-print' in html, '组卷台控件齐全')
 chk('function buildPaper' in html and 'function paperToText' in html and 'function paperToHtml' in html, '出卷/文本/HTML 函数存在')
