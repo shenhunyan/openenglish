@@ -1,5 +1,24 @@
 # 更新日志 · CHANGELOG
 
+## v0.4 · 2026-12-23 · 介词 / 小品词反查 · 24 个介词义项表 · 用法要点
+
+**回答用户的两个问题**
+- 「都全了吗？」—— 不是穷尽的：全库去重后可反查的搭配 **907 条**（短语 540 + 搭配字典 367 去重后），任一介词 / 小品词可一次拉出全部含它的条目，共 24 个（in 114 / on 68 / at 39 / to 125 / for 52 / with 38 / up 44 / out 42 / off 21 / over 13 / down 18 / back 18 / away 16 / by 17 / from 20 / into 13 / about 16 / through 7 / after 4 / as 19 / of 93 / around 3 / along 3 / across 4）。
+- 「能不能单独把某个介词拉出来，看 come in / take in / give in……」—— 新增 **介词反查** 视图（第 14 个标签）：下拉选 24 个介词/小品词，或直接输入任意词（take / look / make 也行）。
+
+**新增**
+- `数据源/小品词.py`：**24 个介词 / 小品词 · 135 条义项**（in 9 类：空间 / 时间 / 工具 / 穿着 / 方面 / 进入 / 参与 / 状态 / 计量；on 8 / to 8 / at 7 / for 7 / with 7 / up 7 / from 6 / by 6 / as 6 / of 6 / down 6 / out 6 / off 6 / over 6 / about 5 / through 5 / into 4 / after 4 / around 4 / back 4 / away 4 / along 2 / across 2）＋ **17 组介词用法要点**（in/on/at 时间对比、with/by/in 方式对比、through/across/over/past、as/like、between/among…）。
+- `模板.html` 新增运行时**倒排索引** `collocIndex()` / `collocLookup(word)`：把 短语 + 动词搭配 + 形容词搭配 + 名词搭配 + 从句搭配 合并去重（907 条），按词切分建索引；新增任何短语自动进索引，不会漏。`OE.particle(w)` 对外可用。
+- 新视图 **`pidx` 介词反查**（5 个子标签：全部含「in」的搭配 / 该词的义项 / 短语 / 搭配字典 / 用法要点）：
+  - 「全部含」分两组：**以 in 开头的短语**（53 条，in a hurry / in front of / in time…）+ **动词/形容词 + in**（61 条，come in / take in / give in / look in / result in / believe in…）；
+  - 「义项」展示该介词本身的含义分类表（如 up 7 类：向上 / 完全 / 出现 / 接近 / 增强 / 增长 / 结束）；
+  - 顶部搜索框输入 in 会直接出「介词反查：in · 共 114 条搭配」入口。
+
+**验证**
+- `检查.py` 149 项全过（新增第 4e 组 12 项：24 小品词 / 135 义项 4 列 / 每个小品词都有义项表 / 17 组要点 / 索引函数存在 / pidx 视图 / OE.particle / **in 命中 come in·take in·give in·look in** / up 覆盖 look up·put up·give up·take up·get up）。
+- 无头 Chrome：14 视图 0 错；下拉选 in → 「含「in」的搭配：114 条」并分两组渲染（53 + 61）；up 44 / out 42 / off 21 / to 125 / for 52 / with 38；义项表 in 9 类、up 7 类；输入 take → 30 条含 take off；搜索 in → 首条即「介词反查」。
+- 中途修：① 输入 take 时停留在「义项」子标签导致空表 → 输入非小品词自动回「全部含」；② 输入框不更新下拉框 → 同步反向选中。
+
 ## v0.3 · 2026-12-23 · 搭配字典（动词/形容词/名词/从句介词）· 句型转换 · 组卷 18 题型
 
 **新增数据源**

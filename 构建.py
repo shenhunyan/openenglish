@@ -9,10 +9,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '数据源')
 sys.path.insert(0, SRC)
 
-import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换
+import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词
 
 payload = {
-    'meta': {'ver': 'v0.3', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v0.4', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -72,6 +72,9 @@ payload = {
     'colloc_diff': 搭配.COLLOC_DIFF,
     'convert': 句型转换.CONVERT,
     'convert_types': 句型转换.CONVERT_TYPES,
+    'particles': 小品词.PARTICLES,
+    'particle_senses': 小品词.PARTICLE_SENSES,
+    'particle_notes': 小品词.PARTICLE_NOTES,
 }
 
 data_json = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
@@ -98,6 +101,9 @@ stats = {
     'verb_colloc': len(搭配.VERB_COLLOC), 'verb_coloc_n': sum(len(g[3]) for g in 搭配.VERB_COLLOC),
     'adj_colloc': len(搭配.ADJ_COLLOC), 'noun_colloc': len(搭配.NOUN_COLLOC),
     'clause_prep': len(搭配.CLAUSE_PREP), 'colloc_diff': len(搭配.COLLOC_DIFF),
+    'particles': len(小品词.PARTICLES),
+    'particle_senses': len(小品词.PARTICLE_SENSES),
+    'particle_notes': len(小品词.PARTICLE_NOTES),
     'convert': len(句型转换.CONVERT),
 }
 print(json.dumps(stats, ensure_ascii=False))

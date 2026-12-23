@@ -26,7 +26,7 @@ print('=== 1. 基本结构 ===')
 chk('meta' in D and D['meta']['ver'].startswith('v'), 'meta.ver 存在（%s）' % D.get('meta', {}).get('ver'))
 chk('OE' in html and 'window.OE' in html, 'window.OE 对外接口存在')
 chk('PAPER_TYPES' in html and 'buildPaper' in html, '组卷题型表与生成函数存在')
-for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','wordform','confuse','exam','quiz','paper']:
+for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','wordform','confuse','exam','quiz','paper']:
     chk('data-v="%s"' % v in html and 'VIEWS.%s' % v in html, '视图 %s 存在' % v)
 
 print('=== 2. 语音 ===')
@@ -127,6 +127,23 @@ _po = set(D['pattern_opts'])
 chk(all(p[1] in _po for p in D['pattern_q']), '特殊句式例句池答案均在选项池内')
 chk(len(D['pattern_opts']) == 10 and len(D['pattern_q']) == 30, '特殊句式选项池 10 / 例句池 30')
 chk(len({p[0] for p in D['pattern_q']}) == len(D['pattern_q']), '特殊句式例句不重复')
+
+print('=== 4e. 小品词 / 介词反查（v0.4 新增）===')
+chk(len(D['particles']) == 24, '介词/小品词 24 个（实际 %d）' % len(D['particles']))
+chk(len(D['particle_senses']) == 135 and all(len(r) == 4 for r in D['particle_senses']), '义项 135 条 × 4 列')
+chk(set(D['particles']) == {r[0] for r in D['particle_senses']}, '24 个小品词均有义项表')
+chk(len(D['particle_notes']) == 17 and all(len(r) == 3 for r in D['particle_notes']), '用法要点 17 组 × 3 列')
+chk('function collocLookup' in html and 'COLLOC_IDX' in html, '搭配反查索引函数存在')
+chk('data-v="pidx"' in html and 'VIEWS.pidx' in html, '介词反查视图存在')
+chk('OE.particle' in html or 'particle(w)' in html, 'OE.particle 接口存在')
+# 反查覆盖：用户举例 come in / take in / give in 必须命中 in
+_in = [p[0] for p in D['phrases'] if ' in ' in (' ' + p[0].lower() + ' ')] + [r[0] for g in D['verb_colloc'] for r in g[3] if ' in ' in (' ' + r[0].lower() + ' ')]
+chk(all(x in _in for x in ['come in', 'take in', 'give in']), 'in 反查命中 come in / take in / give in')
+chk('look in' in _in, 'in 反查含 look in（顺道拜访）')
+_into = [r[0] for g in D['verb_colloc'] for r in g[3] if r[0] == 'look into']
+chk(bool(_into), 'look into 在动词搭配 look 组中存在')
+_up = [p[0] for p in D['phrases'] if ' up ' in (' ' + p[0].lower() + ' ')] + [r[0] for g in D['verb_colloc'] for r in g[3] if ' up ' in (' ' + r[0].lower() + ' ')]
+chk(sum(1 for x in _up if x in ('look up', 'put up', 'turn up', 'give up', 'take up', 'get up')) >= 5, 'up 反查覆盖 look up/put up/turn up/give up/take up/get up')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']
