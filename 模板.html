@@ -860,7 +860,8 @@ function buildPaper(cfg){
     const wRows = shuffleArr(pool);
     gens.meaning = take(wRows, w => {
       const same = DATA.words.filter(x => x[2] === w[2] && x[0] !== w[0]).map(x => x[3]);
-      return {q: '“' + w[0] + '” /' + w[1] + '/ 的中文意思是？', ans: w[3], dist: same.concat(DATA.words.map(x => x[3])),
+      const ipaQ = w[1] ? (' /' + w[1] + '/ ') : ' ';
+      return {q: '“' + w[0] + '”' + ipaQ + '的中文意思是？', ans: w[3], dist: same.concat(DATA.words.map(x => x[3])),
               tip: w[0] + ' ' + w[2] + ' ' + w[3] + '（' + w[4] + ' · ' + w[5] + (w[6] ? ' · ' + w[6] : '') + '）', word: w[0], tid: 'meaning'};
     });
     // 中文选词：中文 → 英文
@@ -879,7 +880,7 @@ function buildPaper(cfg){
     // 音标选词：给音标 → 选单词
     gens.ipa = take(shuffleArr(pool), w => {
       const dist = shuffleArr(DATA.words.filter(x => x[0] !== w[0]).map(x => x[0])).slice(0, 6);
-      return {q: '音标 /' + w[1] + '/ 对应的单词是？', ans: w[0], dist: dist,
+      return {q: '音标 /' + w[1] + '/ 对应的单词是？'.replace('// ', ''), ans: w[0], dist: dist,
               tip: w[0] + ' ' + w[2] + ' ' + w[3] + '（' + w[4] + '）', word: w[0], tid: 'ipa'};
     });
     // 动词变化：原形 → 过去式（不规则）；小学只抽 BASIC_VERBS，初中以上抽全表

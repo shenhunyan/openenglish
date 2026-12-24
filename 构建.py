@@ -12,7 +12,7 @@ sys.path.insert(0, SRC)
 import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词
 
 payload = {
-    'meta': {'ver': 'v0.5', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v0.6', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -113,6 +113,6 @@ stats = {
     'particle_senses': len(小品词.PARTICLE_SENSES),
     'particle_notes': len(小品词.PARTICLE_NOTES),
     'convert': len(句型转换.CONVERT),
-    'stage_words': len(_sw['rows']), 'stage_keys': len(_sw['meta']['stage_keys']), 'pep_units': len(_pu),
+    'stage_words': len(_sw['rows']), 'stage_keys': len(_sw['meta']['stage_keys']), 'pep_units': len(_pu), 'stage_ver': _sw['meta'].get('ver'),
 }
 print(json.dumps(stats, ensure_ascii=False))

@@ -147,7 +147,7 @@ chk(sum(1 for x in _up if x in ('look up', 'put up', 'turn up', 'give up', 'take
 
 print('=== 4f. 学习阶段 / 分级词库（v0.5 新增）===')
 _sw = D.get('stage_words', []); _sm = D.get('stage_meta', {})
-chk(len(_sw) == 17843, '分级词库 17,843 词（实际 %d）' % len(_sw))
+chk(len(_sw) == 19541, '分级词库 19,541 词（实际 %d）' % len(_sw))
 _sk = _sm.get('stage_keys', []); _sn = _sm.get('stage_names', [])
 chk(len(_sk) == 21 and len(_sn) == 21, '阶段 21 个（学前→小学1-6→小升初预备→初一二三→初高衔接→高三→四级→六级→考研→专四→专八→拓展）')
 chk(_sn[:4] == ['学前', '小学一年级', '小学二年级', '小学三年级'], '阶段顺序：学前→小学一年级→小学二年级→小学三年级')
@@ -157,13 +157,30 @@ chk(_sn[15:] == ['大学四级', '大学六级', '考研', '专四', '专八', '
 chk(all(0 <= r[4] < 21 for r in _sw), '每词 stageIdx 在 0..20 内')
 chk(all(r[0] and r[3] for r in _sw), '每词有单词与释义')
 chk(len({r[0] for r in _sw}) == len(_sw), '分级词库单词不重复')
-chk(sum(1 for r in _sw if r[4] == 0) == 53, '学前 53 词（实际 %d）' % sum(1 for r in _sw if r[4] == 0))
-chk(sum(1 for r in _sw if r[4] == 15) == 1966, '大学四级 1966 词（实际 %d）' % sum(1 for r in _sw if r[4] == 15))
-chk(sum(1 for r in _sw if r[4] == 19) == 4315, '专八 4315 词（实际 %d）' % sum(1 for r in _sw if r[4] == 19))
+chk(sum(1 for r in _sw if r[4] == 0) == 134, '学前 134 词（剑桥预备；实际 %d）' % sum(1 for r in _sw if r[4] == 0))
+chk(sum(1 for r in _sw if r[4] == 15) == 1217, '大学四级 1217 词（实际 %d）' % sum(1 for r in _sw if r[4] == 15))
+chk(sum(1 for r in _sw if r[4] == 19) == 4059, '专八 4059 词（实际 %d）' % sum(1 for r in _sw if r[4] == 19))
 chk('STAGE_DEF' in html and 'stageWords' in html and 'stage_words' in html, '模板含阶段工具与分级词库引用')
 chk('data-stage-go' in html and 'stage-chip' in html, '首页阶段速览 chip 存在')
 chk('p-stage' in html, '组卷台「学习阶段」输入框存在')
 chk(len(D.get('pep_units', {})) > 500, 'PEP 小学单元表存在（%d 词）' % len(D.get('pep_units', {})))
+# v0.6：前段（学前~高三）以人教版教材为主线，≥6000 单词
+_front = [r for r in _sw if r[4] <= 14]
+_fw = [r for r in _front if ' ' not in r[0]]
+chk(len(_front) >= 6000, '前段（学前~高三）词条 ≥6000（实际 %d）' % len(_front))
+chk(len(_fw) >= 6000, '前段单词 ≥6000 个（实际 %d）' % len(_fw))
+chk(all(r[4] <= 20 and 0 <= r[4] for r in _sw), 'stageIdx 合法')
+chk(sum(1 for r in _sw if r[4] == 8) == 483, '初一 483 词（新目标七上下）')
+chk(sum(1 for r in _sw if r[4] == 11) == 577, '初高衔接 577 词（新概念 1+2）')
+chk(sum(1 for r in _sw if r[4] == 14) == 2107, '高三 2107 词（选必 2-4 + 新概念 3）')
+chk(any(r[0] == 'friendship' for r in _sw), '分级词库含 friendship（PEP 六下）')
+chk(any(r[0] == 'lantern' for r in _sw), '分级词库含 lantern（人教高中）')
+chk(all(r[0] for r in _sw), '每词有单词')
+import os as _os
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '教材词表', '小学_pep.json')), '教材词表/小学_pep.json 存在')
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '教材词表', '初中_新目标.json')), '教材词表/初中_新目标.json 存在')
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '教材词表', '高中_2019.json')), '教材词表/高中_2019.json 存在')
+chk(_os.path.exists(_os.path.join(HERE, '数据源', 'build_stage_words_v2.py')), 'build_stage_words_v2.py 存在')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']
