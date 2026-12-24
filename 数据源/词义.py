@@ -894,3 +894,7 @@ SENSES = {
         ["prep.", "（be about）忙于；从事", "What are you about now?", "你现在在忙什么？", "高中"],
     ],
 }
+
+# v0.9：并入扩展（152 词 → 420+ 词）
+import 词义扩展 as _EXT
+SENSES.update(_EXT.MORE_SENSES)

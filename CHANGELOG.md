@@ -1,5 +1,26 @@
 # 更新日志 · CHANGELOG
 
+## v0.9 · 2026-12-24 · 一词多义扩到 427 词 / 1,494 义项 · 缺音标 620→3 · 介词反查按来源筛选
+
+**用户要求**：「123 都做」——上一轮列出的 ① 一词多义扩到 400+ ② 补齐缺音标 ③ 形容词/名词搭配的介词反查。
+
+**① 一词多义扩量（新 `数据源/词义扩展.py`，由 `词义.py` 末尾并入）**
+- 152 → **427 词**，576 → **1,494 义项**（新增 275 词 / 918 义项，平均 3.3 义项）；学段分布：小学 353 / 初中 751 / 高中 370 / 拓展 20。
+- 新增覆盖：able / absent / act / add / afraid / agree / allow / alone / angry / answer / appear / arrive / ask / asleep / available / awake / aware / bad / beat / become / begin / believe / belong / bend / blow / bright / bring / build / burn / busy / buy / calm / careful / carry / catch / certain / cheap / choose / clever / climb / collect / come / common / compare / complete / control / cost / cry / cut / dance / deal / dear / deep / depend / develop / die / different / difficult / discover / discuss / draw / dream / dress / drink / early / easy / end / enough / enter / expect / explain / express / fail / fast / feel / fill / find / finish / fix / follow / forget / form / fresh / friendly / full / gather / go / good / guess / happen / hate / have / hear / heat / help / hide / hit / hope / hurt / ill / important / improve / include / increase / introduce / invite / join / jump / keep / kick / kill / knock / know / land / large / last / late / laugh / lay / lend / let / listen / little / long / lose / loud / low / lucky / major / manage / mark / marry / measure / meet / modern / narrow / national / natural / near / necessary / need / nervous / new / nice / notice / offer / old / ordinary / pack / paint / pay / perform / pick / plan / please / poor / popular / pour / prefer / prepare / press / produce / promise / protect / prove / provide / pull / push / quiet / quick / realize / receive / record / refuse / remain / remember / repeat / reply / report / require / return / rich / ride / rise / roll / rush / safe / search / seem / sell / send / separate / serve / share / shoot / shop / short / shout / show / shut / sick / silent / simple / sing / sink / sleep / slow / smell / smile / solid / sorry / speak / spend / spread / start / stay / steal / strange / strict / strong / study / succeed / sudden / suggest / supply / sure / surprise / swim / talk / taste / teach / tear / tell / terrible / thick / thin / think / throw / tidy / tie / tight / tiny / tired / tough / travel / true / try / type / understand / unhappy / upset / use / useful / usual / valuable / visit / wait / walk / want / warm / warn / wash / weak / wear / weigh / wet / whole / wide / wild / win / wish / worry / write / wrong / young。
+
+**② 音标补齐（新 `数据源/fix_ipa_rules.py`）**
+- 纯字母词缺音标 620 → **3**（`rdf` / `sy` / `pla` 三个无法可靠推导的缩写）：人工核对 162 条（缩写、人名、地名、合成词、外来词）+ 屈折规则 300 条（复数 / 三单 / 过去式 / -ing，如 books / hands / studies / specialized）+ 合成词 79 条（website / laptop / sunglasses / headphones…）+ 派生规则 76 条（-ly / -ness / -ment / -able / -ful / -less / -iness / -ably / 比较级 -er）。
+- 修 `-ably` 尾音重复（unquestionably 曾拼出 `…blbli`）；`meta.ipa_filled` 记录人工 / 屈折 / 合成 / 派生 / 剩余 数量。
+- 说明：屈折、合成、派生为**规则推导**（拼读音变规则明确，个别词重音或弱读可能与词典略有差异），已在 README / SOURCES 注明。
+
+**③ 介词反查来源筛选（模板 `pidx` 视图）**
+- 新增「只看来源」筛选条：全部 / 动词搭配 / 形容词搭配 / 名词搭配 / 短语表 / 从句介词，各带命中数（in：132 / 45 / 23 / 6 / 76 / 7）；合并条目按其 `srcs` 全部来源归属；切换介词或输入时自动重置。
+- 修：同形合并时义项简单拼接导致「从事于；忙于；忙于；从事于」重复 → 改为按「；」切分去重取并集；筛选后某一组为空时不再渲染空的「1 介词短语型」标题。
+
+**验证**
+- `检查.py` **253 项全过**（新增 4n 音标补齐与反查来源筛选 8 项；更新 4j / 4k 计数）。
+- 无头 Chrome 冒烟 **31 项全过**：15 视图；词条页 keep（5 义项）/ hands（hændz）/ specialized / take（7 义项）/ grow；反查 in 全部 132 → 形容词 23 → 名词 6 → 短语 76 → 全部 132；输入 out 重置并得 61 条；OE.senses 427；组卷 12 题。
+
 ## v0.8 · 2026-12-24 · 词条页 · 一词多义 152 词 · 动词支配结构 228 条 · 搭配扩量 · 反查合并去重 · 数据治理
 
 **用户要求**：按上一轮检查结论「照做」——修数据、补关联、扩搭配。

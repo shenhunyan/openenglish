@@ -294,7 +294,11 @@ function collocIndex(){
     const curEx = cur.ex && String(cur.ex).trim();
     if(hasEx && (!curEx || String(r.ex).length > String(cur.ex).length)){ cur.ex = r.ex; cur.cat = r.cat; cur.src = r.src; }
     if(r.lv && r.lv !== '—' && (!cur.lv || cur.lv === '—')) cur.lv = r.lv;
-    if(r.zh && r.zh !== cur.zh && String(cur.zh).indexOf(r.zh) < 0 && String(r.zh).indexOf(cur.zh) < 0) cur.zh = cur.zh + '；' + r.zh;
+    if(r.zh && r.zh !== cur.zh){
+      const parts = String(cur.zh).split('；').concat(String(r.zh).split('；')).map(x => x.trim()).filter(Boolean);
+      const uniq = []; parts.forEach(x => { if(uniq.indexOf(x) < 0) uniq.push(x); });
+      cur.zh = uniq.join('；');
+    }
   });
   const list = Array.from(seen.values());
   const idx = {};
@@ -908,6 +912,7 @@ function renderColloc(){
 let PI_W = 'in';
 let PI_MODE = 'all';
 let PI_PREP = 'in';
+let PI_SRC = 'all';   // v0.9：介词反查按来源筛选（动词搭配 / 形容词搭配 / 名词搭配 / 短语表 / 从句介词）
 VIEWS.pidx = function(){
   const words = DATA.particles || [];
   return '<div class="fbar"><span>隔一个介词/小品词看全部</span>' +
@@ -926,7 +931,15 @@ function renderPidx(){
   // v0.7：以介词为一级标题。输入了小品词（in/at/up…）→ 用该词；输入实词（take/look）→ 查该词；空输入 → 用下拉所选介词
   const prep = isParticle ? w : (w ? w : PI_PREP);
   const {rows} = collocLookup(prep);
-  if(cnt) cnt.textContent = rows.length ? ('含「' + prep + '」的搭配：' + rows.length + ' 条') : ('没有含「' + prep + '」的搭配');
+  // v0.9：按来源筛选（动词 / 形容词 / 名词搭配 / 短语表 / 从句介词），合并条目按其 srcs 归属
+  const SRC_KEYS = [['all', '全部'], ['动词搭配', '动词搭配'], ['形容词搭配', '形容词搭配'], ['名词搭配', '名词搭配'], ['短语', '短语表'], ['从句搭配', '从句介词']];
+  const srcsOf = r => (r.srcs && r.srcs.length) ? r.srcs : [r.src];
+  const srcCnt = {};
+  SRC_KEYS.forEach(([k]) => { srcCnt[k] = k === 'all' ? rows.length : rows.filter(r => srcsOf(r).indexOf(k) >= 0).length; });
+  const shown = PI_SRC === 'all' ? rows : rows.filter(r => srcsOf(r).indexOf(PI_SRC) >= 0);
+  const srcBar = '<div class="prep-grid" id="pi-srcbar" style="margin-bottom:10px"><span style="align-self:center;font-size:12px;color:var(--muted)">只看来源</span>' +
+    SRC_KEYS.map(([k, n]) => '<button class="prep-chip' + (PI_SRC === k ? ' on' : '') + '" data-pisrc="' + k + '">' + n + '<i>' + srcCnt[k] + '</i></button>').join('') + '</div>';
+  if(cnt) cnt.textContent = rows.length ? ('含「' + prep + '」的搭配：' + shown.length + ' 条' + (PI_SRC !== 'all' ? '（只看 ' + PI_SRC + '；全部 ' + rows.length + ' 条）' : '')) : ('没有含「' + prep + '」的搭配');
   let h = '';
   if(PI_MODE === 'sense'){
     const ss = (DATA.particle_senses || []).filter(r => r[0] === prep);
@@ -940,30 +953,30 @@ function renderPidx(){
       list.map(p => '<tr><td><b>' + esc(p[0]) + '</b></td><td>' + esc(p[1]) + '</td><td>' + esc(p[2]) + '</td><td>' + esc(p[3]) + '</td></tr>').join('') + '</table>';
     if(!list.length) h = '<div class="card">短语表中没有含「' + esc(prep) + '」的条目。</div>';
   } else if(PI_MODE === 'col'){
-    const list = rows.filter(r => r.src !== '短语');
-    h = list.length ? '<table class="tbl"><tr><th style="width:24%">搭配</th><th style="width:28%">含义</th><th style="width:110px">来源</th><th>例句</th></tr>' +
+    const list = shown.filter(r => r.src !== '短语');
+    h = srcBar + (list.length ? '<table class="tbl"><tr><th style="width:24%">搭配</th><th style="width:28%">含义</th><th style="width:110px">来源</th><th>例句</th></tr>' +
       list.map(r => '<tr><td class="mono"><b>' + esc(r.k) + '</b></td><td>' + esc(r.zh) + '</td><td>' + esc(r.cat) + '</td><td class="mono">' + esc(r.ex || '') + '</td></tr>').join('') + '</table>'
-      : '<div class="card">搭配字典里没有含「' + esc(prep) + '」的条目。</div>';
+      : '<div class="card">搭配字典里没有含「' + esc(prep) + '」的条目。</div>');
   } else if(PI_MODE === 'note'){
     const ns = (DATA.particle_notes || []);
     h = '<div class="sec-t">介词用法要点 · ' + ns.length + ' 组</div><table class="tbl"><tr><th style="width:26%">对比</th><th>要点</th><th style="width:30%">例</th><th style="width:60px">学段</th></tr>' +
       ns.map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + esc(r[1]) + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + lvTag(r[3]) + '</td></tr>').join('') + '</table>';
   } else {
     // v0.7：以介词为一级标题：先列「该介词的搭配」按「以介词开头（介词短语型）/ 其他词 + 介词」两组
-    if(!rows.length){
-      h = '<div class="card">没有找到含「' + esc(prep) + '」的搭配。试试 in / on / at / to / for / with / up / out / off / look / take / get。</div>';
+    if(!shown.length){
+      h = srcBar + '<div class="card">没有找到' + (PI_SRC !== 'all' ? '来自「' + esc(PI_SRC) + '」的' : '') + '含「' + esc(prep) + '」的搭配。' + (PI_SRC !== 'all' ? '点「全部」或换一个来源。' : '试试 in / on / at / to / for / with / up / out / off / look / take / get。') + '</div>';
     } else {
-      const starts = rows.filter(r => r.k.toLowerCase().indexOf(prep + ' ') === 0);
-      const rest = rows.filter(r => r.k.toLowerCase().indexOf(prep + ' ') !== 0);
+      const starts = shown.filter(r => r.k.toLowerCase().indexOf(prep + ' ') === 0);
+      const rest = shown.filter(r => r.k.toLowerCase().indexOf(prep + ' ') !== 0);
       const tbl = (list, title) => list.length ? '<div class="sec-t">' + title + ' <span style="font-weight:400;color:var(--muted);font-size:12px">· ' + list.length + ' 条</span></div><table class="tbl"><tr><th style="width:36%">搭配</th><th style="width:24%">含义</th><th>例句 / 来源</th><th style="width:58px">学段</th></tr>' +
         list.map(r => '<tr><td class="mono"><b>' + esc(r.k) + '</b></td><td>' + esc(r.zh) + '</td><td>' + (r.ex ? '<span class="mono">' + esc(r.ex) + '</span>' : '') + '<span style="color:var(--muted);font-size:11.5px;margin-left:6px">' + esc(r.cat) + (r.srcs && r.srcs.length > 1 ? '（合并：' + esc(r.srcs.join(' + ')) + '）' : '') + '</span></td><td>' + lvTag(r.lv) + '</td></tr>').join('') + '</table>' : '';
       const kind = (DATA.particles || []).indexOf(prep) >= 0 ? '介词 / 小品词' : '中心词（实词）';
-      h = '<div class="prep-h"><b>' + esc(prep) + '</b><span>' + esc(kind) + ' · 共 ' + rows.length + ' 条含「' + esc(prep) + '」的搭配</span></div>' +
-        (isParticle
+      const grouped = isParticle && starts.length > 0;
+      h = srcBar + '<div class="prep-h"><b>' + esc(prep) + '</b><span>' + esc(kind) + ' · 共 ' + shown.length + ' 条含「' + esc(prep) + '」的搭配' + (PI_SRC !== 'all' ? '（只看 ' + esc(PI_SRC) + '）' : '') + '</span></div>' +
+        (grouped
           ? '<div class="prep-h" style="margin:12px 0 6px"><b>1</b><span>介词短语型（以 ' + esc(prep) + ' 开头）</span></div>' + tbl(starts, '') +
             '<div class="prep-h" style="margin:12px 0 6px"><b>2</b><span>动词 / 形容词 / 名词 + ' + esc(prep) + '（含 ' + esc(prep) + '）</span></div>' + tbl(rest, '')
-          : tbl(rows, '含「' + esc(prep) + '」的全部搭配'));
-      if(!starts.length) h = h.replace('1</b><span>', '1</b><span>').replace(tbl(starts, ''), '<div class="vnote">表中没有以「' + esc(prep) + '」开头的多数介词短语；看第 2 组。</div>');
+          : tbl(shown, isParticle ? '动词 / 形容词 / 名词 + ' + esc(prep) + '（含 ' + esc(prep) + '）' : '含「' + esc(prep) + '」的全部搭配'));
     }
   }
   out.innerHTML = h;
@@ -1393,7 +1406,7 @@ const VNOTE = {
   phon: () => '<b>语音</b>：26 字母 · 48 音素（20 元音 + 28 辅音，英式）· ' + DATA.combos.length + ' 组常见字母组合与拼读 · 语音规则 · 易混音对比 · 重音规则。',
   grammar: () => '<b>语法体系</b>（' + GR_MODES.length + ' 个子表）：时态 ' + DATA.tenses.length + ' 式 · 被动语态 · 非谓语 · 动词支配结构 ' + (DATA.verb_patterns || []).length + ' 条 · 句子成分 ' + DATA.sent_parts.length + ' 项 · 五种基本句型 · 句子结构 ' + DATA.sent_struct.length + ' 类 · 句子用途 ' + DATA.sent_func.length + ' 类 · 从句 ' + DATA.clauses.length + ' 类 · 特殊句式 ' + DATA.patterns.length + ' 种 · 倒装 ' + DATA.inversion.length + ' 条 · 虚拟语气 ' + DATA.subjunctive.length + ' 类 · 情态动词 · 介词 · 连词 · 主谓一致。',
   lexis: () => '<b>词类</b>：人称代词全表（主格 / 宾格 / 物主 / 反身）+ 代词用法 ' + DATA.pronoun_notes.length + ' 类 · 冠词 ' + DATA.articles.length + ' 类 · 比较级与最高级 ' + DATA.comparison.length + ' 条 · 数词 ' + DATA.numerals.length + ' 类 · 名词要点 ' + DATA.noun_notes.length + ' 条。',
-  pidx: () => '<b>介词反查</b>：以介词为一级标题，选 in / on / at / to / for / with / up / out / off / over / down / back / away / by / from / into / about / through / after / as / of / around / along / across → 一次看全「介词短语型」与「动词 / 形容词 / 名词 + 介词」两组搭配；另按「义项」看该词本身的含义分类（如 in 的 9 类义项）。',
+  pidx: () => '<b>介词反查</b>：以介词为一级标题，选 in / on / at / to / for / with / up / out / off / over / down / back / away / by / from / into / about / through / after / as / of / around / along / across → 一次看全「介词短语型」与「动词 / 形容词 / 名词 + 介词」两组搭配；另按「义项」看该词本身的含义分类（如 in 的 9 类义项）；结果可按<b>来源</b>筛选（动词搭配 / 形容词搭配 / 名词搭配 / 短语表 / 从句介词），合并条目按全部来源归属。',
   xform: () => '<b>句型转换</b>：' + (DATA.convert || []).length + ' 题（' + (DATA.convert_types || []).join(' / ') + '），每题含原句、目标形式、转换后与解析。',
   colloc: () => '<b>搭配字典</b>：动词 ' + DATA.verb_colloc.length + ' 组 / ' + DATA.verb_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 形容词 ' + DATA.adj_colloc.length + ' 组 / ' + DATA.adj_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 名词 ' + DATA.noun_colloc.length + ' 组 / ' + DATA.noun_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 从句介词搭配 ' + DATA.clause_prep.length + ' 条 · 搭配辨析 ' + DATA.colloc_diff.length + ' 组；可按中心词检索（look / take / 调查 / in what），或点上方<b>介词条</b>（at / in / on / out / up…）横看该介词与全部中心词的组合；每条标学段。',
   wordform: () => '<b>词法</b>：十类词、前缀 ' + DATA.prefix.length + ' · 后缀 ' + DATA.suffix.length + ' · 名词复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词法。',
@@ -1440,9 +1453,9 @@ function bindView(){
   if(curV === 'pidx'){
     renderPidx();
     document.querySelectorAll('[data-pim]').forEach(b => b.onclick = () => { PI_MODE = b.dataset.pim; render(); });
-    const sel = $('#pi-sel'); if(sel) sel.onchange = e => { PI_PREP = e.target.value; PI_W = e.target.value; PI_MODE = 'all'; render(); };
+    const sel = $('#pi-sel'); if(sel) sel.onchange = e => { PI_PREP = e.target.value; PI_W = e.target.value; PI_MODE = 'all'; PI_SRC = 'all'; render(); };
     const qe = $('#pi-q'); if(qe) qe.oninput = e => {
-      PI_W = e.target.value;
+      PI_W = e.target.value; PI_SRC = 'all';
       // 输入非小品词（如 take / look）时回到「全部含」视图；输入小品词则同步下拉
       const v = PI_W.trim().toLowerCase();
       if((DATA.particles || []).indexOf(v) < 0){ PI_MODE = 'all'; }
@@ -1554,6 +1567,8 @@ document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => { curV = 
 document.addEventListener('click', e => {
   const wd = e.target.closest('[data-wd]');
   if(wd){ e.preventDefault(); goWord(wd.dataset.wd); return; }
+  const pis = e.target.closest('[data-pisrc]');
+  if(pis){ PI_SRC = pis.dataset.pisrc; renderPidx(); return; }
   const sg = e.target.closest('[data-stage-go]');
   if(sg){
     WFILT.tab = 'stage'; WFILT.stage = sg.dataset.stageGo; WFILT.exam = 'all'; WFILT.q = ''; WFILT.pos = 'all';

@@ -234,16 +234,16 @@ chk(sum(1 for r in _sw if r[0] == 'granddaughter') == 1 and not any(r[0] == 'gra
 chk(not any(r[0] in ('oclock', 'tabletennis', 'imited') for r in _sw), 'oclock / tabletennis / imited 等错形已清理')
 _alpha = [r for r in _sw if r[0].isalpha()]
 chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（实际 %d）' % sum(1 for r in _alpha if not r[2]))
-chk(sum(1 for r in _alpha if not r[1]) <= 620, '纯字母词缺音标 ≤620（实际 %d）' % sum(1 for r in _alpha if not r[1]))
+chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v0.8', '分级词库 meta.ver = v0.8')
+chk(_sm.get('ver') == 'v0.9', '分级词库 meta.ver = v0.9')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
 _ws = D.get('word_senses', {})
-chk(len(_ws) == 152, '高频多义词 152 个（实际 %d）' % len(_ws))
-chk(sum(len(v) for v in _ws.values()) == 576, '义项 576 条（实际 %d）' % sum(len(v) for v in _ws.values()))
+chk(len(_ws) == 427, '高频多义词 427 个（v0.9 扩量后；实际 %d）' % len(_ws))
+chk(sum(len(v) for v in _ws.values()) == 1494, '义项 1,494 条（v0.9 扩量后；实际 %d）' % sum(len(v) for v in _ws.values()))
 chk(all(k in {r[0] for r in _sw} for k in _ws), '多义词全部在分级词库中')
 chk(all(len(r) == 5 and r[4] in ('小学', '初中', '高中', '拓展') for v in _ws.values() for r in v), '每条义项 5 列（词性/义项/例句/翻译/学段）且学段合法')
 chk(all(str(r[1]).strip() and str(r[2]).strip() and str(r[3]).strip() for v in _ws.values() for r in v), '义项、例句、翻译均非空')
@@ -254,6 +254,9 @@ chk('data-v="word"' in html and 'VIEWS.word' in html and 'function renderWord' i
 chk('data-wd' in html and 'class="wlink"' in html and html.count('wlink(') >= 6, '单词链接（wlink / data-wd）已接入词表')
 chk('OE.word' in html or 'word(w){' in html, 'OE.word 接口存在')
 chk('senses(w){' in html and 'patterns(type){' in html, 'OE.senses / OE.patterns 接口存在')
+chk(len(_ws.get('book', [])) == 3 and len(_ws.get('take', [])) >= 5 and len(_ws.get('grow', [])) >= 4 and len(_ws.get('lead', [])) >= 4, 'book / take / grow / lead 等词义项未被覆盖丢失')
+_elv = Counter(r[4] for v in _ws.values() for r in v)
+chk(_elv['小学'] >= 300 and _elv['初中'] >= 700 and _elv['高中'] >= 350, '扩量后义项学段分布（%s）' % dict(_elv))
 
 print('=== 4l. 动词支配结构（v0.8 新增）===')
 _vp = D.get('verb_patterns', []); _vpt = D.get('verb_pattern_types', [])
@@ -277,6 +280,19 @@ chk({'pay + 名词', 'keep + 名词', 'catch + 名词', 'break + 名词', 'lose 
 chk(any(r[0] == 'in which' for r in D['clause_prep']) and any(r[0] == 'no matter how / what / when / where' for r in D['clause_prep']), '从句介词新增 in which / no matter how 等 18 条')
 chk(any(r[0] == 'rise / raise' for r in D['colloc_diff']) and any(r[0] == 'listen to / hear' for r in D['colloc_diff']), '搭配辨析新增 rise/raise、listen to/hear 等 10 组')
 chk('srcs' in html and '合并：' in html and 'cur.srcs' in html, '反查索引对同形搭配合并：保留例句、义项取并集、标注来源')
+
+print('=== 4n. 音标补齐与反查来源筛选（v0.9 新增）===')
+_ipf = _sm.get('ipa_filled') or {}
+chk(_ipf.get('manual', 0) >= 150 and _ipf.get('inflection', 0) >= 280 and _ipf.get('compound', 0) >= 70 and _ipf.get('suffix', 0) >= 60, '音标补齐来源统计（人工 / 屈折 / 合成 / 派生：%s）' % _ipf)
+chk(_ipf.get('left') == 3, '仍缺音标 3 个（rdf / sy / pla 等无法可靠推导的缩写）')
+_ipa_ok = all(r[1] for r in _alpha if r[0] not in ('rdf', 'sy', 'pla'))
+chk(_ipa_ok, '其余纯字母词均有音标')
+_w = {r[0]: r for r in _sw}
+chk(_w['books'][1] == 'buks' and _w['hands'][1] == 'hændz' and _w['studies'][1] == 'ˈstʌdiz', '规则复数音标正确（books / hands / studies）')
+chk(_w['specialized'][1].endswith('d') and _w['cheaper'][1].endswith('ə(r)'), '规则 -ed / 比较级音标正确（specialized / cheaper）')
+chk(_w['unquestionably'][1].endswith('bli') and 'blbli' not in _w['unquestionably'][1], '-ably 派生音标无重复（unquestionably）')
+chk('PI_SRC' in html and 'data-pisrc' in html and 'srcsOf' in html and '只看来源' in html, '介词反查含来源筛选（PI_SRC / data-pisrc / srcsOf）')
+chk('srcCnt' in html and "'从句搭配'" in html, '来源筛选覆盖 动词/形容词/名词/短语/从句 五类')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']

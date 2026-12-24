@@ -12,7 +12,7 @@ sys.path.insert(0, SRC)
 import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构
 
 payload = {
-    'meta': {'ver': 'v0.8', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v0.9', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -132,5 +132,6 @@ stats = {
     'leveled_tables': len(_rep), 'leveled_rows': sum(_rep.values()),
     'sense_words': len(词义.SENSES), 'senses': sum(len(v) for v in 词义.SENSES.values()),
     'verb_patterns': len(动词结构.VERB_PATTERNS), 'verb_pattern_types': len(动词结构.VERB_PATTERN_TYPES),
+    'ipa_filled': _sw['meta'].get('ipa_filled'),
 }
 print(json.dumps(stats, ensure_ascii=False))
