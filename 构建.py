@@ -9,10 +9,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '数据源')
 sys.path.insert(0, SRC)
 
-import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词
+import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级
 
 payload = {
-    'meta': {'ver': 'v0.6', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v0.7', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -75,7 +75,14 @@ payload = {
     'particles': 小品词.PARTICLES,
     'particle_senses': 小品词.PARTICLE_SENSES,
     'particle_notes': 小品词.PARTICLE_NOTES,
+    # v0.7 新增
+    'exams': 竞赛考级.EXAMS,
+    'exam_ladder': 竞赛考级.EXAM_LADDER,
 }
+
+# v0.7：知识点级别标注（各表行末追加学段：小学 / 初中 / 高中 / 拓展）
+_rep = 级别.apply(payload)
+payload['meta']['leveled'] = _rep
 
 # 分级词库（v0.5）：~1.8 万词，按学习阶段排序；单独序列化以免影响主 payload 的可读性
 import json as _json
@@ -84,6 +91,9 @@ _pu = _json.load(io.open(os.path.join(SRC, 'pep_units.json'), encoding='utf-8'))
 payload['stage_meta'] = _sw['meta']
 payload['stage_words'] = _sw['rows']
 payload['pep_units'] = _pu
+# v0.7：教材单元明细（册次 → 单元 → 词）
+_tb = _json.load(io.open(os.path.join(SRC, '教材单元.json'), encoding='utf-8'))
+payload['textbook'] = _tb['books']
 
 data_json = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 tpl = io.open(os.path.join(HERE, '模板.html'), encoding='utf-8').read()
@@ -114,5 +124,7 @@ stats = {
     'particle_notes': len(小品词.PARTICLE_NOTES),
     'convert': len(句型转换.CONVERT),
     'stage_words': len(_sw['rows']), 'stage_keys': len(_sw['meta']['stage_keys']), 'pep_units': len(_pu), 'stage_ver': _sw['meta'].get('ver'),
+    'textbook_books': len(payload['textbook']), 'exams': len(竞赛考级.EXAMS), 'exam_ladder': len(竞赛考级.EXAM_LADDER),
+    'leveled_tables': len(_rep), 'leveled_rows': sum(_rep.values()),
 }
 print(json.dumps(stats, ensure_ascii=False))
