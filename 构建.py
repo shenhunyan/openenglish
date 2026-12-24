@@ -12,7 +12,7 @@ sys.path.insert(0, SRC)
 import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词
 
 payload = {
-    'meta': {'ver': 'v0.4', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v0.5', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -77,6 +77,14 @@ payload = {
     'particle_notes': 小品词.PARTICLE_NOTES,
 }
 
+# 分级词库（v0.5）：~1.8 万词，按学习阶段排序；单独序列化以免影响主 payload 的可读性
+import json as _json
+_sw = _json.load(io.open(os.path.join(SRC, '分级词库紧凑.json'), encoding='utf-8'))
+_pu = _json.load(io.open(os.path.join(SRC, 'pep_units.json'), encoding='utf-8'))
+payload['stage_meta'] = _sw['meta']
+payload['stage_words'] = _sw['rows']
+payload['pep_units'] = _pu
+
 data_json = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 tpl = io.open(os.path.join(HERE, '模板.html'), encoding='utf-8').read()
 assert '/*__DATA__*/' in tpl
@@ -105,5 +113,6 @@ stats = {
     'particle_senses': len(小品词.PARTICLE_SENSES),
     'particle_notes': len(小品词.PARTICLE_NOTES),
     'convert': len(句型转换.CONVERT),
+    'stage_words': len(_sw['rows']), 'stage_keys': len(_sw['meta']['stage_keys']), 'pep_units': len(_pu),
 }
 print(json.dumps(stats, ensure_ascii=False))

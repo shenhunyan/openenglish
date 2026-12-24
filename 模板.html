@@ -50,6 +50,12 @@
   .home-task:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(31,90,122,.10)}
   .home-task b{display:block;font-size:14px}
   .home-task span{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.55}
+  .stage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:6px;margin-bottom:12px}
+  .stage-chip{display:flex;flex-direction:column;gap:1px;text-align:left;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 9px;transition:.15s}
+  .stage-chip:hover{border-color:var(--accent);box-shadow:0 3px 10px rgba(31,90,122,.10)}
+  .stage-chip b{font-size:12.5px;font-weight:600}
+  .stage-chip span{font-size:11px;color:var(--muted)}
+  .stage-chip.off{opacity:.45}
   /* 通用表 */
   .tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .tbl th{background:var(--soft);text-align:left;padding:8px 10px;font-weight:600;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -142,6 +148,7 @@
     </div>
   </div>
   <p class="sub">一个<b>开放、离线可用</b>的中小学英语知识工具箱：字母与音标 → 词汇与短语 → 词法构词 → 语法体系 → 课标与考试题型。
+    按<b>学习进度</b>分级：学前 → 小学一～六年级 → 小升初预备 → 初一/初二/初三 → 初高衔接 → 高一/高二/高三 → 大学四级/六级 → 考研 → 专四/专八。
     老师可直接打开用（查词、查语法、出卷、打印学生卷 / 教师卷）；开发者可调 <code>window.OE</code>。题目由规则从预置数据拼出，<b>不调用大模型</b>。</p>
 
   <div class="tabs" id="tabs">
@@ -168,6 +175,52 @@
 /*__DATA__*/
 
 const $ = s => document.querySelector(s);
+
+/* ---------- 学习阶段（v0.5）：学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展 ---------- */
+const STAGE_DEF = (DATA.stage_meta && DATA.stage_meta.stage_keys) ? DATA.stage_meta.stage_names.map((n, i) => ({k: DATA.stage_meta.stage_keys[i], n: n, i: i})) : [];
+const STAGE_IDX = {}; STAGE_DEF.forEach(st => { STAGE_IDX[st.k] = st.i; });
+const STAGE_API = {
+  list: STAGE_DEF,
+  name(k){ const i = STAGE_IDX[k]; return i == null ? k : STAGE_DEF[i].n; },
+  // 大组（用于把 21 个阶段折叠成 6 个粗段）
+  group(k){
+    const i = STAGE_IDX[k]; if(i == null) return k;
+    if(i <= 6) return '小学与学前';
+    if(i <= 10) return '初中';
+    if(i <= 14) return '高中';
+    if(i <= 17) return '大学与考研';
+    if(i <= 19) return '专四专八';
+    return '拓展';
+  },
+  // 从旧学段名（小学/初中/高中）映射到阶段集合
+  fromLegacy(lv){
+    if(lv === '小学') return STAGE_DEF.filter(st => st.i <= 6).map(st => st.k);
+    if(lv === '初中') return STAGE_DEF.filter(st => st.i >= 7 && st.i <= 10).map(st => st.k);
+    if(lv === '高中') return STAGE_DEF.filter(st => st.i >= 11 && st.i <= 14).map(st => st.k);
+    return STAGE_DEF.map(st => st.k);
+  },
+  // 取词的 stage key
+  ofWord(row){ return (DATA.stage_meta && DATA.stage_meta.stage_keys || [])[row[4]] || ''; },
+  // 阶段排序（数字小=更早）
+  rank(k){ const i = STAGE_IDX[k]; return i == null ? 99 : i; },
+};
+function stageWordRow(r){ return {word:r[0], ipa:r[1], pos:r[2], zh:r[3], stage: STAGE_API.ofWord(r), stageIdx:r[4], frq:r[5]}; }
+function stageWords(opts){
+  opts = opts || {};
+  const rows = (DATA.stage_words || []);
+  const want = opts.stages && opts.stages.length ? new Set(opts.stages) : null;
+  const from = opts.from ? STAGE_API.rank(opts.from) : 0;
+  const to = opts.to ? STAGE_API.rank(opts.to) : 99;
+  const q = (opts.q || '').trim().toLowerCase();
+  return rows.filter(r => {
+    const si = r[4];
+    if(si < from || si > to) return false;
+    if(want && !want.has(STAGE_API.ofWord(r))) return false;
+    if(opts.pos && opts.pos !== 'all' && r[2] !== opts.pos) return false;
+    if(q && (r[0] + ' ' + r[3] + ' ' + r[1]).toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  });
+}
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt = s => esc(String(s || '').replace(/\/\//g, '/').replace(/\//g, ' / ')).replace(/\s+\//g, ' /');
 
@@ -215,7 +268,7 @@ VIEWS.home = function(){
     '<div class="hh-t">今天要备哪一课？</div>' +
     '<div class="hh-s">按任务进入。数据与页面分离，全部离线可用；查词、筛词、出练习卷、打印学生卷 / 教师卷都不需要联网。</div>' +
     '<div class="home-tasks">' +
-      li('words', '查单词 / 筛词', '词表 ' + DATA.words.length + ' 词（小学 / 初中 / 高中）+ 音标 + 词性 + 释义 + 标签 + 教材单元') +
+      li('words', '查单词 / 筛词', '分级词库 ' + (DATA.stage_words || []).length + ' 词（学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）+ 精选 ' + DATA.words.length + ' 词') +
       li('phon', '语音 · 音标', '26 字母 · 48 音素 · 常见字母组合与拼读规则 · 易混音对比') +
       li('grammar', '语法体系', '句子成分 · 五种基本句型 · 句子结构 · 从句 16 类 · 特殊句式 · 倒装 · 虚拟语气 · 时态 16 式 · 被动 · 非谓语') +
       li('lexis', '词类', '人称代词全表 · 代词用法 · 冠词 · 比较级与最高级 · 数词 · 名词要点') +
@@ -229,47 +282,89 @@ VIEWS.home = function(){
       li('paper', '出练习卷', '按题型 + 学段 + 题量出卷，学生卷 / 教师卷切换，A4 打印或存 PDF') +
       li('quiz', '自测', '四种题型随机练，作答即判并给解析') +
     '</div></div>';
+  // 阶段速览：每个学习阶段的词数（点击进入词表并选中该阶段）
+  const cnt = {};
+  (DATA.stage_words || []).forEach(r => { const k = STAGE_API.ofWord(r); cnt[k] = (cnt[k] || 0) + 1; });
+  h += '<div class="sec-t">按学习进度（点一个阶段看该阶段词表）</div><div class="stage-grid">' +
+    (STAGE_API.list || []).map(st => '<button class="stage-chip' + (cnt[st.k] ? '' : ' off') + '" data-stage-go="' + st.k + '"><b>' + esc(st.n) + '</b><span>' + (cnt[st.k] || 0) + ' 词</span></button>').join('') + '</div>';
   h += '<div class="vnote" style="margin-top:6px">本库为独立整理的开源教学知识库，<b>不是</b>教育部或教材出版社的官方产品；\
     词表为项目精选的高频子集（非官方完整词汇表），释义、分级与例句属项目整理，个别词条与教材版本存在差异。数据来源见仓库 SOURCES.md。</div>';
   return h;
 };
 
 /* ------------------------------------------------------------------ */
-/* 词汇 */
+/* 词汇（v0.5：按学习阶段排序的分级词库 1.78 万词 + 343 精选） */
 /* ------------------------------------------------------------------ */
-let WFILT = {lv:'all', pos:'all', tag:'all', book:'all', q:''};
+let WFILT = {stage:'all', level:'all', pos:'all', q:''};
 VIEWS.words = function(){
-  const p = VIEWS.words;
+  const st = STAGE_API.list || [];
   return '<div class="fbar">' +
-    '<span>级别</span><select id="wf-lv"><option value="all">全部</option>' + ['小学','初中','高中'].map(x => '<option' + (WFILT.lv===x?' selected':'') + '>' + x + '</option>').join('') + '</select>' +
-    '<span>词性</span><select id="wf-pos"><option value="all">全部</option>' + Array.from(new Set(DATA.words.map(w => w[2]))).map(x => '<option' + (WFILT.pos===x?' selected':'') + '>' + x + '</option>').join('') + '</select>' +
-    '<span>标签</span><select id="wf-tag"><option value="all">全部</option>' + Array.from(new Set(DATA.words.map(w => w[5]))).map(x => '<option' + (WFILT.tag===x?' selected':'') + '>' + x + '</option>').join('') + '</select>' +
+    '<span>学习阶段</span><select id="wf-lv"><option value="all">全部（' + (DATA.stage_words || []).length + ' 词）</option>' + st.map(x => '<option value="' + x.k + '"' + (WFILT.stage===x.k?' selected':'') + '>' + x.n + '</option>').join('') + '</select>' +
+    '<span>词性</span><select id="wf-pos"><option value="all">全部</option>' + Array.from(new Set((DATA.stage_words || []).map(w => w[2]))).map(x => '<option' + (WFILT.pos===x?' selected':'') + '>' + x + '</option>').join('') + '</select>' +
     '<span>搜索</span><input id="wf-q" placeholder="词 / 中文 / 音标" value="' + esc(WFILT.q) + '" style="width:150px">' +
     '<button class="qbtn gh" id="wf-reset" style="padding:4px 12px;font-size:12px">重置</button>' +
     '<span class="cnt" id="wf-cnt"></span></div>' +
-    '<div id="wf-out"></div>';
+    '<div class="subtab">' + [['all','分级词库（' + (DATA.stage_words || []).length + '）'],['compact','精选 343 词']].map(([k,n]) => '<button data-wfm2="' + k + '"' + (WFILT.level===k?' class="on"':'') + '>' + n + '</button>').join('') + '</div><div id="wf-out"></div>' +
+    '<div class="vnote" style="margin-top:12px">分级词库按<b>学习进度</b>排序：学前 → 小学一～六年级 → 小升初预备 → 初一/初二/初三 → 初高衔接 → 高一/高二/高三 → 大学四级/六级 → 考研 → 专四/专八 → 拓展；' +
+    '每词给音标、词性、释义、词频（越小越常用）与所属阶段。词表来源见 SOURCES.md，<b>阶段为按词频/标签规则推定，不是官方年级分配</b>。</div>';
 };
 function wordsFiltered(){
-  return DATA.words.filter(w =>
-    (WFILT.lv === 'all' || w[4] === WFILT.lv) &&
-    (WFILT.pos === 'all' || w[2] === WFILT.pos) &&
-    (WFILT.tag === 'all' || w[5] === WFILT.tag) &&
-    (!WFILT.q || (w[0] + ' ' + w[3] + ' ' + w[1]).toLowerCase().indexOf(WFILT.q.toLowerCase()) >= 0));
+  const st = WFILT.stage;
+  if(WFILT.level === 'compact'){
+    return DATA.words.filter(w =>
+      (st === 'all' || (st === '小学' && w[4] === '小学') || (st === '初中' && w[4] === '初中') || (st === '高中' && w[4] === '高中')) &&
+      (WFILT.pos === 'all' || w[2] === WFILT.pos) &&
+      (!WFILT.q || (w[0] + ' ' + w[3] + ' ' + w[1]).toLowerCase().indexOf(WFILT.q.toLowerCase()) >= 0));
+  }
+  return stageWords({stages: st === 'all' ? null : [st], pos: WFILT.pos, q: WFILT.q});
 }
 function renderWords(){
-  const list = wordsFiltered();
   const out = $('#wf-out'); if(!out) return;
-  const cnt = $('#wf-cnt'); if(cnt) cnt.textContent = '共 ' + list.length + ' 词';
-  let h = '';
-  if(!list.length){ out.innerHTML = '<div class="card">没有符合条件的单词。</div>'; return; }
-  // 按级别分组展示
-  const lvOrder = ['小学','初中','高中'];
-  lvOrder.forEach(lv => {
-    const rows = list.filter(w => w[4] === lv); if(!rows.length) return;
-    h += '<div class="sec-t">' + lv + '<span style="font-weight:400;color:var(--muted);font-size:12px"> · ' + rows.length + ' 词</span></div>' +
-      '<table class="tbl"><tr><th>单词</th><th>音标</th><th>词性</th><th>释义</th><th>标签</th><th>单元</th></tr>' +
-      rows.map(w => '<tr><td><b>' + esc(w[0]) + '</b></td><td class="ip">/' + esc(w[1]) + '/</td><td>' + esc(w[2]) + '</td><td>' + esc(w[3]) + '</td><td>' + esc(w[5]) + '</td><td>' + esc(w[6] || '—') + '</td></tr>').join('') + '</table>';
+  const cnt = $('#wf-cnt');
+  if(WFILT.level === 'compact'){
+    const list = DATA.words.filter(w =>
+      (WFILT.stage === 'all' || WFILT.stage === w[4]) &&
+      (WFILT.pos === 'all' || w[2] === WFILT.pos) &&
+      (!WFILT.q || (w[0] + ' ' + w[3] + ' ' + w[1]).toLowerCase().indexOf(WFILT.q.toLowerCase()) >= 0));
+    if(cnt) cnt.textContent = '共 ' + list.length + ' 词（精选）';
+    let h = '';
+    if(!list.length){ out.innerHTML = '<div class="card">没有符合条件的单词。</div>'; return; }
+    ['小学','初中','高中'].forEach(lv => {
+      const rows = list.filter(w => w[4] === lv); if(!rows.length) return;
+      h += '<div class="sec-t">' + lv + ' · ' + rows.length + ' 词</div>' +
+        '<table class="tbl"><tr><th>单词</th><th>音标</th><th>词性</th><th>释义</th><th>标签</th><th>单元</th></tr>' +
+        rows.map(w => '<tr><td><b>' + esc(w[0]) + '</b></td><td class="ip">/' + esc(w[1]) + '/</td><td>' + esc(w[2]) + '</td><td>' + esc(w[3]) + '</td><td>' + esc(w[5]) + '</td><td>' + esc(w[6] || '—') + '</td></tr>').join('') + '</table>';
+    });
+    out.innerHTML = h; return;
+  }
+  // 分级词库：按阶段排序输出（阶段内按词频）
+  const q = (WFILT.q || '').trim().toLowerCase();
+  let rows = (DATA.stage_words || []).filter(r => {
+    const st = STAGE_API.ofWord(r);
+    // 搜索时跨全部阶段（不因阶段筛选漏词）；不搜时按所选阶段
+    if(!q && WFILT.stage !== 'all' && st !== WFILT.stage) return false;
+    if(WFILT.pos !== 'all' && r[2] !== WFILT.pos) return false;
+    if(q && (r[0] + ' ' + r[3] + ' ' + r[1]).toLowerCase().indexOf(q) < 0) return false;
+    return true;
   });
+  rows.sort((a, b) => (a[4] - b[4]) || ((a[5] || 999999) - (b[5] || 999999)) || a[0].localeCompare(b[0]));
+  if(cnt) cnt.textContent = '共 ' + rows.length + ' 词' + (q ? '（已跨全部阶段搜索）' : '');
+  if(!rows.length){ out.innerHTML = '<div class="card">没有符合条件的单词。' + (q ? '试试更短的词根，或清空「词性」筛选。' : '') + '</div>'; return; }
+  // 阶段分组；列表超过 300 条时只画前 300（按阶段+词频排序后取前）
+  const total = rows.length;
+  const show = rows.slice(0, 300);
+  let h = '', lastStage = null;
+  for(const r of show){
+    const k = STAGE_API.ofWord(r);
+    if(k !== lastStage){
+      if(lastStage !== null) h += '</table>';
+      lastStage = k;
+      h += '<div class="sec-t">' + esc(STAGE_API.name(k)) + '</div><table class="tbl"><tr><th>单词</th><th>音标</th><th>词性</th><th>释义</th><th style="width:64px">词频</th></tr>';
+    }
+    h += '<tr><td><b>' + esc(r[0]) + '</b></td><td class="ip">/' + esc(r[1]) + '/</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td class="mono">' + (r[5] > 0 ? r[5] : '—') + '</td></tr>';
+  }
+  if(lastStage !== null) h += '</table>';
+  if(total > 300) h += '<div class="vnote" style="margin-top:8px">仅显示前 300 条；用上方「学习阶段」或搜索缩小范围（当前共 ' + total + ' 条）。</div>';
   out.innerHTML = h;
 }
 
@@ -680,7 +775,7 @@ const PAPER_TYPES = {
 };
 const PAPER_GROUPS = ['词汇', '短语', '词法', '句法', '语法', '搭配'];
 const PAPER_KEY = 'oe_paper_v1';
-let PAPER_CFG = {g:['小学','初中','高中'], n:10, title:'英语基础知识练习', seed:'', types:{meaning:true, cnmatch:true, verb:true, confuse:true}};
+let PAPER_CFG = {g:['小学','初中','高中'], stage:'all', n:10, title:'英语基础知识练习', seed:'', types:{meaning:true, cnmatch:true, verb:true, confuse:true}};
 try { const sv = JSON.parse(localStorage.getItem(PAPER_KEY) || 'null'); if(sv) PAPER_CFG = Object.assign(PAPER_CFG, sv); } catch(e){}
 
 function makeRng(seed){
@@ -703,7 +798,17 @@ function shuffleArr(arr, rng){
 
 function buildPaper(cfg){
   cfg = cfg || {};
-  const gset = new Set(cfg.g && cfg.g.length ? cfg.g : ['小学','初中','高中']);
+  // v0.5：cfg.stage（阶段 key）优先；兼容旧 cfg.g（小学/初中/高中）
+  let stageKey = (cfg.stage && cfg.stage !== 'all') ? cfg.stage : null;
+  if(stageKey === '小学' || stageKey === '初中' || stageKey === '高中'){ cfg.g = [stageKey]; stageKey = null; }
+  let gset;
+  if(stageKey && STAGE_IDX[stageKey] != null){
+    const si = STAGE_IDX[stageKey];
+    gset = new Set(si <= 6 ? ['小学'] : (si <= 10 ? ['初中'] : ['高中']));
+    if(si >= 15) gset = new Set(['初中','高中']);   // 大学及以上：语法表按「全」处理
+  } else {
+    gset = new Set(cfg.g && cfg.g.length ? cfg.g : ['小学','初中','高中']);
+  }
   const want = Math.max(1, Math.min(40, +cfg.n || 10));
   const seed = (cfg.seed == null || cfg.seed === '') ? String(Math.floor(Math.random() * 1e9)) : String(cfg.seed);
   cfg.seed = seed;
@@ -713,7 +818,15 @@ function buildPaper(cfg){
   Math.random = makeRng(seed);
   try {
     const seenQ = new Set();
-    const pool = DATA.words.filter(w => gset.has(w[4]));
+    // 词池：指定阶段时用分级词库（1.78 万词）；否则用 343 精选词
+    let pool;
+    if(stageKey){
+      const si = STAGE_IDX[stageKey];
+      const sw = (DATA.stage_words || []).filter(r => r[4] === si);
+      pool = sw.map(r => [r[0], r[1], r[2], r[3], STAGE_API.name(stageKey), '分级词库', '']);
+    } else {
+      pool = DATA.words.filter(w => gset.has(w[4]));
+    }
     const allPos = Array.from(new Set(DATA.words.map(w => w[2])));
     function buildOpts(ans, dist){
       const A = String(ans);
@@ -926,7 +1039,9 @@ VIEWS.paper = function(){
     '<label>卷面标题<input id="p-title" type="text" value="' + esc(PAPER_CFG.title || '英语基础知识练习') + '"></label>' +
     '<label>组卷码（同码可复现）<input id="p-seed" type="text" placeholder="留空则随机" value="' + esc(PAPER_CFG.seed || '') + '"></label>' +
     '<label>题量（1–40）<input id="p-n" type="number" min="1" max="40" value="' + n + '"></label>' +
-    '<div>学段（可多选）<div class="pchk">' +
+    '<label>学习阶段<input id="p-stage" list="p-stage-list" placeholder="留空=全部阶段" value="' + esc(PAPER_CFG.stage && PAPER_CFG.stage !== 'all' ? STAGE_API.name(PAPER_CFG.stage) : '') + '"><datalist id="p-stage-list">' +
+      (STAGE_API.list || []).map(x => '<option value="' + esc(x.n) + '"></option>').join('') + '</datalist></label>' +
+    '<div>学段（旧；未填阶段时生效）<div class="pchk">' +
       ['小学','初中','高中'].map(x => '<label><input type="checkbox" class="p-gcb" value="' + x + '"' + (PAPER_CFG.g.includes(x) ? ' checked' : '') + '>' + x + '</label>').join('') +
     '</div></div></div>';
   h += '<div style="font-size:12.5px;color:#5f5a50;margin-bottom:3px">题型（按权重自动分配题量；可多选）</div><div>' +
@@ -976,7 +1091,7 @@ function renderQuiz(){
 let curV = 'home';
 const VNOTE = {
   home: () => '',
-  words: () => '<b>词汇表</b>：' + DATA.words.length + ' 个高频基础词（小学 ' + DATA.words.filter(w=>w[4]==='小学').length + ' / 初中 ' + DATA.words.filter(w=>w[4]==='初中').length + ' / 高中 ' + DATA.words.filter(w=>w[4]==='高中').length + '），含音标（英式）、词性、释义、标签与单元，可按级别、词性、标签筛选或搜词。',
+  words: () => '<b>词汇表</b>：分级词库 ' + (DATA.stage_words || []).length + ' 词（按学习阶段：学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）+ 精选 ' + DATA.words.length + ' 词（含教材单元）；含音标、词性、释义、词频，可按阶段、词性筛选或搜词。',
   phrases: () => '<b>短语搭配</b>：' + DATA.phrases.length + ' 条（动词 / 介词 / 形容词 / 连词 / 名词短语 · 副词短语 · 固定句型 7 类），初中 / 高中标注；另附 ' + DATA.phrase_notes.length + ' 组易混用法与固定搭配（look up to / put on / used to…），可勾选只看易混用法。',
   phon: () => '<b>语音</b>：26 字母 · 48 音素（20 元音 + 28 辅音，英式）· ' + DATA.combos.length + ' 组常见字母组合与拼读 · 语音规则 · 易混音对比 · 重音规则。',
   grammar: () => '<b>语法体系</b>（' + GR_MODES.length + ' 个子表）：时态 ' + DATA.tenses.length + ' 式 · 被动语态 · 非谓语 · 句子成分 ' + DATA.sent_parts.length + ' 项 · 五种基本句型 · 句子结构 ' + DATA.sent_struct.length + ' 类 · 句子用途 ' + DATA.sent_func.length + ' 类 · 从句 ' + DATA.clauses.length + ' 类 · 特殊句式 ' + DATA.patterns.length + ' 种 · 倒装 ' + DATA.inversion.length + ' 条 · 虚拟语气 ' + DATA.subjunctive.length + ' 类 · 情态动词 · 介词 · 连词 · 主谓一致。',
@@ -1002,11 +1117,11 @@ function render(){
 function bindView(){
   if(curV === 'words'){
     renderWords();
-    $('#wf-lv').onchange = e => { WFILT.lv = e.target.value; renderWords(); };
-    $('#wf-pos').onchange = e => { WFILT.pos = e.target.value; renderWords(); };
-    $('#wf-tag').onchange = e => { WFILT.tag = e.target.value; renderWords(); };
-    $('#wf-q').oninput = e => { WFILT.q = e.target.value; renderWords(); };
-    $('#wf-reset').onclick = () => { WFILT = {lv:'all', pos:'all', tag:'all', q:''}; render(); };
+    const lv = $('#wf-lv'); if(lv) lv.onchange = e => { WFILT.stage = e.target.value; renderWords(); };
+    const pos = $('#wf-pos'); if(pos) pos.onchange = e => { WFILT.pos = e.target.value; renderWords(); };
+    const q = $('#wf-q'); if(q) q.oninput = e => { WFILT.q = e.target.value; renderWords(); };
+    const rs = $('#wf-reset'); if(rs) rs.onclick = () => { WFILT = {stage:'all', level:WFILT.level, pos:'all', q:''}; render(); };
+    document.querySelectorAll('[data-wfm2]').forEach(b => b.onclick = () => { WFILT.level = b.dataset.wfm2; if(WFILT.level === 'compact' && WFILT.stage !== 'all') WFILT.stage = 'all'; render(); });
   }
   if(curV === 'phrases'){
     renderPhrases();
@@ -1048,6 +1163,13 @@ function bindView(){
       pgen.onclick = () => {
         PAPER_CFG.g = Array.from(document.querySelectorAll('.p-gcb')).filter(el => el.checked).map(el => el.value);
         if(!PAPER_CFG.g.length) PAPER_CFG.g = ['小学','初中','高中'];
+        // 阶段：按名称反查 key（可留空=全部）；填「小学/初中/高中」则按旧学段（精选词池）
+        const stageName = ($('#p-stage').value || '').trim();
+        PAPER_CFG.stage = 'all';
+        if(stageName){
+          if(stageName === '小学' || stageName === '初中' || stageName === '高中'){ PAPER_CFG.g = [stageName]; }
+          else { const hit = (STAGE_API.list || []).find(x => x.n === stageName || x.k === stageName); if(hit) PAPER_CFG.stage = hit.k; }
+        }
         PAPER_CFG.n = Math.max(1, Math.min(40, +$('#p-n').value || 10));
         PAPER_CFG.types = {};
         document.querySelectorAll('.p-tcb').forEach(el => { if(el.checked) PAPER_CFG.types[el.value] = true; });
@@ -1121,6 +1243,11 @@ function doSearch(q){
 
 document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => { curV = t.dataset.v; render(); window.scrollTo({top:0}); });
 document.addEventListener('click', e => {
+  const sg = e.target.closest('[data-stage-go]');
+  if(sg){
+    WFILT.stage = sg.dataset.stageGo; WFILT.level = 'all'; WFILT.q = ''; WFILT.pos = 'all';
+    curV = 'words'; render(); window.scrollTo({top:0}); return;
+  }
   const h = e.target.closest('[data-go]'); if(h){ e.preventDefault(); curV = h.dataset.go; render(); window.scrollTo({top:0}); }
   if(!e.target.closest('.sbox')) { const r = $('#sres'); if(r) r.classList.remove('on'); }
 });
