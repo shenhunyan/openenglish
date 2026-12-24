@@ -734,7 +734,7 @@ CLAUSE_PREP = [
  ['for what', '为了……；因……（而）', 'for 与 what 从句搭配：表目的或原因（for what = for the thing that）；也可作「for what reason」', 'Thank you for what you have done.｜I don\'t know for what reason he left.'],
  ['with what', '用……的（东西）；带着', 'with 与 what 从句搭配：表工具、方式或伴随', 'He cut the paper with what we gave him.｜She left with what little money she had.'],
  ['to what', '到……的程度；对……', 'to 与 what 从句搭配：表程度、方向或对象', 'To what extent do you agree?｜Listen to what the teacher says.'],
- ['on what', '在……上；关于……', 'on 与 what 从句搭配：表在……方面、关于', 'It depends on what you decide.｜Have you read about on what she said?'],
+ ['on what', '在……上；关于……', 'on 与 what 从句搭配：表依赖于、关于（on 常与 depend / base / insist 等动词连用）', 'It depends on what you decide.｜You can base your plan on what he said.'],
  ['from what', '根据……；从……', 'from 与 what 从句搭配：来源或依据，常作 from what I know / hear', 'From what I know, he is honest.｜From what he said, we can learn a lot.'],
  ['by what', '被……；按……', 'by 与 what 从句搭配：表被动施动或方式', 'He was shocked by what he saw.｜By what you said, I changed my mind.'],
  ['except (that)', '除了……之外（从句）', 'except that + 陈述句；except what 较少；用 except that 后接完整句', 'He is a good student except that he is sometimes late.'],
@@ -774,6 +774,14 @@ COLLOC_DIFF = [
  ['if / whether', 'if', 'whether', 'if 不能用于介词后、不能与 or not 连用（当「是否」时）；whether 可与 or not 连用、可接不定式', 'I don\'t know whether he will come. / It depends on whether you agree. / I wonder whether to go.'],
  ['that / what', 'that', 'what', 'that 只起连接作用、在从句中不充当成分；what = the thing(s) that，在从句中作成分（主/宾/表）', 'I know that he is right. / I know what he said.'],
 ]
+
+# v0.8：并入 搭配扩展（动词 43 组 / 形容词 8 组 / 名词 8 组 / 从句 18 条 / 辨析 10 组）
+import 搭配扩展 as _EX
+VERB_COLLOC += _EX.VERB_COLLOC
+ADJ_COLLOC += _EX.ADJ_COLLOC
+NOUN_COLLOC += _EX.NOUN_COLLOC
+CLAUSE_PREP += _EX.CLAUSE_PREP
+COLLOC_DIFF += _EX.COLLOC_DIFF
 
 # 合并导出：搭配字典（按类别）
 COLLOC_GROUPS = [

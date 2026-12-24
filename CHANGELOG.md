@@ -1,5 +1,41 @@
 # 更新日志 · CHANGELOG
 
+## v0.8 · 2026-12-24 · 词条页 · 一词多义 152 词 · 动词支配结构 228 条 · 搭配扩量 · 反查合并去重 · 数据治理
+
+**用户要求**：按上一轮检查结论「照做」——修数据、补关联、扩搭配。
+
+**数据治理（`数据源/fix_stage_words.py`）**
+- 清理 3 个拼写错形（`granddaughger`→已有 `granddaughter`、`oclock`→已有 `o'clock`、`tabletennis`→已有 `table tennis`、`imited`→已有 `limited`），全库 19,546 → **19,543 词**；教材单元里 `imited` 同步改为 `limited`，删除源页残缺专名 `saint basil's cathedral` —— 教材 40 册 **10,339 词条 100% 可在词库查到**（此前 1 条未收录）。
+- 用 ECDICT 为 **117 条**纯字母词补上词性（缺词性 264 → 147）；纯字母缺音标仍 620 条（ECDICT 亦无）。
+- 修正 `on what` 的错误例句（原文「Have you read about on what she said?」）。
+- `分级词库紧凑.json` meta.ver → v0.8。
+
+**一词多义（`数据源/词义.py`）**
+- **152 个高频多义词 / 576 条义项**：每条 `[词性, 义项, 英文例句, 中文翻译, 学段]`，义项按学段排列；小学 135 / 初中 278 / 高中 158 / 拓展 5。
+- 典型：take 7 义（拿→乘坐→花费→服用→参加→拍摄→看待）、look 5、right 6、run 6、fine 5、book 3、bear 5、subject 5、present 5、order 5、mind 4、mean 4、matter 4…
+
+**动词支配结构（`数据源/动词结构.py`）**
+- **228 条 / 10 类**：V+to do 34 · V+doing 35 · V+介词+doing 29 · V+sb+to do 25 · V+that 从句 24 · to do/doing 意义不同 21 · V+疑问词+to do 16 · V+sb+adj./n. 16 · V+sb+do 14 · 不定式 to 的省略与还原 14。
+- 含 remember / forget / regret / try / stop / go on / mean / need / be used to 等 21 组对比，以及 `be made to do` 等 14 条 to 的省略与还原。
+
+**搭配扩量（`数据源/搭配扩展.py`，由 搭配.py 末尾并入）**
+- 动词 38 → **81 组** / 383 → **590 条**（新增 talk / speak / pull / push / knock / die / leave / live / move / sit / step / wait / walk / write / wear / wash / hang / hurry / join / laugh / lead / listen / point / result / sell / serve / settle / shut / sleep / stay / stick / tear / touch / wake / cheer / clean / clear / close / drive / eat / end / fight / grow 等 43 组）。
+- 形容词 9 → **17 组** / 124 → **197 条**（be + adj. + to do、too…to、adj.+enough、heavy / strong / deep / high / great + 名词）。
+- 名词 6 → **14 组** / 91 → **148 条**（pay / keep / catch / draw / set / break / lose / hold + 名词）。
+- 从句介词 25 → **43 条**（in which / on which / with which / for which / during which / the reason why / no matter how / whatever / even if / only if / what if / hardly…when… / whether…or not 等 18 条）。
+- 搭配辨析 14 → **24 组**（listen to/hear、look at/see/watch、say/tell/speak/talk、rise/raise、lie/lay、sit/seat、arrive/get/reach、happen/take place/occur、put on/wear/dress、spend/take/cost/pay）。
+
+**页面**
+- **新标签「词条」**：输入或点任意单词 → 词库信息（音标 / 词性 / 释义 / 阶段 / 10 类考试级别 / 词频）+ 一词多义表 + 含该词的搭配与短语（按来源分组）+ 动词支配结构 + 小品词义项 + 不规则动词变化 + 相关易混辨析；词汇表 / 教材单元 / 顶部搜索的单词均可点击跳转（`wlink` / `data-wd`）。
+- **语法体系新增子表「动词支配结构 228」**（带筛选框，可按 decide / doing / 意义不同 筛）。
+- **反查合并**：`collocIndex()` 对同形搭配合并——保留带例句者、义项取并集、学段取更具体者、记录来源；可反查去重条目 907 → **1,232**；`in` 114 → 132、`out` 42 → 61；反查表标注「（合并：短语 + 动词搭配）」。
+- OE 接口：`word(w)` / `senses(w)` / `patterns(type)`；`stats()` 加 sense_words / senses / verb_patterns。
+
+**验证**
+- `检查.py` **243 项全过**（新增 4j 数据治理 7 项、4k 一词多义与词条页 10 项、4l 动词支配结构 8 项、4m 搭配扩充与反查合并 9 项）。
+- 无头 Chrome 冒烟 47 项全过（15 视图、词条页 look / in / take / book / 未收录词、合并、动词结构筛选、搜索跳转、OE 接口、组卷 18 题）。
+- 截图核对词条页 take：7 义项 + 30 条搭配（动词 16 / 名词 14）+ 学段徽章正常。
+
 ## v0.7 · 2026-12-24 · 并入人教新起点（小一 50 / 小二 67）· 每词标考试级别 · 教材单元浏览 · 搭配按介词看 · 知识点标学段 · 竞赛考级 33 项
 
 **用户要求**：① 按人教版教材；② 国内外英语竞赛/考级；③ 所有知识点标注属于什么级别（词汇/学段）；④ 形容词搭配与介词仍不能「选 at/in/out…」作为一级标题看全部组合；⑤ 继续上一轮建议（教材单元浏览）。

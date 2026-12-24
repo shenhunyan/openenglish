@@ -9,10 +9,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '数据源')
 sys.path.insert(0, SRC)
 
-import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级
+import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构
 
 payload = {
-    'meta': {'ver': 'v0.7', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v0.8', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -78,6 +78,10 @@ payload = {
     # v0.7 新增
     'exams': 竞赛考级.EXAMS,
     'exam_ladder': 竞赛考级.EXAM_LADDER,
+    # v0.8 新增
+    'word_senses': 词义.SENSES,
+    'verb_patterns': 动词结构.VERB_PATTERNS,
+    'verb_pattern_types': 动词结构.VERB_PATTERN_TYPES,
 }
 
 # v0.7：知识点级别标注（各表行末追加学段：小学 / 初中 / 高中 / 拓展）
@@ -126,5 +130,7 @@ stats = {
     'stage_words': len(_sw['rows']), 'stage_keys': len(_sw['meta']['stage_keys']), 'pep_units': len(_pu), 'stage_ver': _sw['meta'].get('ver'),
     'textbook_books': len(payload['textbook']), 'exams': len(竞赛考级.EXAMS), 'exam_ladder': len(竞赛考级.EXAM_LADDER),
     'leveled_tables': len(_rep), 'leveled_rows': sum(_rep.values()),
+    'sense_words': len(词义.SENSES), 'senses': sum(len(v) for v in 词义.SENSES.values()),
+    'verb_patterns': len(动词结构.VERB_PATTERNS), 'verb_pattern_types': len(动词结构.VERB_PATTERN_TYPES),
 }
 print(json.dumps(stats, ensure_ascii=False))

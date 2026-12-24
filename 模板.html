@@ -90,6 +90,9 @@
   .tbl td{padding:7px 10px;border-bottom:1px solid #f2efe6;vertical-align:top;line-height:1.65}
   .tbl tr:last-child td{border-bottom:0}
   .tbl tr:hover td{background:#fcfdfd}
+  .wlink{border:none;background:none;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;border-bottom:1px dashed #b9c9d3;text-align:left}
+  .wlink:hover{color:var(--accent);border-bottom-color:var(--accent)}
+  .wsec{margin-top:4px}
   .mono{font-family:Consolas,Menlo,monospace;font-size:12.5px}
   .ip{font-family:"Lucida Sans Unicode","Segoe UI",Consolas,sans-serif;color:var(--accent)}
   .lv{display:inline-block;font-size:10.5px;padding:0 6px;border-radius:3px;background:#eef3f6;color:#3a5f75;margin-right:4px}
@@ -182,6 +185,7 @@
   <div class="tabs" id="tabs">
     <button class="tab on" data-v="home">首页</button>
     <button class="tab" data-v="words">词汇</button>
+    <button class="tab" data-v="word">词条</button>
     <button class="tab" data-v="phrases">短语搭配</button>
     <button class="tab" data-v="phon">语音 · 音标</button>
     <button class="tab" data-v="grammar">语法体系</button>
@@ -278,8 +282,20 @@ function collocIndex(){
   DATA.adj_colloc.forEach(g => g[3].forEach(r => rows.push({k:r[0], zh:r[1], lv:g[2], cat:'形容词搭配', ex:r[2], src:'形容词搭配'})));
   DATA.noun_colloc.forEach(g => g[3].forEach(r => rows.push({k:r[0], zh:r[1], lv:g[2], cat:'名词搭配', ex:r[2], src:'名词搭配'})));
   (DATA.clause_prep || []).forEach(r => rows.push({k:r[0], zh:r[1], lv:'—', cat:'从句介词搭配', ex:r[2], src:'从句搭配'}));
+  // v0.8：同形搭配（短语表与搭配字典重复的 225 条）合并为一条：优先保留带例句的，
+  // 义项取并集，学段取更具体者，并记录合并来源
   const seen = new Map();
-  rows.forEach(r => { if(!seen.has(r.k)) seen.set(r.k, r); });
+  rows.forEach(r => {
+    const key = String(r.k || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    const cur = seen.get(key);
+    if(!cur){ seen.set(key, Object.assign({}, r, {srcs:[r.src]})); return; }
+    if(cur.srcs.indexOf(r.src) < 0) cur.srcs.push(r.src);
+    const hasEx = r.ex && String(r.ex).trim();
+    const curEx = cur.ex && String(cur.ex).trim();
+    if(hasEx && (!curEx || String(r.ex).length > String(cur.ex).length)){ cur.ex = r.ex; cur.cat = r.cat; cur.src = r.src; }
+    if(r.lv && r.lv !== '—' && (!cur.lv || cur.lv === '—')) cur.lv = r.lv;
+    if(r.zh && r.zh !== cur.zh && String(cur.zh).indexOf(r.zh) < 0 && String(r.zh).indexOf(cur.zh) < 0) cur.zh = cur.zh + '；' + r.zh;
+  });
   const list = Array.from(seen.values());
   const idx = {};
   list.forEach(r => {
@@ -313,6 +329,7 @@ VIEWS.home = function(){
     '<div class="hh-s">按任务进入。数据与页面分离，全部离线可用；查词、筛词、出练习卷、打印学生卷 / 教师卷都不需要联网。</div>' +
     '<div class="home-tasks">' +
       li('words', '查单词 / 筛词', '分级词库 ' + (DATA.stage_words || []).length + ' 词（学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）· 教材单元 ' + (DATA.textbook || []).length + ' 册 · 每词标考试级别（中高考/四六级/考研/托福雅思/GRE/专四专八）· 精选 ' + DATA.words.length + ' 词') +
+      li('word', '词条页', '点开任意一个词：一词多义（按学段分）· 搭配与短语 · 动词支配结构 · 小品词义项 · 不规则动词 · 易混辨析，一页聚合；已整理 ' + Object.keys(DATA.word_senses || {}).length + ' 个高频多义词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 条义项、' + (DATA.verb_patterns || []).length + ' 条动词结构') +
       li('phon', '语音 · 音标', '26 字母 · 48 音素 · 常见字母组合与拼读规则 · 易混音对比') +
       li('grammar', '语法体系', '句子成分 · 五种基本句型 · 句子结构 · 从句 16 类 · 特殊句式 · 倒装 · 虚拟语气 · 时态 16 式 · 被动 · 非谓语') +
       li('lexis', '词类', '人称代词全表 · 代词用法 · 冠词 · 比较级与最高级 · 数词 · 名词要点') +
@@ -365,7 +382,7 @@ VIEWS.words = function(){
         unit[1].map(w => {
           const r = coIndex().find(w);
           if(!r) return '<tr><td><b>' + esc(w) + '</b></td><td></td><td></td><td style="color:var(--muted)">（未在词库中收录释义）</td><td></td><td></td></tr>';
-          return '<tr><td><b>' + esc(r[0]) + '</b></td><td class="ip">' + (r[1] ? '/' + esc(r[1]) + '/' : '') + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + examBadges(r[6]) + '</td><td class="mono">' + (r[5] > 0 ? r[5] : '—') + '</td></tr>';
+          return '<tr><td>' + wlink(r[0]) + '</td><td class="ip">' + (r[1] ? '/' + esc(r[1]) + '/' : '') + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + examBadges(r[6]) + '</td><td class="mono">' + (r[5] > 0 ? r[5] : '—') + '</td></tr>';
         }).join('') + '</table>';
     }
     h += '<div class="vnote" style="margin-top:10px">教材单元按「册次 → 单元」浏览，词条带音标 / 词性 / 释义 / 考试级别 / 词频。册次来自人教 PEP、人教新起点、人教新目标、人教 2019 高中、新概念英语的公开词汇整理；同词跨册只记首次出现单元。</div>';
@@ -414,7 +431,7 @@ function renderWords(){
       const rows = list.filter(w => w[4] === lv); if(!rows.length) return;
       h += '<div class="sec-t">' + lv + ' · ' + rows.length + ' 词</div>' +
         '<table class="tbl"><tr><th>单词</th><th>音标</th><th>词性</th><th>释义</th><th>标签</th><th>单元</th></tr>' +
-        rows.map(w => '<tr><td><b>' + esc(w[0]) + '</b></td><td class="ip">/' + esc(w[1]) + '/</td><td>' + esc(w[2]) + '</td><td>' + esc(w[3]) + '</td><td>' + esc(w[5]) + '</td><td>' + esc(w[6] || '—') + '</td></tr>').join('') + '</table>';
+        rows.map(w => '<tr><td>' + wlink(w[0]) + '</td><td class="ip">/' + esc(w[1]) + '/</td><td>' + esc(w[2]) + '</td><td>' + esc(w[3]) + '</td><td>' + esc(w[5]) + '</td><td>' + esc(w[6] || '—') + '</td></tr>').join('') + '</table>';
     });
     out.innerHTML = h; return;
   }
@@ -445,7 +462,7 @@ function renderWords(){
     const keys = ORDER.map(i => EXAM_API.keys[i]).filter(k => groups[k]).concat(groups.none ? ['none'] : []);
     h = keys.map(k => '<div class="sec-t">' + (k === 'none' ? '无考试标签（教材词）' : '首现级别 · ' + EXAM_NAMES[EXAM_API.keys.indexOf(k)]) + '<span style="font-weight:400;color:var(--muted);font-size:12px"> · ' + groups[k].length + ' 词</span></div>' +
       '<table class="tbl"><tr><th style="width:20%">单词</th><th style="width:14%">音标</th><th style="width:8%">词性</th><th>释义</th><th style="width:30%">考试级别</th><th style="width:56px">词频</th></tr>' +
-      groups[k].map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td class="ip">' + (r[1] ? '/' + esc(r[1]) + '/' : '') + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + examBadges(r[6]) + '</td><td class="mono">' + (r[5] > 0 ? r[5] : '—') + '</td></tr>').join('') + '</table>').join('');
+      groups[k].map(r => '<tr><td>' + wlink(r[0]) + '</td><td class="ip">' + (r[1] ? '/' + esc(r[1]) + '/' : '') + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + examBadges(r[6]) + '</td><td class="mono">' + (r[5] > 0 ? r[5] : '—') + '</td></tr>').join('') + '</table>').join('');
   } else {
     let lastStage = null;
     for(const r of show){
@@ -455,11 +472,93 @@ function renderWords(){
         lastStage = k;
         h += '<div class="sec-t">' + esc(STAGE_API.name(k)) + '</div><table class="tbl"><tr><th style="width:20%">单词</th><th style="width:15%">音标</th><th style="width:8%">词性</th><th>释义</th><th style="width:28%">考试级别</th><th style="width:56px">词频</th></tr>';
       }
-      h += '<tr><td><b>' + esc(r[0]) + '</b></td><td class="ip">' + (r[1] ? '/' + esc(r[1]) + '/' : '') + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + examBadges(r[6]) + '</td><td class="mono">' + (r[5] > 0 ? r[5] : '—') + '</td></tr>';
+      h += '<tr><td>' + wlink(r[0]) + '</td><td class="ip">' + (r[1] ? '/' + esc(r[1]) + '/' : '') + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + examBadges(r[6]) + '</td><td class="mono">' + (r[5] > 0 ? r[5] : '—') + '</td></tr>';
     }
     if(lastStage !== null) h += '</table>';
   }
   if(total > 300) h += '<div class="vnote" style="margin-top:8px">仅显示前 300 条；用上方筛选或搜索缩小范围（当前共 ' + total + ' 条）。</div>';
+  out.innerHTML = h;
+}
+
+/* ------------------------------------------------------------------ */
+/* 词条页（v0.8）：把一个词的全部知识聚合到一页 */
+/* ------------------------------------------------------------------ */
+let CUR_WORD = 'look';
+function wlink(w){
+  const s = String(w == null ? '' : w);
+  if(/^[A-Za-z][A-Za-z'\-]*$/.test(s)) return '<button class="wlink" data-wd="' + esc(s.toLowerCase()) + '" title="看这个词的全部知识点">' + esc(s) + '</button>';
+  return '<b>' + esc(s) + '</b>';
+}
+function goWord(w){
+  const s = String(w || '').trim().toLowerCase();
+  if(!s) return;
+  CUR_WORD = s; curV = 'word'; render(); window.scrollTo({top:0});
+}
+VIEWS.word = function(){
+  return '<div class="fbar"><span>查词条</span><input id="wd-q" placeholder="输入单词：look / take / book / in" value="' + esc(CUR_WORD) + '" style="width:260px">' +
+    '<span class="cnt">义项 · 搭配 · 动词结构 · 小品词 · 不规则动词 · 易混辨析，一页看完</span></div><div id="wd-out"></div>' +
+    '<div class="vnote" style="margin-top:14px">词条页按<b>词</b>聚合：分级词库（音标 / 词性 / 释义 / 学段 / 10 类考试级别）＋ 一词多义（义项级学段）＋ 搭配字典与短语 ＋ 动词支配结构 ＋ 小品词义项 ＋ 不规则动词 ＋ 易混词辨析。' +
+    '在<b>词汇</b>、<b>教材单元</b>里点任意单词，或在顶部搜索框搜单词，都可以直接进入词条页。</div>';
+};
+function renderWord(){
+  const out = $('#wd-out'); if(!out) return;
+  const w = String(CUR_WORD || '').trim().toLowerCase();
+  const base = coIndex().find(w);
+  const senses = (DATA.word_senses || {})[w] || [];
+  const idx = collocLookup(w);
+  const vp = (DATA.verb_patterns || []).filter(r => r[1] === w || String(r[1]).indexOf(w + ' ') === 0);
+  const ps = (DATA.particle_senses || []).filter(r => r[0] === w);
+  const irr = (DATA.verbs || []).find(v => String(v[0]).toLowerCase() === w);
+  const cf = (DATA.confuse || []).filter(c => (c[1] + ' ' + c[2] + ' ' + c[0]).toLowerCase().indexOf(w) >= 0);
+  if(!base && !senses.length && !idx.rows.length && !vp.length && !ps.length){
+    out.innerHTML = '<div class="card">词库里没有「' + esc(w) + '」。试试：look / take / book / put / in / out；或者只输入词的一部分（例如 tak）。</div>';
+    return;
+  }
+  let h = '';
+  h += '<div class="card" style="margin-bottom:12px"><div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">' +
+    '<span style="font-size:28px;font-weight:700;letter-spacing:.02em">' + esc(w) + '</span>' +
+    (base && base[1] ? '<span class="ip" style="font-size:17px">/' + esc(base[1]) + '/</span>' : '') +
+    (base && base[2] ? '<span class="mono">' + esc(base[2]) + '</span>' : '') +
+    (base ? '<span class="lv-tag" title="按人教版教材分册划定的学习阶段">' + esc(STAGE_API.name(base[4])) + '</span>' : '') +
+    '</div>' +
+    (base ? '<div style="margin-top:6px">核心释义：' + esc(base[3]) + '</div><div style="margin-top:6px">' + examBadges(base[6]) + (base[5] > 0 ? '<span style="font-size:11.5px;color:var(--muted);margin-left:6px">词频 ' + base[5] + '</span>' : '') + '</div>' : '') +
+    (base ? '' : '<div style="margin-top:6px;color:var(--muted)">（该词不在分级词库中，下面只列本库已收录的关联知识）</div>') +
+    '</div>';
+  if(senses.length){
+    h += '<div class="sec-t">一词多义 · ' + senses.length + ' 个义项 <span style="font-weight:400;color:var(--muted);font-size:12px">（同一单词在不同学段往往以不同义项出现，按学段排列）</span></div>' +
+      '<table class="tbl"><tr><th style="width:44px">#</th><th style="width:64px">词性</th><th style="width:20%">义项</th><th>例句</th><th style="width:24%">翻译</th><th style="width:58px">学段</th></tr>' +
+      senses.map((r, i) => '<tr><td class="mono">' + (i + 1) + '</td><td class="mono">' + esc(r[0]) + '</td><td><b>' + esc(r[1]) + '</b></td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + lvTag(r[4]) + '</td></tr>').join('') + '</table>';
+  }
+  if(idx.rows.length){
+    const ORDER = ['动词搭配', '形容词搭配', '名词搭配', '从句搭配', '短语'];
+    const grp = {};
+    idx.rows.forEach(r => { const k = (r.src || '其他'); (grp[k] = grp[k] || []).push(r); });
+    const keys = ORDER.filter(k => grp[k]).concat(Object.keys(grp).filter(k => ORDER.indexOf(k) < 0));
+    h += '<div class="sec-t">含「' + esc(w) + '」的搭配与短语 · ' + idx.rows.length + ' 条 <span style="font-weight:400;color:var(--muted);font-size:12px">（来自短语表与搭配字典，重复项已合并）</span></div>';
+    keys.forEach(k => {
+      h += '<div class="prep-h" style="margin:12px 0 6px"><b>' + esc(k) + '</b><span>' + grp[k].length + ' 条</span></div>' +
+        '<table class="tbl"><tr><th style="width:32%">搭配</th><th style="width:28%">含义</th><th>例句</th><th style="width:58px">学段</th></tr>' +
+        grp[k].map(r => '<tr><td class="mono"><b>' + esc(r.k) + '</b></td><td>' + esc(r.zh) + '</td><td class="mono">' + esc(r.ex || '') + '</td><td>' + lvTag(r.lv) + '</td></tr>').join('') + '</table>';
+    });
+  }
+  if(vp.length){
+    h += '<div class="sec-t">动词支配结构 · ' + vp.length + ' 条 <span style="font-weight:400;color:var(--muted);font-size:12px">（这个动词后面接什么）</span></div>' +
+      '<table class="tbl"><tr><th style="width:22%">结构类型</th><th style="width:22%">中文义 / 用法</th><th>例句</th><th style="width:58px">学段</th></tr>' +
+      vp.map(r => '<tr><td class="mono"><b>' + esc(r[0]) + '</b></td><td>' + esc(r[2]) + '</td><td class="mono">' + esc(String(r[3]).split('｜').join('　/　')) + '</td><td>' + lvTag(r[4]) + '</td></tr>').join('') + '</table>';
+  }
+  if(ps.length){
+    h += '<div class="sec-t">作为介词 / 副词小品词的义项 · ' + ps.length + ' 类</div>' +
+      '<table class="tbl"><tr><th style="width:22%">义项</th><th>说明</th><th style="width:30%">例词 / 例短语</th><th style="width:58px">学段</th></tr>' +
+      ps.map(r => '<tr><td><b>' + esc(r[1]) + '</b></td><td>' + esc(r[2]) + '</td><td class="mono">' + esc(r[3]) + '</td><td>' + lvTag(r[4]) + '</td></tr>').join('') + '</table>';
+  }
+  if(irr){
+    h += '<div class="sec-t">不规则动词变化</div><table class="tbl"><tr><th>原形</th><th>过去式</th><th>过去分词</th><th>现在分词</th><th style="width:58px">学段</th></tr>' +
+      '<tr><td><b>' + esc(irr[0]) + '</b></td><td class="mono">' + esc(irr[1]) + '</td><td class="mono">' + esc(irr[2]) + '</td><td class="mono">' + esc(irr[3]) + '</td><td>' + lvTag(irr[4]) + '</td></tr></table>';
+  }
+  if(cf.length){
+    h += '<div class="sec-t">相关易混词辨析 · ' + cf.length + ' 组</div><div class="cards">' + cf.map(c => '<div class="card"><h4>' + esc(c[0]) + lvTag(c[5]) + '</h4><div class="l"><b class="mono">' + esc(c[1]) + '</b> vs <b class="mono">' + esc(c[2]) + '</b>：' + esc(c[3]) + '</div><div class="e mono">' + esc(c[4]) + '</div></div>').join('') + '</div>';
+  }
+  if(!senses.length && base) h += '<div class="vnote" style="margin-top:10px">这个词目前还没有整理「一词多义」义项表，只显示分级词库里的核心释义；搭配与结构来自全库反查。</div>';
   out.innerHTML = h;
 }
 
@@ -544,7 +643,8 @@ const GR_MODES = [
   ['tenses','时态 16 式'],['passive','被动语态'],['nonfinite','非谓语动词'],
   ['sent_parts','句子成分'],['basic_patterns','五种基本句型'],['sent_struct','句子结构'],['sent_func','句子用途'],
   ['clauses','从句 16 类'],['patterns','特殊句式'],['inversion','倒装句'],['subjunctive','虚拟语气'],
-  ['modals','情态动词'],['preps','介词'],['conj','连词'],['agreement','主谓一致']
+  ['modals','情态动词'],['preps','介词'],['conj','连词'],['agreement','主谓一致'],
+  ['verbpat','动词支配结构 ' + (DATA.verb_patterns || []).length]
 ];
 VIEWS.grammar = function(){
   return '<div class="subtab">' + GR_MODES.map(([k,n]) => '<button data-grm="' + k + '"' + (GR_MODE===k?' class="on"':'') + '>' + n + '</button>').join('') + '</div><div id="gr-out"></div>' +
@@ -603,7 +703,30 @@ function renderGrammar(){
   } else if(GR_MODE === 'agreement'){
     h = '<table class="tbl"><tr><th style="width:62%">规则</th><th>例句</th><th style="width:60px">学段</th></tr>' +
       DATA.agreement.map(a => '<tr><td>' + esc(a[0]) + '</td><td class="mono">' + jl(a[1]) + '</td><td>' + lvTag(a[2]) + '</td></tr>').join('') + '</table>';
+  } else if(GR_MODE === 'verbpat'){
+    h = '<div class="fbar"><span>筛选动词或结构</span><input id="vp-q" placeholder="decide / doing / 意义不同" value="' + esc(VP_Q) + '" style="width:200px"><span class="cnt" id="vp-cnt"></span></div><div id="vp-out"></div>' +
+      '<div class="vnote" style="margin-top:12px">按「动词后接什么」归组：to do / doing / 宾语 + to do / 宾语 + 原形 / that 从句 / 疑问词 + to do / 介词 + doing / 宾补，以及 <b>to do 与 doing 意义不同</b>、<b>不定式符号 to 的省略与还原</b>。共 ' + (DATA.verb_patterns || []).length + ' 条；点动词可看该词的完整词条页。</div>';
   }
+  out.innerHTML = h;
+  if(GR_MODE === 'verbpat') renderVerbpat();
+}
+let VP_Q = '';
+function renderVerbpat(){
+  const out = $('#vp-out'); if(!out) return;
+  const q = (VP_Q || '').trim().toLowerCase();
+  const all = (DATA.verb_patterns || []);
+  const rows = all.filter(r => !q || (r[0] + ' ' + r[1] + ' ' + r[2] + ' ' + r[3]).toLowerCase().indexOf(q) >= 0);
+  const cnt = $('#vp-cnt'); if(cnt) cnt.textContent = '共 ' + rows.length + ' 条（全表 ' + all.length + ' 条）';
+  if(!rows.length){ out.innerHTML = '<div class="card">没有匹配的动词结构。试试 decide / doing / that / 意义不同。</div>'; return; }
+  const types = (DATA.verb_pattern_types || []).map(t => t[0]).filter(t => rows.some(r => r[0] === t));
+  let h = '';
+  types.forEach(t => {
+    const info = (DATA.verb_pattern_types || []).find(x => x[0] === t) || [t, '', ''];
+    const list = rows.filter(r => r[0] === t);
+    h += '<div class="prep-h"><b>' + esc(t) + '</b><span>' + esc(info[1]) + ' · ' + list.length + ' 条' + (info[2] ? ' · 例：' + esc(info[2]) : '') + '</span></div>' +
+      '<table class="tbl"><tr><th style="width:20%">动词</th><th style="width:24%">中文义 / 用法</th><th>例句</th><th style="width:58px">学段</th></tr>' +
+      list.map(r => '<tr><td class="mono">' + (String(r[1]).indexOf(' ') < 0 ? wlink(r[1]) : '<b>' + esc(r[1]) + '</b>') + '</td><td>' + esc(r[2]) + '</td><td class="mono">' + esc(String(r[3]).split('｜').join('　/　')) + '</td><td>' + lvTag(r[4]) + '</td></tr>').join('') + '</table>';
+  });
   out.innerHTML = h;
 }
 
@@ -833,7 +956,7 @@ function renderPidx(){
       const starts = rows.filter(r => r.k.toLowerCase().indexOf(prep + ' ') === 0);
       const rest = rows.filter(r => r.k.toLowerCase().indexOf(prep + ' ') !== 0);
       const tbl = (list, title) => list.length ? '<div class="sec-t">' + title + ' <span style="font-weight:400;color:var(--muted);font-size:12px">· ' + list.length + ' 条</span></div><table class="tbl"><tr><th style="width:36%">搭配</th><th style="width:24%">含义</th><th>例句 / 来源</th><th style="width:58px">学段</th></tr>' +
-        list.map(r => '<tr><td class="mono"><b>' + esc(r.k) + '</b></td><td>' + esc(r.zh) + '</td><td>' + (r.ex ? '<span class="mono">' + esc(r.ex) + '</span>' : '') + '<span style="color:var(--muted);font-size:11.5px;margin-left:6px">' + esc(r.cat) + '</span></td><td>' + lvTag(r.lv) + '</td></tr>').join('') + '</table>' : '';
+        list.map(r => '<tr><td class="mono"><b>' + esc(r.k) + '</b></td><td>' + esc(r.zh) + '</td><td>' + (r.ex ? '<span class="mono">' + esc(r.ex) + '</span>' : '') + '<span style="color:var(--muted);font-size:11.5px;margin-left:6px">' + esc(r.cat) + (r.srcs && r.srcs.length > 1 ? '（合并：' + esc(r.srcs.join(' + ')) + '）' : '') + '</span></td><td>' + lvTag(r.lv) + '</td></tr>').join('') + '</table>' : '';
       const kind = (DATA.particles || []).indexOf(prep) >= 0 ? '介词 / 小品词' : '中心词（实词）';
       h = '<div class="prep-h"><b>' + esc(prep) + '</b><span>' + esc(kind) + ' · 共 ' + rows.length + ' 条含「' + esc(prep) + '」的搭配</span></div>' +
         (isParticle
@@ -1265,9 +1388,10 @@ let curV = 'home';
 const VNOTE = {
   home: () => '',
   words: () => '<b>词汇表</b>：分级词库 ' + (DATA.stage_words || []).length + ' 词（按学习阶段：学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）+ 教材单元 ' + (DATA.textbook || []).length + ' 册（PEP / 新起点 / 新目标 / 人教 2019 高中 / 新概念）+ 精选 ' + DATA.words.length + ' 词；每词含音标、词性、释义、词频与 10 个考试级别徽章（中考 / 高考 / 四级 / 六级 / 考研 / 托福 / 雅思 / GRE / 专四 / 专八）。',
+  word: () => '<b>词条页</b>：输入或点选任意一个词，一页看到它的全部知识 —— 分级词库信息（音标 / 词性 / 核心释义 / 学段 / 10 类考试级别 / 词频）· 一词多义 ' + Object.keys(DATA.word_senses || {}).length + ' 词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 义项（按学段排列）· 含该词的搭配与短语（合并去重）· 动词支配结构 ' + (DATA.verb_patterns || []).length + ' 条 · 小品词义项 · 不规则动词 · 易混辨析。',
   phrases: () => '<b>短语搭配</b>：' + DATA.phrases.length + ' 条（动词 / 介词 / 形容词 / 连词 / 名词短语 · 副词短语 · 固定句型 7 类），初中 / 高中标注；另附 ' + DATA.phrase_notes.length + ' 组易混用法与固定搭配（look up to / put on / used to…），可勾选只看易混用法。',
   phon: () => '<b>语音</b>：26 字母 · 48 音素（20 元音 + 28 辅音，英式）· ' + DATA.combos.length + ' 组常见字母组合与拼读 · 语音规则 · 易混音对比 · 重音规则。',
-  grammar: () => '<b>语法体系</b>（' + GR_MODES.length + ' 个子表）：时态 ' + DATA.tenses.length + ' 式 · 被动语态 · 非谓语 · 句子成分 ' + DATA.sent_parts.length + ' 项 · 五种基本句型 · 句子结构 ' + DATA.sent_struct.length + ' 类 · 句子用途 ' + DATA.sent_func.length + ' 类 · 从句 ' + DATA.clauses.length + ' 类 · 特殊句式 ' + DATA.patterns.length + ' 种 · 倒装 ' + DATA.inversion.length + ' 条 · 虚拟语气 ' + DATA.subjunctive.length + ' 类 · 情态动词 · 介词 · 连词 · 主谓一致。',
+  grammar: () => '<b>语法体系</b>（' + GR_MODES.length + ' 个子表）：时态 ' + DATA.tenses.length + ' 式 · 被动语态 · 非谓语 · 动词支配结构 ' + (DATA.verb_patterns || []).length + ' 条 · 句子成分 ' + DATA.sent_parts.length + ' 项 · 五种基本句型 · 句子结构 ' + DATA.sent_struct.length + ' 类 · 句子用途 ' + DATA.sent_func.length + ' 类 · 从句 ' + DATA.clauses.length + ' 类 · 特殊句式 ' + DATA.patterns.length + ' 种 · 倒装 ' + DATA.inversion.length + ' 条 · 虚拟语气 ' + DATA.subjunctive.length + ' 类 · 情态动词 · 介词 · 连词 · 主谓一致。',
   lexis: () => '<b>词类</b>：人称代词全表（主格 / 宾格 / 物主 / 反身）+ 代词用法 ' + DATA.pronoun_notes.length + ' 类 · 冠词 ' + DATA.articles.length + ' 类 · 比较级与最高级 ' + DATA.comparison.length + ' 条 · 数词 ' + DATA.numerals.length + ' 类 · 名词要点 ' + DATA.noun_notes.length + ' 条。',
   pidx: () => '<b>介词反查</b>：以介词为一级标题，选 in / on / at / to / for / with / up / out / off / over / down / back / away / by / from / into / about / through / after / as / of / around / along / across → 一次看全「介词短语型」与「动词 / 形容词 / 名词 + 介词」两组搭配；另按「义项」看该词本身的含义分类（如 in 的 9 类义项）。',
   xform: () => '<b>句型转换</b>：' + (DATA.convert || []).length + ' 题（' + (DATA.convert_types || []).join(' / ') + '），每题含原句、目标形式、转换后与解析。',
@@ -1306,8 +1430,12 @@ function bindView(){
     $('#pf-q').oninput = e => { PFILT.q = e.target.value; renderPhrases(); };
     $('#pf-note').onchange = e => { PFILT.note = e.target.checked; renderPhrases(); };
   }
+  if(curV === 'word'){
+    renderWord();
+    const wq = $('#wd-q'); if(wq) wq.oninput = e => { CUR_WORD = e.target.value.trim().toLowerCase(); renderWord(); };
+  }
   if(curV === 'phon'){ renderPhon(); document.querySelectorAll('[data-phm]').forEach(b => b.onclick = () => { PH_MODE = b.dataset.phm; render(); }); }
-  if(curV === 'grammar'){ renderGrammar(); document.querySelectorAll('[data-grm]').forEach(b => b.onclick = () => { GR_MODE = b.dataset.grm; render(); }); }
+  if(curV === 'grammar'){ renderGrammar(); document.querySelectorAll('[data-grm]').forEach(b => b.onclick = () => { GR_MODE = b.dataset.grm; render(); }); const vq = $('#vp-q'); if(vq) vq.oninput = e => { VP_Q = e.target.value; renderVerbpat(); }; }
   if(curV === 'lexis'){ renderLexis(); document.querySelectorAll('[data-lxm]').forEach(b => b.onclick = () => { LX_MODE = b.dataset.lxm; render(); }); }
   if(curV === 'pidx'){
     renderPidx();
@@ -1408,13 +1536,15 @@ function doSearch(q){
   DATA.patterns.filter(p => p[0].toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(p => out.push({v:'grammar', t:p[0], s:'特殊句式 · ' + p[1].slice(0, 40)}));
   DATA.verb_colloc.slice(0, 40).forEach(g => { const hit = g[3].filter(r => (r[0] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 2); hit.forEach(r => out.push({v:'colloc', t:r[0], s:g[0] + ' 搭配 · ' + r[1]})); });
   DATA.clause_prep.filter(r => (r[0] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(r => out.push({v:'colloc', t:r[0], s:'从句介词搭配 · ' + r[1]}));
+  if(/^[a-z][a-z'\-]*$/.test(q) && coIndex().find(q)){ const b = coIndex().find(q); out.unshift({v:'word', t:'词条：' + q, s:(b[2] ? b[2] + ' ' : '') + b[3].slice(0, 30) + ' · 义项 / 搭配 / 结构一页看完', wq:q}); }
   if((DATA.particles || []).indexOf(q) >= 0) out.unshift({v:'pidx', t:'介词反查：' + q, s:'共 ' + collocLookup(q).rows.length + ' 条含「' + q + '」的搭配（come in / take in / give in…）'});
   else if(collocLookup(q).rows.length) out.unshift({v:'pidx', t:'反查：含「' + q + '」的搭配', s:'共 ' + collocLookup(q).rows.length + ' 条'});
   (DATA.convert || []).filter(r => (r[0] + ' ' + r[2] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(r => out.push({v:'xform', t:r[0], s:'句型转换 · ' + r[1]}));
   if(!out.length){ res.innerHTML = '<div style="padding:12px;font-size:12px;color:#8a8578">没有找到。试搜单词（apple）、短语（look after）或语法（现在完成时）。</div>'; res.classList.add('on'); return; }
-  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
+  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
   res.classList.add('on');
   res.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => {
+    if(b.dataset.wq){ res.classList.remove('on'); $('#sq').value = ''; goWord(b.dataset.wq); return; }
     curV = b.dataset.gv; res.classList.remove('on'); $('#sq').value = '';
     render(); window.scrollTo({top:0, behavior:'smooth'});
   });
@@ -1422,6 +1552,8 @@ function doSearch(q){
 
 document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => { curV = t.dataset.v; render(); window.scrollTo({top:0}); });
 document.addEventListener('click', e => {
+  const wd = e.target.closest('[data-wd]');
+  if(wd){ e.preventDefault(); goWord(wd.dataset.wd); return; }
   const sg = e.target.closest('[data-stage-go]');
   if(sg){
     WFILT.tab = 'stage'; WFILT.stage = sg.dataset.stageGo; WFILT.exam = 'all'; WFILT.q = ''; WFILT.pos = 'all';
@@ -1452,7 +1584,10 @@ window.OE = {
   exams(){ return (DATA.exams || []).map(e => ({name:e[0], cat:e[1], for:e[2], level:e[3], use:e[4], note:e[5]})); },
   stageWords(key){ const si = STAGE_IDX[key]; return (DATA.stage_words || []).filter(r => r[4] === si).map(r => ({word:r[0], ipa:r[1], pos:r[2], zh:r[3], stage:key, frq:r[5], exams: EXAM_API.list(r[6] || 0).map(x => x.n)})); },
   levels(table){ return (DATA[table] || []).map(r => Array.isArray(r) ? r[r.length-1] : ''); },
-  stats(){ return {words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length}; },
+  word(w){ const k = String(w || '').trim().toLowerCase(); const b = coIndex().find(k); return {word:k, base: b ? {word:b[0], ipa:b[1], pos:b[2], zh:b[3], stage:STAGE_API.ofWord(b), stageName:STAGE_API.name(b[4]), frq:b[5], exams:EXAM_API.list(b[6] || 0).map(x => x.n)} : null, senses:((DATA.word_senses || {})[k] || []).map(r => ({pos:r[0], zh:r[1], ex:r[2], cn:r[3], level:r[4]})), colloc:collocLookup(k).rows.map(x => ({k:x.k, zh:x.zh, lv:x.lv, cat:x.cat, ex:x.ex || ''})), patterns:(DATA.verb_patterns || []).filter(r => r[1] === k || String(r[1]).indexOf(k + ' ') === 0).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})), particle:(DATA.particle_senses || []).filter(r => r[0] === k).map(r => ({sense:r[1], note:r[2], ex:r[3], level:r[4]}))}; },
+  senses(w){ return w ? ((DATA.word_senses || {})[w] || []) : (DATA.word_senses || {}); },
+  patterns(type){ return (DATA.verb_patterns || []).filter(r => !type || r[0] === type).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})); },
+  stats(){ return {words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
   grammar(kind){ const map = {clauses: DATA.clauses, patterns: DATA.patterns, sent_parts: DATA.sent_parts, basic_patterns: DATA.basic_patterns, sent_struct: DATA.sent_struct, sent_func: DATA.sent_func, inversion: DATA.inversion, subjunctive: DATA.subjunctive, tenses: DATA.tenses, modals: DATA.modals}; return map[kind] || []; }
 };
 
