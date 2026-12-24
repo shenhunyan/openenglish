@@ -1261,8 +1261,10 @@ function buildPaper(cfg){
               dist: DATA.sent_func.map(x => x[0]), tip: r[1] + '：' + r[2], word: '', tid: 'functype'};
     });
     // 搭配选义：给搭配 → 选含义（词池：所有动词/形容词搭配条目）
-    const clRows = [];
-    [DATA.verb_colloc, DATA.adj_colloc].forEach(groups => groups.forEach(g => g[3].forEach(r => { if(r[0] && r[1] && !String(r[0]).includes('...')) clRows.push({k:r[0], v:r[1], ex:r[2] || '', g:g[0]}); })));
+    const clRows = []; const clSeen = new Set();
+    [DATA.verb_colloc, DATA.adj_colloc, DATA.noun_colloc].forEach(groups => groups.forEach(g => g[3].forEach(r => {
+      if(r[0] && r[1] && !String(r[0]).includes('...') && !clSeen.has(r[0])){ clSeen.add(r[0]); clRows.push({k:r[0], v:r[1], ex:r[2] || '', g:g[0]}); }
+    })));
     gens.collocmean = take(shuffleArr(clRows), r => {
       return {q: '搭配 “' + r.k + '” 的含义是？', ans: r.v, dist: clRows.filter(x => x.k !== r.k).map(x => x.v),
               tip: r.k + '：' + r.v + (r.ex ? '　例：' + r.ex : ''), word: r.k, tid: 'collocmean'};

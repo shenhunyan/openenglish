@@ -783,6 +783,12 @@ NOUN_COLLOC += _EX.NOUN_COLLOC
 CLAUSE_PREP += _EX.CLAUSE_PREP
 COLLOC_DIFF += _EX.COLLOC_DIFF
 
+# v1.1：并入 搭配扩展二（模块② 扩充：动词 +47 组 / 形容词 +1 组 / 名词 +6 组）
+import 搭配扩展二 as _EX2
+VERB_COLLOC += _EX2.VERB_COLLOC
+ADJ_COLLOC += _EX2.ADJ_COLLOC
+NOUN_COLLOC += _EX2.NOUN_COLLOC
+
 # 合并导出：搭配字典（按类别）
 COLLOC_GROUPS = [
  ['动词搭配', 'verb', VERB_COLLOC],

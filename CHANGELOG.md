@@ -1,5 +1,23 @@
 # 更新日志 · CHANGELOG
 
+## v1.1 · 2026-12-24 · 模块② 搭配词典大规模扩充：动词 128 组 / 765 条 · 名词 + 介词 24 条 · adv. + adj.
+
+**用户要求**：「十大模块一个个做吧」→ 模块② 搭配词典大规模扩充。
+
+**数据（新 `数据源/搭配扩展二.py`，由 `搭配.py` 末尾并入）**
+- **动词 +47 组 / +175 条**（38 → 128 组，590 → 765 条）：ask / beat / begin / believe / blow / build / burn / buy / catch / deal / depend / dream / explain / face / feel / find / follow / help / hit / hurt / know / learn / lose / meet / mind / notice / open / plan / prepare / protect / provide / raise / reach / rise / save / search / show / spend / stop / succeed / tell / treat / trust / use / warn / wonder / worry。
+- **形容词 +1 组 / +18 条**（17 → 18 组，197 → 215 条）：`adv. + adj.`（deeply moved / highly likely / strongly opposed / fast asleep / widely used / closely related…）。
+- **名词 +6 组 / +45 条**（14 → 20 组，148 → 193 条）：`名词 + 介词` 24 条（access to / key to / solution to / reason for / cause of / effect on / influence on / attitude to / approach to / response to / contribution to / contact with…），`meet / raise / show / reach / face + 名词` 各 4–5 条。
+- 清掉 18 条与新组重复的旧写法（catch up with、be known for、keep in mind、be open to、be prepared for、be worried about 等已存在于既有组/形容词表），避免同一搭配两处出现。
+- 可反查去重条目 1,232 → **1,460**；in 132 → **141**、out 61 → **76**、to **192**、up **87**。
+
+**出题（模板 `buildPaper`）**
+- 搭配「选义 / 补全」题池从「动词 + 形容词」扩为「动词 + 形容词 + 名词」，并按搭配 key 去重（`clSeen`），避免同形重复导致多解。
+
+**验证**
+- `检查.py` **273 项全过**（新增 4p 8 项：组数 / 条数 / 47 个新动词组 / adv.+adj. / 名词+介词 / 例句与学段齐全 / 组名全局不重复 / 题池含名词搭配并去重）。
+- 无头 Chrome 冒烟 **29 项全过**：15 视图；搭配字典 128 组 765 条、18 组 215 条、20 组 193 条；名词 + 介词按介词 to 筛出 17 条；词条页 catch / access；30 份搭配卷 360 题选项唯一、答案在选项内；反查 to 共 192 条、只看名词 17 条；组卷 10 题、自测 10 题。
+
 ## v1.0 · 2026-12-24 · 模块① 一词多义与义项分级：519 词 / 1,784 义项 · 新增题型「一词多义辨析」· 词条页「用这个词出小卷」
 
 **用户要求**：「十大模块一个个做吧」→ 先做 ① 一词多义与义项分级。

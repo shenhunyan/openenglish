@@ -78,11 +78,11 @@ chk(len(D['phrase_notes']) == 38 and all(len(r) == 4 for r in D['phrase_notes'])
 
 print('=== 4c. 搭配字典（v0.3 新增）===')
 _VG = D['verb_colloc']; _AG = D['adj_colloc']; _NG = D['noun_colloc']
-chk(len(_VG) == 81 and all(len(g) == 4 and g[3] for g in _VG), '动词搭配 81 组 × 4 列（v0.8 扩量后）')
-chk(sum(len(g[3]) for g in _VG) == 590, '动词搭配 590 条（实际 %d）' % sum(len(g[3]) for g in _VG))
-chk(len(_AG) == 17 and len(_NG) == 14, '形容词 17 组 / 名词 14 组（v0.8 扩量后）')
+chk(len(_VG) == 128 and all(len(g) == 4 and g[3] for g in _VG), '动词搭配 128 组 × 4 列（v1.1 扩量后）')
+chk(sum(len(g[3]) for g in _VG) == 765, '动词搭配 765 条（实际 %d）' % sum(len(g[3]) for g in _VG))
+chk(len(_AG) == 18 and len(_NG) == 20, '形容词 18 组 / 名词 20 组（v1.1 扩量后）')
 chk(all(len(r) == 4 and r[0] and r[1] for g in _VG + _AG + _NG for r in g[3]), '搭配条目 4 列（搭配/含义/例句/学段）且非空')
-chk(len({g[0] for g in _VG}) == 81, '动词中心词不重复（81 组）')
+chk(len({g[0] for g in _VG}) == 128, '动词中心词不重复（128 组）')
 _chk = {g[0] for g in _VG}
 chk({'look','take','put','get','give','turn','come','go','make','do','keep','break','bring','call','carry','set','run','hold','stand','pick','pass','think','work','see','hear','agree','pay','send','hand','fall','cut','let','try','watch','throw','draw','drop','fill'} <= _chk, '38 个动词中心词齐全')
 _look = next(g for g in _VG if g[0] == 'look')
@@ -273,8 +273,8 @@ chk(all(str(x).strip() for r in _vp for x in r), '动词结构各列均非空')
 chk('renderVerbpat' in html and 'vp-q' in html and "'verbpat'" in html and '动词支配结构' in html, '动词支配结构子表（筛选框 + 渲染）存在')
 
 print('=== 4m. 搭配扩充与反查合并（v0.8 新增）===')
-chk(sum(len(g[3]) for g in _AG) == 197, '形容词搭配 197 条（实际 %d）' % sum(len(g[3]) for g in _AG))
-chk(sum(len(g[3]) for g in _NG) == 148, '名词搭配 148 条（实际 %d）' % sum(len(g[3]) for g in _NG))
+chk(sum(len(g[3]) for g in _AG) == 215, '形容词搭配 215 条（实际 %d）' % sum(len(g[3]) for g in _AG))
+chk(sum(len(g[3]) for g in _NG) == 193, '名词搭配 193 条（实际 %d）' % sum(len(g[3]) for g in _NG))
 chk({'pull', 'push', 'knock', 'talk', 'speak', 'leave', 'live', 'move', 'sit', 'step', 'wait', 'write', 'sell', 'serve', 'stick', 'grow', 'result'} <= {g[0] for g in _VG}, '新增动词组（pull / push / knock / talk / speak…）已并入')
 chk({'heavy + 名词', 'strong + 名词', 'deep + 名词', 'high + 名词', 'too + adj. + to do'} <= {g[0] for g in _AG}, '新增形容词组（heavy/strong/deep/high + 名词、too…to）已并入')
 chk({'pay + 名词', 'keep + 名词', 'catch + 名词', 'break + 名词', 'lose + 名词', 'hold + 名词'} <= {g[0] for g in _NG}, '新增名词组（pay/keep/catch/break/lose/hold + 名词）已并入')
@@ -307,6 +307,18 @@ _multi = sum(1 for v in _ws.values() if len(v) >= 2)
 chk(_multi >= 500, '≥2 个义项的词 ≥500（实际 %d）' % _multi)
 import os as _os
 chk(_os.path.exists(_os.path.join(HERE, '数据源', '词义扩展二.py')), '数据源/词义扩展二.py 存在')
+
+print('=== 4p. 搭配词典第二轮扩量（v1.1 模块② 新增）===')
+_newv = {'ask','beat','begin','believe','blow','build','burn','buy','catch','deal','depend','dream','explain','face','feel','find','follow','help','hit','hurt','know','learn','lose','meet','mind','notice','open','plan','prepare','protect','provide','raise','reach','rise','save','search','show','spend','stop','succeed','tell','treat','trust','use','warn','wonder','worry'}
+chk(_newv <= {g[0] for g in _VG} and len(_newv) == 47, '新增 47 个动词组已并入（ask / blow / catch / deal / face / meet / raise / reach / show…）')
+chk(any(g[0] == 'adv. + adj.' for g in _AG), '新增 adv. + adj. 组（deeply moved / highly likely…）')
+_ng_np = [g for g in _NG if g[0] == '名词 + 介词']
+chk(bool(_ng_np) and any(r[0] == 'access to' for r in _ng_np[0][3]) and any(r[0] == 'solution to' for r in _ng_np[0][3]), '新增 名词 + 介词 组（access to / solution to 等 24 条）')
+chk(all(r[0] and r[1] and r[2] for g in _VG + _AG + _NG for r in g[3]), '全部搭配条目均含搭配 / 含义 / 例句')
+chk(all(r[-1] in ('小学','初中','高中','拓展') for g in _VG + _AG + _NG for r in g[3]), '新增搭配条目均有学段')
+chk(len({g[0] for g in _VG + _AG + _NG}) == 128 + 18 + 20, '三表组名全局不重复')
+chk('clSeen' in html and 'DATA.noun_colloc].forEach' in html, '搭配选义 / 补全题池已含名词搭配并按 key 去重')
+chk('名词 + 介词' in html and 'adv. + adj.' in html, '新增组名已进入页面数据')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']
