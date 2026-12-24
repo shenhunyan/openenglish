@@ -526,6 +526,7 @@ function renderWord(){
     (base ? '<span class="lv-tag" title="按人教版教材分册划定的学习阶段">' + esc(STAGE_API.name(base[4])) + '</span>' : '') +
     '</div>' +
     (base ? '<div style="margin-top:6px">核心释义：' + esc(base[3]) + '</div><div style="margin-top:6px">' + examBadges(base[6]) + (base[5] > 0 ? '<span style="font-size:11.5px;color:var(--muted);margin-left:6px">词频 ' + base[5] + '</span>' : '') + '</div>' : '') +
+    (senses.length >= 2 ? '<div style="margin-top:8px"><button class="qbtn" data-wdpaper="' + esc(w) + '" data-n="' + Math.min(6, senses.length) + '" style="padding:4px 12px;font-size:12px">用这个词出小卷（' + Math.min(6, senses.length) + ' 题 · 一词多义辨析）</button><span style="font-size:11.5px;color:var(--muted);margin-left:8px">义项学段：' + ['小学','初中','高中','拓展'].filter(lv => senses.some(r => r[4] === lv)).map(lv => lv + ' ' + senses.filter(r => r[4] === lv).length).join(' / ') + '</span></div>' : '') +
     (base ? '' : '<div style="margin-top:6px;color:var(--muted)">（该词不在分级词库中，下面只列本库已收录的关联知识）</div>') +
     '</div>';
   if(senses.length){
@@ -1079,7 +1080,8 @@ const PAPER_TYPES = {
   phrasematch:{n:'中文选短语',   w:3, g:'短语'},
   collocmean:{n:'搭配选义',     w:3, g:'搭配'},
   collocfill:{n:'搭配补全',     w:3, g:'搭配'},
-  sentxform:{n:'句型转换',     w:4, g:'句法'}
+  sentxform:{n:'句型转换',     w:4, g:'句法'},
+  sensemean:{n:'一词多义辨析', w:3, g:'词汇'}
 };
 const PAPER_GROUPS = ['词汇', '短语', '词法', '句法', '语法', '搭配'];
 const PAPER_KEY = 'oe_paper_v1';
@@ -1286,6 +1288,25 @@ function buildPaper(cfg){
               dist: DATA.pattern_opts, tip: r[1] + '：' + r[2], word: '', tid: 'pattype'};
     });
 
+    // 一词多义辨析（v1.0 模块①）：给例句 → 选该词在本句中的义项；干扰项优先取同词其他义项
+    const seRows = [];
+    const wsAll = DATA.word_senses || {};
+    const onlyW = String(cfg.word || '').trim().toLowerCase();
+    Object.keys(wsAll).forEach(wd => {
+      if(onlyW && wd !== onlyW) return;
+      wsAll[wd].forEach(r => {
+        if(!r[1] || !r[2]) return;
+        if(!onlyW && !gset.has(r[4])) return;
+        if(String(r[2]).toLowerCase().indexOf(wd) < 0) return;
+        seRows.push({wd:wd, zh:r[1], ex:r[2], cn:r[3], lv:r[4], pos:r[0]});
+      });
+    });
+    const seOther = seRows.map(x => x.zh);
+    gens.sensemean = take(shuffleArr(seRows), r => {
+      const own = (wsAll[r.wd] || []).filter(x => x[1] && x[1] !== r.zh).map(x => x[1]);
+      return {q: '“' + r.ex + '” 句中 ' + r.wd + ' 的意思是？', ans: r.zh, dist: own.concat(seOther),
+              tip: r.wd + ' · ' + r.zh + '（' + r.pos + ' · ' + r.lv + '）：' + r.ex + ' ' + r.cn, word: r.wd, tid: 'sensemean'};
+    });
     // 题量分配
     const weights = {}; enabled.forEach(k => weights[k] = PAPER_TYPES[k].w || 1);
     const totalW = enabled.reduce((s, k) => s + weights[k], 0);
@@ -1486,6 +1507,7 @@ function bindView(){
         // 阶段：按名称反查 key（可留空=全部）；填「小学/初中/高中」则按旧学段（精选词池）
         const stageName = ($('#p-stage').value || '').trim();
         PAPER_CFG.stage = 'all';
+        PAPER_CFG.word = '';
         if(stageName){
           if(stageName === '小学' || stageName === '初中' || stageName === '高中'){ PAPER_CFG.g = [stageName]; }
           else { const hit = (STAGE_API.list || []).find(x => x.n === stageName || x.k === stageName); if(hit) PAPER_CFG.stage = hit.k; }
@@ -1527,7 +1549,7 @@ function bindView(){
     };
     const btn = $('#qz-new');
     if(btn) btn.onclick = () => {
-      QUIZ = buildPaper({g:['小学','初中','高中'], n:10, seed:'quiz-' + Date.now(), types:{meaning:true, cnmatch:true, verb:true, phrase:true, confuse:true, tense:true, clausetype:true, senttype:true, pattype:true, phrasematch:true}});
+      QUIZ = buildPaper({g:['小学','初中','高中'], n:10, seed:'quiz-' + Date.now(), types:{meaning:true, cnmatch:true, verb:true, phrase:true, confuse:true, tense:true, clausetype:true, senttype:true, pattype:true, phrasematch:true, sensemean:true}});
       renderQuiz(); bindQuiz();
       if($('#qz-msg')) $('#qz-msg').textContent = '共 ' + QUIZ.length + ' 题';
     };
@@ -1569,6 +1591,16 @@ document.addEventListener('click', e => {
   if(wd){ e.preventDefault(); goWord(wd.dataset.wd); return; }
   const pis = e.target.closest('[data-pisrc]');
   if(pis){ PI_SRC = pis.dataset.pisrc; renderPidx(); return; }
+  const wp = e.target.closest('[data-wdpaper]');
+  if(wp){
+    const w = wp.dataset.wdpaper;
+    const n = Math.max(1, Math.min(10, +(wp.dataset.n || 5)));
+    PAPER_CFG = {g:['小学','初中','高中'], stage:'all', n:n, title:'一词多义专项 · ' + w, seed:'', types:{sensemean:true}, word:w};
+    try { localStorage.setItem(PAPER_KEY, JSON.stringify(PAPER_CFG)); } catch(err){}
+    window.__paper = buildPaper(PAPER_CFG);
+    curV = 'paper'; render(); window.scrollTo({top:0});
+    return;
+  }
   const sg = e.target.closest('[data-stage-go]');
   if(sg){
     WFILT.tab = 'stage'; WFILT.stage = sg.dataset.stageGo; WFILT.exam = 'all'; WFILT.q = ''; WFILT.pos = 'all';

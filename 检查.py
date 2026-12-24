@@ -237,13 +237,13 @@ chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（�
 chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v0.9', '分级词库 meta.ver = v0.9')
+chk(_sm.get('ver') == 'v1.0', '分级词库 meta.ver = v1.0')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
 _ws = D.get('word_senses', {})
-chk(len(_ws) == 427, '高频多义词 427 个（v0.9 扩量后；实际 %d）' % len(_ws))
-chk(sum(len(v) for v in _ws.values()) == 1494, '义项 1,494 条（v0.9 扩量后；实际 %d）' % sum(len(v) for v in _ws.values()))
+chk(len(_ws) == 519, '高频多义词 519 个（v1.0 扩量后；实际 %d）' % len(_ws))
+chk(sum(len(v) for v in _ws.values()) == 1784, '义项 1,784 条（v1.0 扩量后；实际 %d）' % sum(len(v) for v in _ws.values()))
 chk(all(k in {r[0] for r in _sw} for k in _ws), '多义词全部在分级词库中')
 chk(all(len(r) == 5 and r[4] in ('小学', '初中', '高中', '拓展') for v in _ws.values() for r in v), '每条义项 5 列（词性/义项/例句/翻译/学段）且学段合法')
 chk(all(str(r[1]).strip() and str(r[2]).strip() and str(r[3]).strip() for v in _ws.values() for r in v), '义项、例句、翻译均非空')
@@ -255,6 +255,7 @@ chk('data-wd' in html and 'class="wlink"' in html and html.count('wlink(') >= 6,
 chk('OE.word' in html or 'word(w){' in html, 'OE.word 接口存在')
 chk('senses(w){' in html and 'patterns(type){' in html, 'OE.senses / OE.patterns 接口存在')
 chk(len(_ws.get('book', [])) == 3 and len(_ws.get('take', [])) >= 5 and len(_ws.get('grow', [])) >= 4 and len(_ws.get('lead', [])) >= 4, 'book / take / grow / lead 等词义项未被覆盖丢失')
+chk(len(_ws.get('accept', [])) == 3 and len(_ws.get('power', [])) == 4 and len(_ws.get('apply', [])) == 4, '第二批动词 / 名词义项（accept / power / apply）已并入')
 _elv = Counter(r[4] for v in _ws.values() for r in v)
 chk(_elv['小学'] >= 300 and _elv['初中'] >= 700 and _elv['高中'] >= 350, '扩量后义项学段分布（%s）' % dict(_elv))
 
@@ -294,6 +295,19 @@ chk(_w['unquestionably'][1].endswith('bli') and 'blbli' not in _w['unquestionabl
 chk('PI_SRC' in html and 'data-pisrc' in html and 'srcsOf' in html and '只看来源' in html, '介词反查含来源筛选（PI_SRC / data-pisrc / srcsOf）')
 chk('srcCnt' in html and "'从句搭配'" in html, '来源筛选覆盖 动词/形容词/名词/短语/从句 五类')
 
+print('=== 4o. 一词多义练习与词条页出卷（v1.0 模块① 新增）===')
+chk("sensemean:{n:'一词多义辨析'" in html and 'gens.sensemean' in html, '新增题型「一词多义辨析」sensemean 已接入组卷台')
+chk('seRows' in html and 'cfg.word' in html and 'onlyW' in html, '该题型支持按词限定（cfg.word）')
+chk('data-wdpaper' in html and '一词多义专项 · ' in html and '用这个词出小卷' in html, '词条页含「用这个词出小卷」按钮并直达组卷台')
+chk('义项学段：' in html and '用这个词出小卷' in html, '词条页显示义项学段分布')
+chk("PAPER_CFG.word = '';" in html, '组卷台重新生成时清除词目限定')
+chk('“一词多义辨析”' in html or '一词多义辨析' in html, '题型名称已注册')
+chk(all(str(r[1]).strip() for v in _ws.values() for r in v), '全部义项非空')
+_multi = sum(1 for v in _ws.values() if len(v) >= 2)
+chk(_multi >= 500, '≥2 个义项的词 ≥500（实际 %d）' % _multi)
+import os as _os
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '词义扩展二.py')), '数据源/词义扩展二.py 存在')
+
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']
 chk(len(W) == 343, '词汇 343（实际 %d）' % len(W))
@@ -321,7 +335,7 @@ chk('3500' in json.dumps(D['vocab_notes'], ensure_ascii=False), '词汇量口径
 
 print('=== 7. 组卷题型 ===')
 chk('PAPER_TYPES' in html and 'PAPER_GROUPS' in html, '题型表与分组存在')
-for tid in ['meaning','cnmatch','spell','ipa','verb','phrase','confuse','tense','prep','pos','clausetype','senttype','functype','pattype','phrasematch','collocmean','collocfill','sentxform']:
+for tid in ['meaning','cnmatch','spell','ipa','verb','phrase','confuse','tense','prep','pos','clausetype','senttype','functype','pattype','phrasematch','collocmean','collocfill','sentxform','sensemean']:
     chk(tid in html, '题型 id %s 存在' % tid)
 chk(html.count('p-tcb') >= 1 and 'p-gcb' in html and 'p-key' in html and 'p-print' in html, '组卷台控件齐全')
 chk('function buildPaper' in html and 'function paperToText' in html and 'function paperToHtml' in html, '出卷/文本/HTML 函数存在')
@@ -333,6 +347,7 @@ print('=== 8. 数据卫生 ===')
 dump = json.dumps(D, ensure_ascii=False)
 chk('undefined' not in dump and 'TODO' not in dump and '待补' not in dump, '数据无 undefined / TODO / 待补')
 chk('法布斯' not in html, '无已知错字「法布斯」')
+chk('Don not' not in html, '义项例句无「Don not」笔误')
 chk(len(re.findall(r'\bTODO\b', html)) == 0, 'html 无 TODO 标记')
 
 print('=== 9. 文档与工程 ===')

@@ -1,5 +1,26 @@
 # 更新日志 · CHANGELOG
 
+## v1.0 · 2026-12-24 · 模块① 一词多义与义项分级：519 词 / 1,784 义项 · 新增题型「一词多义辨析」· 词条页「用这个词出小卷」
+
+**用户要求**：「十大模块一个个做吧」→ 先做 ① 一词多义与义项分级。
+
+**数据（新 `数据源/词义扩展二.py`，由 `词义.py` 末尾并入）**
+- 第二批 **+92 词 / 290 义项**（动词 62 + 名词 30）：accept / achieve / advise / affect / aim / announce / apologize / apply / argue / arrange / attempt / attend / attract / avoid / base / blame / borrow / celebrate / challenge / claim / combine / complain / concentrate / conclude / confuse / connect / consider / contain / continue / contribute / correct / create / decide / delay / deliver / demand / deny / describe / deserve / design / destroy / determine / direct / disagree / disappear / disappoint / dislike / display / divide / doubt / earn / encourage / enjoy / ensure / establish / estimate / examine / exchange / exist / expand / experience / explore；area / case / chance / company / course / degree / duty / example / heart / job / lesson / line / means / minute / power / reason / rule / shape / sight / space / speed / stage / story / term / thought / trouble / value / voice / weight / world。
+- 合计 **519 词 / 1,784 义项**（小学 375 / 初中 909 / 高中 472 / 拓展 28）。
+- 修 `sight` 一例句翻译笔误（「日落……日出…」→「日出是美丽的景象。」）。
+
+**出题（模板 `buildPaper`）**
+- 新题型 **`sensemean` 一词多义辨析**（权重 3，归「词汇」组，组卷台自动出现、自测池加入）：题干「“<例句>” 句中 <词> 的意思是？」→ 选该义项；**干扰项优先取同词其他义项**，不足时补以其他词义项；只取例句中含目标词、且有义项与例句的条目；按学段过滤（小学 / 初中 / 高中）。
+- 支持 `cfg.word`：只考指定词的义项（供词条页按钮使用）；组卷台手动重新生成时会清除 `word` 限定。
+
+**词条页**
+- 头部新增「**用这个词出小卷（N 题 · 一词多义辨析）**」按钮（N = min(6, 义项数)）：点击即写入 `PAPER_CFG` 并跳到组卷台，直接展示该词专项卷（完成上上轮列出的第 ④ 项）。
+- 按钮旁显示「义项学段：小学 2 / 初中 3 / 高中 1」分布。
+
+**验证**
+- `检查.py` **264 项全过**（新增 4o 8 项；更新 4k 计数 519 / 1,784、题型表加 `sensemean`）。
+- 无头 Chrome 冒烟 **32 项全过**：15 视图；词条页 take / accept / company 按钮与学段统计；点按钮 → 组卷台 6 题全为 take；40 份「一词多义辨析」400 题选项唯一、答案在选项内、题量 10；小学 / 高中筛选生效；混合卷 20 题；组卷台重新生成清除 word 限定；自测 10 题。
+
 ## v0.9 · 2026-12-24 · 一词多义扩到 427 词 / 1,494 义项 · 缺音标 620→3 · 介词反查按来源筛选
 
 **用户要求**：「123 都做」——上一轮列出的 ① 一词多义扩到 400+ ② 补齐缺音标 ③ 形容词/名词搭配的介词反查。

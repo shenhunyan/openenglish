@@ -144,7 +144,7 @@ SENSES = {
         ["v.", "服用（药）", "Take this medicine three times a day.", "这种药一天服三次。", "初中"],
         ["v.", "参加（考试、活动）", "She is going to take the exam next week.", "她下周要参加考试。", "初中"],
         ["v.", "拍摄（照片）", "He took a lot of photos in Beijing.", "他在北京拍了很多照片。", "初中"],
-        ["v.", "理解；看待", "Don not take it too seriously.", "别把这事看得太认真。", "高中"],
+        ["v.", "理解；看待", "Do not take it too seriously.", "别把这事看得太认真。", "高中"],
     ],
     "make": [
         ["v.", "制作；制造", "My sister made a cake for me.", "我姐姐给我做了一个蛋糕。", "小学"],
@@ -898,3 +898,7 @@ SENSES = {
 # v0.9：并入扩展（152 词 → 420+ 词）
 import 词义扩展 as _EXT
 SENSES.update(_EXT.MORE_SENSES)
+
+# v1.0：并入第二批扩展
+import 词义扩展二 as _EXT2
+SENSES.update(_EXT2.MORE_SENSES_2)
