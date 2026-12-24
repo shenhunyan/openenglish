@@ -5,7 +5,7 @@
 **用户要求**：按上一轮检查结论「照做」——修数据、补关联、扩搭配。
 
 **数据治理（`数据源/fix_stage_words.py`）**
-- 清理 3 个拼写错形（`granddaughger`→已有 `granddaughter`、`oclock`→已有 `o'clock`、`tabletennis`→已有 `table tennis`、`imited`→已有 `limited`），全库 19,546 → **19,543 词**；教材单元里 `imited` 同步改为 `limited`，删除源页残缺专名 `saint basil's cathedral` —— 教材 40 册 **10,339 词条 100% 可在词库查到**（此前 1 条未收录）。
+- 清理 3 个错形（`oclock` / `tabletennis` / `imited`，正确形 `o'clock` / `table tennis` / `limited` 库中已有）+ 改正 1 个错形（`granddaughger` → `granddaughter`），全库 19,546 → **19,543 词**；教材单元里 `imited` 同步改为 `limited`，删除源页残缺专名 `saint basil's cathedral` —— 教材 40 册 **10,339 词条 100% 可在词库查到**（此前 1 条未收录）。
 - 用 ECDICT 为 **117 条**纯字母词补上词性（缺词性 264 → 147）；纯字母缺音标仍 620 条（ECDICT 亦无）。
 - 修正 `on what` 的错误例句（原文「Have you read about on what she said?」）。
 - `分级词库紧凑.json` meta.ver → v0.8。
