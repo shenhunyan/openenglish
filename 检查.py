@@ -130,7 +130,7 @@ chk(len({p[0] for p in D['pattern_q']}) == len(D['pattern_q']), '特殊句式例
 
 print('=== 4e. 小品词 / 介词反查（v0.4 新增）===')
 chk(len(D['particles']) == 24, '介词/小品词 24 个（实际 %d）' % len(D['particles']))
-chk(len(D['particle_senses']) == 135 and all(len(r) == 5 for r in D['particle_senses']), '义项 135 条 × 5 列（含学段）')
+chk(len(D['particle_senses']) == 135 and all(len(r) == 6 for r in D['particle_senses']), '义项 135 条 × 6 列（含学段 + 语义标签，v1.2）')
 chk(set(D['particles']) == {r[0] for r in D['particle_senses']}, '24 个小品词均有义项表')
 chk(len(D['particle_notes']) == 17 and all(len(r) == 4 for r in D['particle_notes']), '用法要点 17 组 × 4 列')
 chk('function collocLookup' in html and 'COLLOC_IDX' in html, '搭配反查索引函数存在')
@@ -214,7 +214,7 @@ _lt = D['meta']['leveled']
 chk(all(len({'小学','初中','高中','拓展'} & set([r[-1]])) == 1 for k in ['clauses','patterns','inversion','subjunctive','modals'] for r in D[k]), '句法表末列为学段')
 chk(all(r[-1] in _oklv for k in ['passive','nonfinite','preps','conj','agreement','confuse','sent_parts','basic_patterns','sent_struct','sent_func','pos','prefix','suffix','plural','formation','pronouns','pronoun_notes','articles','comparison','numerals','noun_notes','clause_prep','colloc_diff','phrase_notes','particle_notes','verbs'] for r in D[k]), '各表末列均为合法学段')
 chk(all(r[-1] in _oklv for g in D['verb_colloc'] + D['adj_colloc'] + D['noun_colloc'] for r in g[3]), '搭配条目（含嵌套）均有学段')
-chk(all(r[-1] in _oklv for r in D['particle_senses']), '小品词义项均有学段')
+chk(all(r[4] in _oklv for r in D['particle_senses']), '小品词义项均有学段（第 5 列）')
 chk(all(r[-1] in _oklv for r in D['convert']), '句型转换均有学段')
 chk('lvTag(' in html, '页面含学段徽章渲染')
 _zlv = Counter(r[-1] for r in D['clauses'])
@@ -307,6 +307,23 @@ _multi = sum(1 for v in _ws.values() if len(v) >= 2)
 chk(_multi >= 500, '≥2 个义项的词 ≥500（实际 %d）' % _multi)
 import os as _os
 chk(_os.path.exists(_os.path.join(HERE, '数据源', '词义扩展二.py')), '数据源/词义扩展二.py 存在')
+
+print('=== 4q. 介词核心语义体系（v1.2 模块③ 新增）===')
+_tags = D.get('sense_tags', [])
+chk(len(_tags) == 8 and all(len(t) == 2 and t[0] and t[1] for t in _tags), '语义标签 8 类 × 2 列（标签 + 解释）')
+_tag_names = [t[0] for t in _tags]
+chk(_tag_names == ['空间', '时间', '方式/工具', '原因/目的', '对象/关系', '状态/结果', '数量/程度', '连接/句式'], '8 类语义顺序：空间 / 时间 / 方式工具 / 原因目的 / 对象关系 / 状态结果 / 数量程度 / 连接句式')
+_ps = D['particle_senses']
+chk(all(r[5] in _tag_names for r in _ps), '135 条义项全部带合法语义标签')
+_psd = Counter(r[5] for r in _ps)
+chk(_psd['空间'] >= 30 and _psd['状态/结果'] >= 30 and _psd['对象/关系'] >= 20 and sum(_psd.values()) == 135, '语义分布合理（%s）' % dict(_psd))
+chk(all(any(r[0] == w and r[5] in _tag_names for r in _ps) for w in D['particles']), '24 个小品词都至少有 1 条义项带标签')
+chk('PI_TAG' in html and 'data-pitag' in html and '按语义看' in html and 'sem-tag' in html, '模板含语义筛选（PI_TAG / data-pitag / 按语义看 / sem-tag）')
+chk("PI_MODE === 'sem'" in html and 'tagsToShow' in html, '「按语义看」子表存在')
+chk('particleSenses(word){' in html and 'semantic(tag){' in html, 'OE.particleSenses / OE.semantic 接口存在')
+chk(all(r[1] and r[2] and r[3] for r in _ps), '义项 / 说明 / 例词均非空')
+import os as _os
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '介词语义.py')), '数据源/介词语义.py 存在')
 
 print('=== 4p. 搭配词典第二轮扩量（v1.1 模块② 新增）===')
 _newv = {'ask','beat','begin','believe','blow','build','burn','buy','catch','deal','depend','dream','explain','face','feel','find','follow','help','hit','hurt','know','learn','lose','meet','mind','notice','open','plan','prepare','protect','provide','raise','reach','rise','save','search','show','spend','stop','succeed','tell','treat','trust','use','warn','wonder','worry'}

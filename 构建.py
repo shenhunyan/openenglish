@@ -9,10 +9,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '数据源')
 sys.path.insert(0, SRC)
 
-import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构
+import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构, 介词语义
 
 payload = {
-    'meta': {'ver': 'v1.1', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v1.2', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -75,6 +75,7 @@ payload = {
     'particles': 小品词.PARTICLES,
     'particle_senses': 小品词.PARTICLE_SENSES,
     'particle_notes': 小品词.PARTICLE_NOTES,
+    'sense_tags': 介词语义.TAGS,
     # v0.7 新增
     'exams': 竞赛考级.EXAMS,
     'exam_ladder': 竞赛考级.EXAM_LADDER,
@@ -87,6 +88,10 @@ payload = {
 # v0.7：知识点级别标注（各表行末追加学段：小学 / 初中 / 高中 / 拓展）
 _rep = 级别.apply(payload)
 payload['meta']['leveled'] = _rep
+
+# v1.2：给 135 条介词义项追加语义标签（第 6 列）
+_sem = 介词语义.apply(payload)
+payload['meta']['sense_tag_dist'] = _sem
 
 # 分级词库（v0.5）：~1.8 万词，按学习阶段排序；单独序列化以免影响主 payload 的可读性
 import json as _json
@@ -133,5 +138,6 @@ stats = {
     'sense_words': len(词义.SENSES), 'senses': sum(len(v) for v in 词义.SENSES.values()),
     'verb_patterns': len(动词结构.VERB_PATTERNS), 'verb_pattern_types': len(动词结构.VERB_PATTERN_TYPES),
     'ipa_filled': _sw['meta'].get('ipa_filled'),
+    'sense_tags': len(介词语义.TAGS), 'sense_tag_dist': _sem,
 }
 print(json.dumps(stats, ensure_ascii=False))
