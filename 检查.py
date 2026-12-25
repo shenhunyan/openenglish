@@ -237,7 +237,7 @@ chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（�
 chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v1.3', '分级词库 meta.ver = v1.3')
+chk(_sm.get('ver') == 'v1.4', '分级词库 meta.ver = v1.4')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
@@ -370,6 +370,64 @@ chk('link(word){' in html and 'linkWords(){' in html and 'linkByFunc(func){' in 
 chk('src' in html and 'link_words' in html, 'OE.stats 暴露连接词统计')
 import os as _os
 chk(_os.path.exists(_os.path.join(HERE, '数据源', '连接词.py')), '数据源/连接词.py 存在')
+
+print('=== 4s. 词根词缀与词族网络（v1.4 模块⑥ 新增）===')
+_rt = D.get('roots', []); _af = D.get('affixes', []); _fm = D.get('families', [])
+chk(len(_rt) == 43 and all(len(r) == 5 and all(str(x).strip() for x in r) for r in _rt), '词根 43 条 × 5 列（词根 / 含义 / 变体 / 例词 / 学段）')
+chk(len({r[0] for r in _rt}) == 43, '词根名不重复')
+chk(all(r[4] in ('小学', '初中', '高中', '拓展') for r in _rt), '词根学段合法')
+chk([r[0] for r in _rt] == [f[0] for f in _fm], '词根总表与词族表一一对应（同序）')
+chk(len(_af) == 71 and all(len(r) == 5 and all(str(x).strip() for x in r) for r in _af), '词缀大全 71 条 × 5 列（类型 / 词缀 / 含义 / 例词 / 学段）')
+_afc = Counter(r[0] for r in _af)
+chk(_afc['前缀'] == 32 and _afc['后缀'] == 39, '词缀：前缀 32 / 后缀 39（实际 %s）' % dict(_afc))
+chk(all(r[4] in ('小学', '初中', '高中', '拓展') for r in _af), '词缀学段合法')
+chk(any(r[1] == 'un-' for r in _af) and any(r[1] == '-tion / -sion' for r in _af) and any(r[1] == '-able / -ible' for r in _af) and any(r[1] == 're-' for r in _af), '常用前后缀齐全（un- / re- / -tion / -able）')
+chk(len(_fm) == 43 and all(len(f) == 5 and f[3] in ('小学', '初中', '高中', '拓展') for f in _fm), '词族 43 组 × 5 列（词根 / 含义 / 变体 / 学段 / 树）')
+_fn = []   # [(word, level)]
+_depth = Counter()
+def _walk_fam(nodes, root, d=1):
+    bad = []
+    for n in nodes:
+        if not isinstance(n, list) or len(n) != 5 or not all(str(x).strip() for x in n[:4]) or n[3] not in ('小学', '初中', '高中', '拓展') or not isinstance(n[4], list):
+            bad.append((root, n)); continue
+        _fn.append((n[0], n[3])); _depth[d] += 1
+        bad += _walk_fam(n[4], root, d + 1)
+    return bad
+_badfish = []
+for _f in _fm: _badfish += _walk_fam(_f[4], _f[0])
+chk(not _badfish, '全部节点均为 5 列（单词 / 词性 / 释义 / 学段 / 子节点）且学段合法')
+chk(len(_fn) == 420, '词族节点 420 个（实际 %d）' % len(_fn))
+chk(len({w for w, _ in _fn}) == 420, '420 个节点单词互不重复（跨词族也不重复）')
+_swset2 = {r[0] for r in _sw}
+chk(all(w in _swset2 for w, _ in _fn), '420 个词族单词全部在分级词库中')
+chk(_depth[1] == 216 and _depth[2] == 186 and _depth[3] == 18, '派生层级：一级 216 / 二级 186 / 三级 18（%s）' % dict(_depth))
+_fam_n = {f[0]: len(fam_words) for f in [] for fam_words in []} if False else {}
+for _f in _fm:
+    _acc = []
+    def _cnt(ns):
+        for _n in ns: _acc.append(_n[0]); _cnt(_n[4])
+    _cnt(_f[4]); _fam_n[_f[0]] = len(_acc)
+chk(min(_fam_n.values()) >= 3 and _fam_n['act'] == 14 and _fam_n['sist / sta'] >= 15, '每组词族 ≥3 词；act 14 词、sist/sta ≥15 词（实际 act %d / sist %d）' % (_fam_n['act'], _fam_n['sist / sta']))
+_fam_w = {}
+for _f in _fm:
+    _acc = []
+    def _collect(ns):
+        for _n in ns: _acc.append(_n[0]); _collect(_n[4])
+    _collect(_f[4]); _fam_w[_f[0]] = _acc
+chk({'action', 'active', 'actively', 'activity', 'inactive', 'actor', 'actress', 'react', 'reaction', 'interact', 'interaction', 'activate', 'activist'} <= set(_fam_w['act']), 'act 词族含 二次派生（active → actively / activity / inactive）与 react / interact / activate')
+chk({'import', 'export', 'transport', 'transportation', 'report', 'reporter', 'support', 'supportive', 'portable'} <= set(_fam_w['port']), 'port 词族含 import / export / transport / report / support / portable')
+chk({'receive', 'reception', 'accept', 'acceptable', 'except', 'exception', 'concept', 'perceive', 'deceive'} <= set(_fam_w['ceive / cept']), 'ceive/cept 词族含 receive / accept / except / concept / perceive')
+chk({'visit', 'visitor', 'vision', 'visible', 'invisible', 'video', 'revise', 'evidence'} <= set(_fam_w['vis / vid']), 'vis/vid 词族含 visit / vision / visible / invisible / revise / evidence')
+chk({'fact', 'factory', 'factor', 'perfect', 'affect', 'effect', 'effective', 'efficient', 'efficiency'} <= set(_fam_w['fac / fact / fect']), 'fac/fact/fect 词族含 fact / perfect / affect / effect / efficient')
+chk('sentence' in _fam_w['sens / sent'] and 'sensitive' in _fam_w['sens / sent'] and 'sensible' in _fam_w['sens / sent'], 'sens/sent 词族含 sense / sensitive / sensible / sentence（词义分化标注）')
+chk('spectator' in _fam_w['spect'] and 'perspective' in _fam_w['spect'] and 'inspect' in _fam_w['spect'], 'spect 词族含 expect / inspect / respect / spectator / perspective')
+chk('WF_MODES' in html and "'roots'" in html and "'affix'" in html and 'function renderRoots' in html and 'function famTreeHtml' in html and 'function famIndex' in html, '词法视图新增「词根词族」「词缀大全」子标签与渲染函数')
+chk('data-wr=' in html and 'data-wrgo' in html and '在词根词族里看' in html and '词根词族 · ' in html, '词族树渲染、词条页同族区块与跳转按钮存在')
+chk('data-rq' in html and '词根词族：' in html and '词族派生树' in html, '顶部搜索可直达词根词族')
+chk('roots(){' in html and 'root(k){' in html and 'family(q){' in html and 'wordFamily(w){' in html and 'affixes(kind){' in html, 'OE.roots / root / family / wordFamily / affixes 接口存在')
+chk('famIndex().get' in html or 'function famOfWord' in html, '词到词族索引（famOfWord）存在')
+import os as _os
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '词根.py')), '数据源/词根.py 存在')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']

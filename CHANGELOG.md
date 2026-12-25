@@ -1,5 +1,29 @@
 # 更新日志 · CHANGELOG
 
+## v1.4 · 2026-12-25 · 模块⑥ 词根词缀与词族网络：43 个词根 / 43 组词族树 420 词 / 71 条词缀大全
+
+**用户要求**：「十大模块一个个做吧」→ 模块⑥ 词根、词缀与词族网络（从词到词族双向查）。
+
+**数据（新 `数据源/词根.py`）**
+- `ROOTS`：**43 个词根** × 5 列（词根 / 含义 / 变体 / 例词 / 学段）—— act / port / spect / dict / struct / form / duc·duct / mit·miss / ceive·cept / fer / pos·pon / tract / ject / scrib·script / vis·vid / cred / fin / gen / grad·gress / log / man·manu / memor / mov·mot / nat / pend·pens / plic·ply / press / rupt / sens·sent / tain·ten / tend·tens / vert·vers / viv·vit / voc / cede·ceed·cess / fac·fact·fect / graph / lect·leg / uni / serv / sist·sta / val / ven·vent。
+- `AFFIXES`：**71 条词缀**（前缀 32 / 后缀 39）× 5 列（类型 / 词缀 / 含义 / 例词 / 学段）—— 前缀含 un-、in-/im-/il-/ir-、dis-、re-、pre-、post-、inter-、trans-、sub-、super-、tele-、auto-、bi-/tri-/multi-、micro-/macro-、anti-、co-/com-/con-、en-/em- 等；后缀含 -er/-or、-ist、-tion/-sion、-ation、-ment、-ness、-ity、-ance/-ence、-ship、-hood、-dom、-age、-al、-ic/-ical、-ive、-ous、-ful、-less、-able/-ible、-ly、-ward(s)、-ize、-ify、-en、-th、-some 等。
+- `FAMILIES`：**43 组词族派生树 / 420 个节点**（节点 5 列：单词 / 词性 / 释义 / 学段 / 子节点；三级派生：一级 216 · 二级 186 · 三级 18），420 个节点全部在分级词库且跨词族不重复；每组 ≥3 词（act 14 词、sist/sta 17 词）。
+  - act：act → action / active → actively / activity / inactive / actor / actress / react → reaction / interact → interaction / activate / activist。
+  - port：port → import / export / transport → transportation / report → reporter / support → supportive / portable。
+  - spect / dict / struct / form / duc·duct / mit·miss / ceive·cept / fer / pos·pon / tract / ject / scrib·script / vis·vid / cred / fin / gen / grad·gress / log / man·manu / memor / mov·mot / nat / pend·pens / plic·ply / press / rupt / sens·sent（含 sentence 词义分化）/ tain·ten / tend·tens / vert·vers / viv·vit / voc / cede·ceed·cess / fac·fact·fect / graph / lect·leg / uni / serv / sist·sta / val / ven·vent。
+
+**页面（词法 · 构词新增两个子标签；不新增顶层 tab）**
+- **词根词族**：顶部输入框 `#wr-q`（按词根 / 词族单词 / 中文含义搜：输入 `active` 自动定位 act 并高亮 active；输入「做」按含义命中；输入 `trans` 列出多个匹配词族）+ 43 个词根 chip（带词族词数）；词根卡片（词根 / 含义 / 变体 / 学段 / 例词 / 词族词数）+ **词族派生树**（等宽树形前缀 `├── └── │`，缩进表示层级，每行单词可点进词条页 + 词性 / 释义 / 学段徽章）+ 用法提示。
+- **词缀大全**：71 条词缀表（类型 / 词缀 / 含义 / 例词 / 学段），例词逐个可点词条页。
+- **词条页**：任意词族单词（如 visible）新增「词根词族 · vis / vid」区块：整棵词族树 + 当前词高亮 + 「在词根词族里看 →」按钮；非词族单词不出现该区块。
+- **顶部搜索**：搜 `port` / `active` 出「词根词族：port（搬运；港口）词族 9 词…」，点击直达并定位词族。
+- **OE**：新增 `roots()` / `root(k)` / `family(q)` / `wordFamily(w)` / `affixes(kind)`；`stats()` 加 roots / affixes / families / family_nodes。
+
+**验证**
+- `检查.py` **336 项全过**（新增 4s 组 23 项：43 词根 × 5 列与唯一、与词族同序、71 词缀 32+39、43 词族 × 5 列、节点 5 列递归合法、420 节点唯一且全在分级词库、层级 216/186/18、每组 ≥3 词、act/port/ceive/vis/fac/sens/spect 重点词族内容、模板视图 / 词条页 / 搜索 / OE 接口存在；词库 meta.ver=v1.4）。
+- 无头 Chrome 冒烟 **52 项全过**：16 视图；词根词族默认 act（14 词树、43 chips、词缀/词根计数）、点 port 切族、输入 active 定位并高亮、输入「做」命中、输入 trans 多匹配、无结果提示、清空回显；词缀大全 71 行示例可点；词条页 visible 词族区块 + 高亮 + 跳转；搜索 port / active 直达；`OE.roots()=43`、`root('act').family.words=14`、`family('active').root='act'`、`wordFamily('visible').root='vis / vid'`、`affixes()=71/32/39`、`stats()`；连接词 / 介词反查 / 组卷 / 自测不回归。
+- 截图核对词根词族视图：词根卡、树形层级、学段徽章、用法提示正常。
+
 ## v1.3 · 2026-12-25 · 模块⑤ 从句连接结构全集：191 条用法 / 84 个连接词 × 25 类语法功能 · 按连接词反查 · 14 组易混对比
 
 **用户要求**：「十大模块一个个做吧」→ 模块⑤ 从句连接结构全集：按连接词反查所有语法功能（that / what / which / as / if / whether / when / while…）。

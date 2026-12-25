@@ -82,6 +82,13 @@
   .prep-chip i{font-style:normal;font-family:inherit;font-size:10.5px;color:var(--muted);margin-left:4px}
   .prep-chip.on i{color:#d6e6ef}
   .lk-chips{max-height:118px;overflow-y:auto;align-content:flex-start;padding-right:4px}
+  .fam-row{display:flex;align-items:baseline;gap:8px;padding:3px 6px;font-size:13px;border-bottom:1px dashed #edf2f5;flex-wrap:wrap}
+  .fam-row:last-child{border-bottom:0}
+  .fam-row.on{background:#eef7fb;border-radius:4px}
+  .fam-branch{color:#b9c9d3;white-space:pre;font-size:12.5px}
+  .fam-w{min-width:128px}
+  .fam-pos{color:#6b7f8c;font-size:12px;min-width:64px}
+  .fam-zh{flex:1;min-width:150px}
   .tbrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12.5px;color:#5f5a50}
   .tbu{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;font-size:12px;cursor:pointer}
   .tbu:hover{border-color:var(--accent)}
@@ -344,7 +351,7 @@ VIEWS.home = function(){
       li('pidx', '介词反查', '以介词为一级标题：选 in / at / on / out / up… 看全部组合（come in / take in / give in / in time / at all / look out…）共 ' + collocIndex().list.length + ' 条；附 24 个义项分类与用法要点') +
       li('link', '连接词反查', '按 that / what / which / as / if / whether / when / while / however… 反查全部语法功能，共 ' + (DATA.links || []).length + ' 条用法 / ' + new Set((DATA.links || []).map(r => r[0])).size + ' 个连接词 · ' + (DATA.link_funcs || []).length + ' 类功能（名词性从句 / 定语从句 / 9 类状语从句 / 强调句 / 并列 / 固定结构）· ' + (DATA.link_diff || []).length + ' 组易混对比') +
       li('colloc', '搭配字典', '动词 ' + DATA.verb_colloc.length + ' 组 / ' + DATA.verb_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 形容词 ' + DATA.adj_colloc.length + ' 组 / ' + DATA.adj_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 名词 ' + DATA.noun_colloc.length + ' 组 · 可按介词 at/in/on/out/up… 看全部组合 · 每条标学段') +
-      li('wordform', '词法 · 构词', '十类词 · 前缀 12 / 后缀 17 · 复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词四法') +
+      li('wordform', '词法 · 构词', '十类词 · 前缀 ' + DATA.prefix.length + ' / 后缀 ' + DATA.suffix.length + ' · 词根 ' + (DATA.roots || []).length + ' 个 / 词族 ' + (DATA.families || []).length + ' 组派生树 · 词缀大全 ' + (DATA.affixes || []).length + ' 条 · 复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词四法') +
       li('confuse', '易混词辨析', (DATA.confuse.length) + ' 组常考辨析：spend/take、say/tell、borrow/lend、used to…') +
       li('phrases', '短语搭配', '短语 ' + DATA.phrases.length + ' 条（7 类：动词 / 介词 / 形容词 / 连词 / 名词 / 副词短语 · 固定句型）+ ' + DATA.phrase_notes.length + ' 组易混用法') +
       li('exam', '课标 · 竞赛 · 考级', '义教课标 2022 分级词汇 · 高中必修/选必 · 中考 / 高考题型 · 国内外竞赛考级 ' + (DATA.exams || []).length + ' 项（剑桥五级 / 雅思托福 / PETS / 四六级 / 考研 / NEPTS / 外研社杯 / 21 世纪杯 / NECCS…）') +
@@ -522,7 +529,8 @@ function renderWord(){
   const irr = (DATA.verbs || []).find(v => String(v[0]).toLowerCase() === w);
   const cf = (DATA.confuse || []).filter(c => (c[1] + ' ' + c[2] + ' ' + c[0]).toLowerCase().indexOf(w) >= 0);
   const lkRows = (DATA.links || []).filter(r => String(r[0]).toLowerCase() === w);
-  if(!base && !senses.length && !idx.rows.length && !vp.length && !ps.length && !lkRows.length){
+  const famHit = famOfWord(w);
+  if(!base && !senses.length && !idx.rows.length && !vp.length && !ps.length && !lkRows.length && !famHit){
     out.innerHTML = '<div class="card">词库里没有「' + esc(w) + '」。试试：look / take / book / put / in / out；或者只输入词的一部分（例如 tak）。</div>';
     return;
   }
@@ -541,6 +549,10 @@ function renderWord(){
     h += '<div class="sec-t">一词多义 · ' + senses.length + ' 个义项 <span style="font-weight:400;color:var(--muted);font-size:12px">（同一单词在不同学段往往以不同义项出现，按学段排列）</span></div>' +
       '<table class="tbl"><tr><th style="width:44px">#</th><th style="width:64px">词性</th><th style="width:20%">义项</th><th>例句</th><th style="width:24%">翻译</th><th style="width:58px">学段</th></tr>' +
       senses.map((r, i) => '<tr><td class="mono">' + (i + 1) + '</td><td class="mono">' + esc(r[0]) + '</td><td><b>' + esc(r[1]) + '</b></td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + lvTag(r[4]) + '</td></tr>').join('') + '</table>';
+  }
+  if(famHit){
+    h += '<div class="sec-t">词根词族 · ' + esc(famHit[0]) + '（' + esc(famHit[1]) + '） <span style="font-weight:400;color:var(--muted);font-size:12px">同族 ' + famTreeWords(famHit[4]).length + ' 词 · 词根变体 ' + esc(famHit[2] || '—') + '</span> <button class="wlink" data-wrgo="' + esc(famHit[0]) + '" style="font-size:12px;margin-left:6px">在词根词族里看 →</button></div>' +
+      '<div class="card" style="padding:8px 10px">' + famTreeHtml(famHit[4], '', w) + '</div>';
   }
   if(lkRows.length){
     h += '<div class="sec-t">作为连接词 / 语法结构词 · ' + lkRows.length + ' 条 <span style="font-weight:400;color:var(--muted);font-size:12px">（跨语法功能的全部用法）</span> <button class="wlink" data-wdlink="' + esc(w) + '" style="font-size:12px;margin-left:6px">在连接词反查里看 →</button></div>' +
@@ -752,9 +764,13 @@ function renderVerbpat(){
 /* 词法 · 构词 */
 /* ------------------------------------------------------------------ */
 let WF_MODE = 'pos';
-const WF_MODES = [['pos','十类词'],['prefix','前缀'],['suffix','后缀'],['plural','名词复数'],['verbs','不规则动词'],['formation','构词法']];
+let WR_Q = '';
+let WR_ROOT = 'act';
+const WF_MODES = [['pos','十类词'],['prefix','前缀'],['suffix','后缀'],['roots','词根词族 ' + (DATA.families || []).length],['affix','词缀大全 ' + (DATA.affixes || []).length],['plural','名词复数'],['verbs','不规则动词'],['formation','构词法']];
 VIEWS.wordform = function(){
-  return '<div class="subtab">' + WF_MODES.map(([k,n]) => '<button data-wfm="' + k + '"' + (WF_MODE===k?' class="on"':'') + '>' + n + '</button>').join('') + '</div><div id="wf2-out"></div>';
+  return '<div class="subtab">' + WF_MODES.map(([k,n]) => '<button data-wfm="' + k + '"' + (WF_MODE===k?' class="on"':'') + '>' + n + '</button>').join('') + '</div>' +
+    (WF_MODE === 'roots' ? '<div class="fbar"><span>查词根 / 词族单词</span><input id="wr-q" placeholder="act / port / spect / active / 做" value="' + esc(WR_Q) + '" style="width:260px"><span id="wr-cnt" class="cnt"></span></div>' : '') +
+    '<div id="wf2-out"></div>';
 };
 function renderWordform(){
   const out = $('#wf2-out'); if(!out) return;
@@ -768,6 +784,15 @@ function renderWordform(){
   } else if(WF_MODE === 'suffix'){
     h = '<table class="tbl"><tr><th>后缀</th><th>构成</th><th>含义</th><th>例</th></tr>' +
       DATA.suffix.map(p => '<tr><td class="mono"><b>' + esc(p[0]) + '</b></td><td>' + esc(p[1]) + '</td><td>' + esc(p[2]) + '</td><td>' + esc(p[3]) + '</td></tr>').join('') + '</table>';
+  } else if(WF_MODE === 'affix'){
+    const af = DATA.affixes || [];
+    const pc = af.filter(r => r[0] === '前缀').length, sc = af.filter(r => r[0] === '后缀').length;
+    h = '<div class="vnote">常见词缀大全 · ' + af.length + ' 条（前缀 ' + pc + ' / 后缀 ' + sc + '）：前缀主要<b>改变词义</b>（否定、方向、数量、程度等），后缀主要<b>改变词性</b>；与「前缀」「后缀」两个基础表互补。点例词可看词条页。</div>' +
+      '<table class="tbl"><tr><th style="width:52px">类型</th><th style="width:170px">词缀</th><th style="width:24%">含义</th><th>例词</th><th style="width:58px">学段</th></tr>' +
+      af.map(r => '<tr><td>' + esc(r[0]) + '</td><td class="mono"><b>' + esc(r[1]) + '</b></td><td>' + esc(r[2]) + '</td><td>' + String(r[3]).split(' / ').map(w => wlinkOk(w)).join('　/　') + '</td><td>' + lvTag(r[4]) + '</td></tr>').join('') + '</table>';
+  } else if(WF_MODE === 'roots'){
+    renderRoots();
+    return;
   } else if(WF_MODE === 'plural'){
     h = '<table class="tbl"><tr><th>类别</th><th>规则</th><th>例</th></tr>' +
       DATA.plural.map(p => '<tr><td><b>' + esc(p[0]) + '</b></td><td>' + esc(p[1]) + '</td><td>' + esc(p[2]) + '</td></tr>').join('') + '</table>';
@@ -778,6 +803,83 @@ function renderWordform(){
     h = '<table class="tbl"><tr><th>类别</th><th>定义</th><th>例</th></tr>' +
       DATA.formation.map(f => '<tr><td><b>' + esc(f[0]) + '</b></td><td>' + esc(f[1]) + '</td><td>' + esc(f[2]) + '</td></tr>').join('') + '</table>';
   }
+  out.innerHTML = h;
+}
+function famTreeWords(nodes, arr){
+  arr = arr || [];
+  (nodes || []).forEach(n => { arr.push(n[0]); famTreeWords(n[4], arr); });
+  return arr;
+}
+let _FAM_IDX = null;
+function famIndex(){
+  if(_FAM_IDX) return _FAM_IDX;
+  const map = new Map();
+  (DATA.families || []).forEach(f => { famTreeWords(f[4]).forEach(w => { if(!map.has(w.toLowerCase())) map.set(w.toLowerCase(), f); }); });
+  _FAM_IDX = map;
+  return map;
+}
+function famOfWord(w){ return famIndex().get(String(w || '').toLowerCase()) || null; }
+function familyData(f){ return f ? {root:f[0], mean:f[1], variants:f[2], level:f[3], words:famTreeWords(f[4]), tree:f[4]} : null; }
+function wlinkOk(w){
+  const k = String(w || '').trim().toLowerCase();
+  return /^[a-z][a-z'\-]*$/.test(k) && coIndex().find(k) ? wlink(k) : esc(w);
+}
+function famTreeHtml(nodes, prefix, hl){
+  let s = '';
+  (nodes || []).forEach((n, i) => {
+    const last = i === nodes.length - 1;
+    const branch = prefix === '' ? '' : (last ? '└── ' : '├── ');
+    s += '<div class="fam-row' + (hl && hl === n[0] ? ' on' : '') + '"><span class="mono fam-branch">' + esc(prefix + branch) + '</span>' +
+      '<span class="fam-w">' + wlink(n[0]) + '</span><span class="mono fam-pos">' + esc(n[1]) + '</span>' +
+      '<span class="fam-zh">' + esc(n[2]) + '</span>' + lvTag(n[3]) + '</div>';
+    if(n[4] && n[4].length) s += famTreeHtml(n[4], prefix + (last ? '　　' : '│　'), hl);
+  });
+  return s;
+}
+function renderRoots(){
+  const out = $('#wf2-out'), cnt = $('#wr-cnt'); if(!out) return;
+  const fams = DATA.families || [], roots = DATA.roots || [], affixes = DATA.affixes || [];
+  const q = (WR_Q || '').trim().toLowerCase();
+  const rootRow = r => roots.find(x => x[0] === r) || [r, (fams.find(f => f[0] === r) || [r, ''])[1], '', '', ''];
+  let fam = null, matches = fams, byWord = false;
+  if(q){
+    fam = fams.find(f => famTreeWords(f[4]).some(w => w.toLowerCase() === q));
+    if(fam){ byWord = true; WR_ROOT = fam[0]; }
+    else {
+      matches = fams.filter(f => famTreeWords(f[4]).some(w => w.toLowerCase().indexOf(q) === 0));
+      if(!matches.length) matches = fams.filter(f => (f[0] + ' ' + f[1] + ' ' + f[2]).toLowerCase().indexOf(q) >= 0);
+      if(!matches.length) matches = fams.filter(f => famTreeWords(f[4]).some(w => w.toLowerCase().indexOf(q) >= 0));
+      fam = matches[0] || null;
+      if(fam) WR_ROOT = fam[0];
+    }
+  } else {
+    fam = fams.find(f => f[0] === WR_ROOT) || fams[0];
+    if(fam) WR_ROOT = fam[0];
+  }
+  const chips = '<div class="prep-grid lk-chips"><span style="align-self:center;font-size:12px;color:var(--muted)">词根</span>' +
+    fams.map(f => '<button class="prep-chip' + (!q && f[0] === WR_ROOT ? ' on' : '') + '" data-wr="' + esc(f[0]) + '" title="' + esc(f[1]) + '">' + esc(f[0]) + '<i>' + famTreeWords(f[4]).length + '</i></button>').join('') + '</div>';
+  if(cnt) cnt.textContent = '词根 ' + roots.length + ' 个 · 词族 ' + fams.length + ' 组 / ' + fams.reduce((n, f) => n + famTreeWords(f[4]).length, 0) + ' 词 · 词缀 ' + affixes.length + ' 个';
+  if(!fam){
+    out.innerHTML = chips + '<div class="card">没有找到与「' + esc(q) + '」匹配的词根或词族单词。试试 act / port / spect / active / 做。</div>';
+    return;
+  }
+  const rr = rootRow(fam[0]);
+  let h = chips;
+  if(q && matches.length > 1){
+    h += '<div class="prep-grid" style="margin-bottom:8px"><span style="align-self:center;font-size:12px;color:var(--muted)">匹配 ' + matches.length + ' 个词族</span>' +
+      matches.map(f => '<button class="prep-chip' + (f[0] === fam[0] ? ' on' : '') + '" data-wr="' + esc(f[0]) + '">' + esc(f[0]) + '</button>').join('') + '</div>';
+  }
+  h += '<div class="card" style="margin-bottom:10px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">' +
+    '<span class="mono" style="font-size:24px;font-weight:700">' + esc(fam[0]) + '</span>' +
+    '<span style="font-size:16px">' + esc(fam[1]) + '</span>' +
+    (fam[2] ? '<span class="sem-tag">变体 ' + esc(fam[2]) + '</span>' : '') +
+    lvTag(fam[3]) + '<span style="color:var(--muted);font-size:12px">词族 ' + famTreeWords(fam[4]).length + ' 词</span></div>' +
+    (rr[3] ? '<div style="margin-top:6px;font-size:12.5px;color:#3a3733">例词：' + String(rr[3]).split(' / ').map(w => wlinkOk(w)).join('　·　') + '</div>' : '') +
+    '</div>' +
+    '<div class="sec-t">词族派生树 · ' + esc(fam[0]) + ' <span style="font-weight:400;color:var(--muted);font-size:12px">（点单词进入词条页；缩进表示派生层级）</span></div>' +
+    '<div class="card" style="padding:8px 10px">' + famTreeHtml(fam[4], '', byWord ? q : '') + '</div>' +
+    '<div class="sec-t">用法提示</div>' +
+    '<div class="vnote" style="margin-top:4px">一个词根可以派生出一串词族：先记<b>词根含义</b>，再按<b>前缀改义、后缀改词性</b>拆解。树的直接子节点多为一次派生，孙节点为二次派生（如 act → active → actively / activity / inactive）。词义已分化的同根词（如 sentence、pretend）也列在同一词根下，便于对比记忆。词缀共 ' + affixes.length + ' 个，见「词缀大全」子标签。</div>';
   out.innerHTML = h;
 }
 
@@ -1583,7 +1685,7 @@ const VNOTE = {
   pidx: () => '<b>介词反查</b>：以介词为一级标题，选 in / on / at / to / for / with / up / out / off / over / down / back / away / by / from / into / about / through / after / as / of / around / along / across → 一次看全「介词短语型」与「动词 / 形容词 / 名词 + 介词」两组搭配；另按「义项」看该词本身的含义分类（如 in 的 9 类义项）；结果可按<b>来源</b>筛选（动词搭配 / 形容词搭配 / 名词搭配 / 短语表 / 从句介词），合并条目按全部来源归属。',
   xform: () => '<b>句型转换</b>：' + (DATA.convert || []).length + ' 题（' + (DATA.convert_types || []).join(' / ') + '），每题含原句、目标形式、转换后与解析。',
   colloc: () => '<b>搭配字典</b>：动词 ' + DATA.verb_colloc.length + ' 组 / ' + DATA.verb_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 形容词 ' + DATA.adj_colloc.length + ' 组 / ' + DATA.adj_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 名词 ' + DATA.noun_colloc.length + ' 组 / ' + DATA.noun_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 从句介词搭配 ' + DATA.clause_prep.length + ' 条 · 搭配辨析 ' + DATA.colloc_diff.length + ' 组；可按中心词检索（look / take / 调查 / in what），或点上方<b>介词条</b>（at / in / on / out / up…）横看该介词与全部中心词的组合；每条标学段。',
-  wordform: () => '<b>词法</b>：十类词、前缀 ' + DATA.prefix.length + ' · 后缀 ' + DATA.suffix.length + ' · 名词复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词法。',
+  wordform: () => '<b>词法 · 构词</b>：十类词、基础前缀 ' + DATA.prefix.length + ' / 后缀 ' + DATA.suffix.length + ' · <b>词根 ' + (DATA.roots || []).length + ' 个 / 词族 ' + (DATA.families || []).length + ' 组</b>（词族派生树，点单词看词条页）· <b>词缀大全 ' + (DATA.affixes || []).length + ' 条</b> · 名词复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词法。',
   confuse: () => '<b>易混词辨析</b>：' + DATA.confuse.length + ' 组常考易混（spend/take、say/tell、borrow/lend、used to…）。',
   exam: () => '<b>课标 · 竞赛 · 考级</b>：义教课标 2022 分级词汇、高中必修/选必词汇量、语法项目表、中考 / 高考题型、教材版本，以及 ' + (DATA.exams || []).length + ' 项国内外英语竞赛与考试（剑桥五级 KET/PET/FCE、雅思、托福、小托福、PETS、四六级、TEM、考研、CATTI、NEPTS、外研社杯、21 世纪杯、NECCS、希望之星…）与 8 级学段对照阶梯。',
   quiz: () => '<b>自测</b>：随机 10 题，点选项即判，显示答案与解析。',
@@ -1657,7 +1759,7 @@ function bindView(){
     const qe = $('#cl-q'); if(qe){ qe.oninput = e => { CL_Q = e.target.value; renderColloc(); bindPrep(); }; }
     const rs = $('#cl-reset'); if(rs) rs.onclick = () => { CL_Q = ''; CL_PREP = 'all'; render(); };
   }
-  if(curV === 'wordform'){ renderWordform(); document.querySelectorAll('[data-wfm]').forEach(b => b.onclick = () => { WF_MODE = b.dataset.wfm; render(); }); }
+  if(curV === 'wordform'){ renderWordform(); document.querySelectorAll('[data-wfm]').forEach(b => b.onclick = () => { WF_MODE = b.dataset.wfm; render(); }); const wrq = $('#wr-q'); if(wrq) wrq.oninput = e => { WR_Q = e.target.value; renderRoots(); }; }
   if(curV === 'exam'){ renderExam(); document.querySelectorAll('[data-exm]').forEach(b => b.onclick = () => { EX_MODE = b.dataset.exm; render(); }); }
   if(curV === 'paper'){
     const pgen = $('#p-gen');
@@ -1734,16 +1836,19 @@ function doSearch(q){
   DATA.clause_prep.filter(r => (r[0] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(r => out.push({v:'colloc', t:r[0], s:'从句介词搭配 · ' + r[1]}));
   if(/^[a-z][a-z'\-]*$/.test(q) && coIndex().find(q)){ const b = coIndex().find(q); out.unshift({v:'word', t:'词条：' + q, s:(b[2] ? b[2] + ' ' : '') + b[3].slice(0, 30) + ' · 义项 / 搭配 / 结构一页看完', wq:q}); }
   const lkr = linkLookup(q);
+  const rf = (DATA.families || []).find(f => f[0].toLowerCase() === q) || (DATA.families || []).find(f => famTreeWords(f[4]).some(w => w.toLowerCase() === q));
+  if(rf){ const fw = famTreeWords(rf[4]); out.unshift({v:'wordform', t:'词根词族：' + rf[0] + '（' + rf[1] + '）', s:'词族 ' + fw.length + ' 词：' + fw.slice(0, 6).join(' / ') + '…', rq:rf[0]}); }
   if(lkr.exact.length || lkr.related.length){ const fs = Array.from(new Set(lkr.exact.map(r => r[2]))); out.unshift({v:'link', t:'连接词：' + q, s:'跨 ' + (fs.length || '多') + ' 种语法功能（' + (lkr.exact.slice(0, 3).map(r => r[2]).join(' / ') || lkr.related.slice(0, 2).map(r => r[0]).join(' / ')) + '）' + (lkr.related.length ? ' + ' + lkr.related.length + ' 条固定结构' : ''), lw:q}); }
   if((DATA.particles || []).indexOf(q) >= 0) out.unshift({v:'pidx', t:'介词反查：' + q, s:'共 ' + collocLookup(q).rows.length + ' 条含「' + q + '」的搭配（come in / take in / give in…）'});
   else if(collocLookup(q).rows.length) out.unshift({v:'pidx', t:'反查：含「' + q + '」的搭配', s:'共 ' + collocLookup(q).rows.length + ' 条'});
   (DATA.convert || []).filter(r => (r[0] + ' ' + r[2] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(r => out.push({v:'xform', t:r[0], s:'句型转换 · ' + r[1]}));
   if(!out.length){ res.innerHTML = '<div style="padding:12px;font-size:12px;color:#8a8578">没有找到。试搜单词（apple）、短语（look after）或语法（现在完成时）。</div>'; res.classList.add('on'); return; }
-  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + (o.lw ? ' data-lw="' + esc(o.lw) + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
+  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + (o.lw ? ' data-lw="' + esc(o.lw) + '"' : '') + (o.rq ? ' data-rq="' + esc(o.rq) + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
   res.classList.add('on');
   res.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => {
     if(b.dataset.wq){ res.classList.remove('on'); $('#sq').value = ''; goWord(b.dataset.wq); return; }
     if(b.dataset.lw){ res.classList.remove('on'); $('#sq').value = ''; goLink(b.dataset.lw); return; }
+    if(b.dataset.rq){ res.classList.remove('on'); $('#sq').value = ''; WF_MODE = 'roots'; WR_ROOT = b.dataset.rq; WR_Q = ''; curV = 'wordform'; render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
     curV = b.dataset.gv; res.classList.remove('on'); $('#sq').value = '';
     render(); window.scrollTo({top:0, behavior:'smooth'});
   });
@@ -1753,6 +1858,10 @@ document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => { curV = 
 document.addEventListener('click', e => {
   const wd = e.target.closest('[data-wd]');
   if(wd){ e.preventDefault(); goWord(wd.dataset.wd); return; }
+  const wrg = e.target.closest('[data-wrgo]');
+  if(wrg){ WF_MODE = 'roots'; WR_ROOT = wrg.dataset.wrgo; WR_Q = ''; curV = 'wordform'; render(); window.scrollTo({top:0}); return; }
+  const wr = e.target.closest('[data-wr]');
+  if(wr){ WR_ROOT = wr.dataset.wr; WR_Q = ''; render(); return; }
   const lkw = e.target.closest('[data-lkw]');
   if(lkw){ LK_W = lkw.dataset.lkw; LK_MODE = 'word'; LK_FUNC = 'all'; if(curV !== 'link') curV = 'link'; render(); window.scrollTo({top:0}); return; }
   const lkf = e.target.closest('[data-lkf]');
@@ -1806,6 +1915,11 @@ window.OE = {
   linkWords(){ return linkHeadwords().map(([w, n]) => ({word:w, count:n})); },
   linkByFunc(func){ return (DATA.links || []).filter(r => !func || func === 'all' || r[2] === func).map(r => ({word:r[0], pos:r[1], func:r[2], mean:r[3], note:r[4], ex:r[5], level:r[6]})); },
   linkDiff(){ return (DATA.link_diff || []).map(r => ({group:r[0], words:r[1], diff:r[2], ex:r[3], level:r[4]})); },
+  roots(){ return (DATA.roots || []).map(r => ({root:r[0], mean:r[1], variants:r[2], examples:r[3], level:r[4]})); },
+  root(k){ const key = String(k || '').trim().toLowerCase(); const r = (DATA.roots || []).find(x => x[0].toLowerCase() === key); if(!r) return null; const f = (DATA.families || []).find(x => x[0] === r[0]); return {root:r[0], mean:r[1], variants:r[2], examples:r[3], level:r[4], family: f ? familyData(f) : null}; },
+  family(q){ const k = String(q || '').trim().toLowerCase(); const f = (DATA.families || []).find(x => x[0].toLowerCase() === k) || (DATA.families || []).find(x => famTreeWords(x[4]).some(w => w.toLowerCase() === k)); return familyData(f); },
+  wordFamily(w){ return familyData(famOfWord(w)); },
+  affixes(kind){ return (DATA.affixes || []).filter(r => !kind || kind === 'all' || r[0] === kind).map(r => ({type:r[0], affix:r[1], mean:r[2], examples:r[3], level:r[4]})); },
   colloc(kind){ const m = {verb: DATA.verb_colloc, adj: DATA.adj_colloc, noun: DATA.noun_colloc, clause: DATA.clause_prep, diff: DATA.colloc_diff}; return m[kind] || []; },
   textbook(){ return (DATA.textbook || []).map(b => ({id:b.id, name:b.name, stage:b.stage, units:b.units.map(u => ({unit:u[0], words:u[1].length}))})); },
   exams(){ return (DATA.exams || []).map(e => ({name:e[0], cat:e[1], for:e[2], level:e[3], use:e[4], note:e[5]})); },
@@ -1814,7 +1928,7 @@ window.OE = {
   word(w){ const k = String(w || '').trim().toLowerCase(); const b = coIndex().find(k); return {word:k, base: b ? {word:b[0], ipa:b[1], pos:b[2], zh:b[3], stage:STAGE_API.ofWord(b), stageName:STAGE_API.name(b[4]), frq:b[5], exams:EXAM_API.list(b[6] || 0).map(x => x.n)} : null, senses:((DATA.word_senses || {})[k] || []).map(r => ({pos:r[0], zh:r[1], ex:r[2], cn:r[3], level:r[4]})), colloc:collocLookup(k).rows.map(x => ({k:x.k, zh:x.zh, lv:x.lv, cat:x.cat, ex:x.ex || ''})), patterns:(DATA.verb_patterns || []).filter(r => r[1] === k || String(r[1]).indexOf(k + ' ') === 0).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})), particle:(DATA.particle_senses || []).filter(r => r[0] === k).map(r => ({sense:r[1], note:r[2], ex:r[3], level:r[4]}))}; },
   senses(w){ return w ? ((DATA.word_senses || {})[w] || []) : (DATA.word_senses || {}); },
   patterns(type){ return (DATA.verb_patterns || []).filter(r => !type || r[0] === type).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})); },
-  stats(){ return {link_words: new Set((DATA.links || []).map(r => r[0])).size, links: (DATA.links || []).length, link_funcs: (DATA.link_funcs || []).length, link_diff: (DATA.link_diff || []).length, words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
+  stats(){ return {roots: (DATA.roots || []).length, affixes: (DATA.affixes || []).length, families: (DATA.families || []).length, family_nodes: (DATA.families || []).reduce((n, f) => n + famTreeWords(f[4]).length, 0), link_words: new Set((DATA.links || []).map(r => r[0])).size, links: (DATA.links || []).length, link_funcs: (DATA.link_funcs || []).length, link_diff: (DATA.link_diff || []).length, words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
   grammar(kind){ const map = {clauses: DATA.clauses, patterns: DATA.patterns, sent_parts: DATA.sent_parts, basic_patterns: DATA.basic_patterns, sent_struct: DATA.sent_struct, sent_func: DATA.sent_func, inversion: DATA.inversion, subjunctive: DATA.subjunctive, tenses: DATA.tenses, modals: DATA.modals}; return map[kind] || []; }
 };
 
