@@ -26,7 +26,7 @@ print('=== 1. 基本结构 ===')
 chk('meta' in D and D['meta']['ver'].startswith('v'), 'meta.ver 存在（%s）' % D.get('meta', {}).get('ver'))
 chk('OE' in html and 'window.OE' in html, 'window.OE 对外接口存在')
 chk('PAPER_TYPES' in html and 'buildPaper' in html, '组卷题型表与生成函数存在')
-for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','wordform','confuse','exam','quiz','paper']:
+for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','wordform','confuse','exam','quiz','paper']:
     chk('data-v="%s"' % v in html and 'VIEWS.%s' % v in html, '视图 %s 存在' % v)
 
 print('=== 2. 语音 ===')
@@ -237,7 +237,7 @@ chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（�
 chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v1.0', '分级词库 meta.ver = v1.0')
+chk(_sm.get('ver') == 'v1.3', '分级词库 meta.ver = v1.3')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
@@ -336,6 +336,40 @@ chk(all(r[-1] in ('小学','初中','高中','拓展') for g in _VG + _AG + _NG 
 chk(len({g[0] for g in _VG + _AG + _NG}) == 128 + 18 + 20, '三表组名全局不重复')
 chk('clSeen' in html and 'DATA.noun_colloc].forEach' in html, '搭配选义 / 补全题池已含名词搭配并按 key 去重')
 chk('名词 + 介词' in html and 'adv. + adj.' in html, '新增组名已进入页面数据')
+
+print('=== 4r. 从句连接结构全集（v1.3 模块⑤ 新增）===')
+_lf = D.get('link_funcs', []); _lk = D.get('links', []); _ld = D.get('link_diff', [])
+chk(len(_lf) == 25 and all(len(f) == 2 and f[0] and f[1] for f in _lf), '语法功能 25 类 × 2 列（功能 + 说明）')
+_lfn = [f[0] for f in _lf]
+chk({'宾语从句', '主语从句', '表语从句', '同位语从句', '定语从句·关系代词', '定语从句·关系副词', '定语从句·介词+关系词', '状语从句·时间', '状语从句·条件', '状语从句·原因', '状语从句·让步', '状语从句·目的', '状语从句·结果', '状语从句·地点', '状语从句·方式', '状语从句·比较', '强调句', '形式主语/宾语', 'there be 句型', '并列句', '疑问词+不定式'} <= set(_lfn), '25 类功能覆盖名从 / 定从 / 9 类状从 / 强调 / 并列 / 形式主宾 / there be / 疑问词+不定式')
+chk(len(_lk) == 191 and all(len(r) == 7 for r in _lk), '连接词用法 191 条 × 7 列（连接词 / 词性 / 功能 / 含义 / 要点 / 例句 / 学段；实际 %d）' % len(_lk))
+chk(all(r[2] in _lfn for r in _lk), '每条用法的语法功能都在 25 类之内')
+chk(all(r[6] in ('小学', '初中', '高中', '拓展') for r in _lk), '每条用法均有合法学段')
+chk(all(all(str(x).strip() for x in r) for r in _lk), '7 列均非空')
+chk(len({r[2] for r in _lk}) == 25, '25 类功能每类至少 1 条用法')
+_lkw = {r[0] for r in _lk}
+chk(len(_lkw) == 84, '连接词 / 结构 84 个（含多词连词；实际 %d）' % len(_lkw))
+_swset = {r[0] for r in _sw}
+chk(all(w in _swset for w in _lkw if re.fullmatch(r"[a-z][a-z'\-]*", w)), '全部单词形连接词均在分级词库中')
+_lcnt = Counter(r[0] for r in _lk)
+chk(_lcnt['that'] >= 8 and _lcnt['as'] >= 8 and _lcnt['what'] >= 7 and _lcnt['if'] >= 5 and _lcnt['whether'] >= 6 and _lcnt['when'] >= 6 and _lcnt['how'] >= 7, 'that / as / what / if / whether / when / how 跨功能条数达标（%d/%d/%d/%d/%d/%d/%d）' % (_lcnt['that'], _lcnt['as'], _lcnt['what'], _lcnt['if'], _lcnt['whether'], _lcnt['when'], _lcnt['how']))
+_lfset = {r[2] for r in _lk if r[0] == 'that'}
+chk({'宾语从句', '主语从句', '表语从句', '同位语从句', '定语从句·关系代词', '状语从句·结果'} <= _lfset, 'that 横跨 6 类以上功能（名从 4 + 定从 + 结果 + 强调）')
+_asf = {r[2] for r in _lk if r[0] == 'as'}
+chk({'状语从句·时间', '状语从句·原因', '状语从句·让步', '状语从句·方式', '状语从句·比较', '定语从句·关系代词', '介词用法'} <= _asf, 'as 横跨时间 / 原因 / 让步 / 方式 / 比较 / 定从 / 介词')
+chk(all(any(r[0] == w and r[2] == f for r in _lk) for f, w in [('强调句', 'it'), ('there be 句型', 'there'), ('状语从句·目的', 'so that'), ('状语从句·结果', 'so...that'), ('状语从句·让步', 'no matter + 疑问词'), ('疑问词+不定式', 'how')]), '重点用法齐全（it 强调句 / there be / so that / so...that / no matter / how to do）')
+chk(len(_ld) == 14 and all(len(r) == 5 and all(str(x).strip() for x in r) for r in _ld), '连接词易混对比 14 组 × 5 列（组名 / 涉及词 / 区别 / 例句 / 学段）')
+chk(len({r[0] for r in _ld}) == 14, '易混对比组名不重复')
+chk(any('that / what / which' in r[0] for r in _ld) and any('if 与 whether' in r[0] for r in _ld) and any('when / while / as' in r[0] for r in _ld) and any('because / since / as / for' in r[0] for r in _ld), '必含 that/what/which、if/whether、when/while/as、because/since/as/for 四组对比')
+chk(all(r[4] in ('小学', '初中', '高中', '拓展') for r in _ld), '易混对比学段合法')
+chk('VIEWS.link' in html and 'function renderLink' in html and 'function linkLookup' in html and 'function linkHeadwords' in html, '连接词视图与反查函数存在')
+chk('data-lkw' in html and 'data-lkf' in html and 'data-lkm' in html and '按语法功能看' in html and '易混对比' in html, '连接词视图：按词查 / 按功能看 / 易混对比 三模式存在')
+chk('data-wdlink' in html and '作为连接词 / 语法结构词' in html and '在连接词反查里看' in html, '词条页聚合连接词用法并可跳到连接词反查')
+chk('data-lw' in html and '连接词：' in html and "data-v=\"link\"" in html, '顶部搜索可直达连接词反查')
+chk('link(word){' in html and 'linkWords(){' in html and 'linkByFunc(func){' in html and 'linkDiff(){' in html, 'OE.link / linkWords / linkByFunc / linkDiff 接口存在')
+chk('src' in html and 'link_words' in html, 'OE.stats 暴露连接词统计')
+import os as _os
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '连接词.py')), '数据源/连接词.py 存在')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']

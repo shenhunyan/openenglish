@@ -9,10 +9,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '数据源')
 sys.path.insert(0, SRC)
 
-import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构, 介词语义
+import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构, 介词语义, 连接词
 
 payload = {
-    'meta': {'ver': 'v1.2', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v1.3', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -76,6 +76,10 @@ payload = {
     'particle_senses': 小品词.PARTICLE_SENSES,
     'particle_notes': 小品词.PARTICLE_NOTES,
     'sense_tags': 介词语义.TAGS,
+    # v1.3 模块⑤
+    'link_funcs': 连接词.FUNCS,
+    'links': 连接词.LINKS,
+    'link_diff': 连接词.LINK_DIFF,
     # v0.7 新增
     'exams': 竞赛考级.EXAMS,
     'exam_ladder': 竞赛考级.EXAM_LADDER,
@@ -139,5 +143,6 @@ stats = {
     'verb_patterns': len(动词结构.VERB_PATTERNS), 'verb_pattern_types': len(动词结构.VERB_PATTERN_TYPES),
     'ipa_filled': _sw['meta'].get('ipa_filled'),
     'sense_tags': len(介词语义.TAGS), 'sense_tag_dist': _sem,
+    'link_words': len({r[0] for r in 连接词.LINKS}), 'links': len(连接词.LINKS), 'link_funcs': len(连接词.FUNCS), 'link_diff': len(连接词.LINK_DIFF),
 }
 print(json.dumps(stats, ensure_ascii=False))

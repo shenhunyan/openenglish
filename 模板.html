@@ -81,6 +81,7 @@
   .prep-chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
   .prep-chip i{font-style:normal;font-family:inherit;font-size:10.5px;color:var(--muted);margin-left:4px}
   .prep-chip.on i{color:#d6e6ef}
+  .lk-chips{max-height:118px;overflow-y:auto;align-content:flex-start;padding-right:4px}
   .tbrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12.5px;color:#5f5a50}
   .tbu{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;font-size:12px;cursor:pointer}
   .tbu:hover{border-color:var(--accent)}
@@ -194,6 +195,7 @@
     <button class="tab" data-v="colloc">搭配字典</button>
     <button class="tab" data-v="xform">句型转换</button>
     <button class="tab" data-v="pidx">介词反查</button>
+    <button class="tab" data-v="link">连接词</button>
     <button class="tab" data-v="wordform">词法 · 构词</button>
     <button class="tab" data-v="confuse">易混词辨析</button>
     <button class="tab" data-v="exam">课标 · 题型</button>
@@ -340,6 +342,7 @@ VIEWS.home = function(){
       li('lexis', '词类', '人称代词全表 · 代词用法 · 冠词 · 比较级与最高级 · 数词 · 名词要点') +
       li('xform', '句型转换', '陈述↔疑问 / 感叹 / 合并句子 / 间接引语 / 被动语态 / 同义改写，共 ' + (DATA.convert || []).length + ' 题带解析') +
       li('pidx', '介词反查', '以介词为一级标题：选 in / at / on / out / up… 看全部组合（come in / take in / give in / in time / at all / look out…）共 ' + collocIndex().list.length + ' 条；附 24 个义项分类与用法要点') +
+      li('link', '连接词反查', '按 that / what / which / as / if / whether / when / while / however… 反查全部语法功能，共 ' + (DATA.links || []).length + ' 条用法 / ' + new Set((DATA.links || []).map(r => r[0])).size + ' 个连接词 · ' + (DATA.link_funcs || []).length + ' 类功能（名词性从句 / 定语从句 / 9 类状语从句 / 强调句 / 并列 / 固定结构）· ' + (DATA.link_diff || []).length + ' 组易混对比') +
       li('colloc', '搭配字典', '动词 ' + DATA.verb_colloc.length + ' 组 / ' + DATA.verb_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 形容词 ' + DATA.adj_colloc.length + ' 组 / ' + DATA.adj_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 名词 ' + DATA.noun_colloc.length + ' 组 · 可按介词 at/in/on/out/up… 看全部组合 · 每条标学段') +
       li('wordform', '词法 · 构词', '十类词 · 前缀 12 / 后缀 17 · 复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词四法') +
       li('confuse', '易混词辨析', (DATA.confuse.length) + ' 组常考辨析：spend/take、say/tell、borrow/lend、used to…') +
@@ -499,6 +502,9 @@ function goWord(w){
   if(!s) return;
   CUR_WORD = s; curV = 'word'; render(); window.scrollTo({top:0});
 }
+function goLink(w){
+  LK_W = String(w || '').trim(); LK_MODE = 'word'; LK_FUNC = 'all'; curV = 'link'; render(); window.scrollTo({top:0});
+}
 VIEWS.word = function(){
   return '<div class="fbar"><span>查词条</span><input id="wd-q" placeholder="输入单词：look / take / book / in" value="' + esc(CUR_WORD) + '" style="width:260px">' +
     '<span class="cnt">义项 · 搭配 · 动词结构 · 小品词 · 不规则动词 · 易混辨析，一页看完</span></div><div id="wd-out"></div>' +
@@ -515,7 +521,8 @@ function renderWord(){
   const ps = (DATA.particle_senses || []).filter(r => r[0] === w);
   const irr = (DATA.verbs || []).find(v => String(v[0]).toLowerCase() === w);
   const cf = (DATA.confuse || []).filter(c => (c[1] + ' ' + c[2] + ' ' + c[0]).toLowerCase().indexOf(w) >= 0);
-  if(!base && !senses.length && !idx.rows.length && !vp.length && !ps.length){
+  const lkRows = (DATA.links || []).filter(r => String(r[0]).toLowerCase() === w);
+  if(!base && !senses.length && !idx.rows.length && !vp.length && !ps.length && !lkRows.length){
     out.innerHTML = '<div class="card">词库里没有「' + esc(w) + '」。试试：look / take / book / put / in / out；或者只输入词的一部分（例如 tak）。</div>';
     return;
   }
@@ -534,6 +541,11 @@ function renderWord(){
     h += '<div class="sec-t">一词多义 · ' + senses.length + ' 个义项 <span style="font-weight:400;color:var(--muted);font-size:12px">（同一单词在不同学段往往以不同义项出现，按学段排列）</span></div>' +
       '<table class="tbl"><tr><th style="width:44px">#</th><th style="width:64px">词性</th><th style="width:20%">义项</th><th>例句</th><th style="width:24%">翻译</th><th style="width:58px">学段</th></tr>' +
       senses.map((r, i) => '<tr><td class="mono">' + (i + 1) + '</td><td class="mono">' + esc(r[0]) + '</td><td><b>' + esc(r[1]) + '</b></td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + lvTag(r[4]) + '</td></tr>').join('') + '</table>';
+  }
+  if(lkRows.length){
+    h += '<div class="sec-t">作为连接词 / 语法结构词 · ' + lkRows.length + ' 条 <span style="font-weight:400;color:var(--muted);font-size:12px">（跨语法功能的全部用法）</span> <button class="wlink" data-wdlink="' + esc(w) + '" style="font-size:12px;margin-left:6px">在连接词反查里看 →</button></div>' +
+      '<table class="tbl"><tr><th style="width:15%">语法功能</th><th style="width:11%">词性 / 类别</th><th style="width:20%">含义 / 作用</th><th>要点 / 辨析</th><th style="width:27%">例句</th><th style="width:58px">学段</th></tr>' +
+      lkRows.map(r => '<tr><td><b>' + esc(r[2]) + '</b></td><td>' + esc(r[1]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td class="mono">' + esc(String(r[5]).split('｜').join('　/　')) + '</td><td>' + lvTag(r[6]) + '</td></tr>').join('') + '</table>';
   }
   if(idx.rows.length){
     const ORDER = ['动词搭配', '形容词搭配', '名词搭配', '从句搭配', '短语'];
@@ -1013,6 +1025,115 @@ function renderPidx(){
 }
 
 /* ------------------------------------------------------------------ */
+/* 连接词反查（v1.3 模块⑤）：按连接词看全部语法功能 / 按功能看全部连接词 */
+/* ------------------------------------------------------------------ */
+let LK_MODE = 'word';
+let LK_W = 'that';
+let LK_FUNC = 'all';
+function linkHeadwords(){
+  const cnt = {};
+  (DATA.links || []).forEach(r => { cnt[r[0]] = (cnt[r[0]] || 0) + 1; });
+  return Object.keys(cnt).map(w => [w, cnt[w]]).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+}
+function linkIndex(){
+  const rows = DATA.links || [];
+  const map = new Map();
+  rows.forEach(r => {
+    const toks = String(r[0]).toLowerCase().split(/[^a-z']+/).filter(Boolean);
+    toks.forEach(t => { if(!map.has(t)) map.set(t, []); if(map.get(t).indexOf(r) < 0) map.get(t).push(r); });
+  });
+  return {rows, map};
+}
+function linkLookup(q){
+  q = String(q || '').trim().toLowerCase();
+  if(!q) return {exact: [], related: []};
+  const idx = linkIndex();
+  const rows = idx.rows;
+  const exact = rows.filter(r => String(r[0]).toLowerCase() === q);
+  const related = rows.filter(r => String(r[0]).toLowerCase() !== q && (idx.map.get(q) || []).indexOf(r) >= 0);
+  if(!exact.length && !related.length){
+    rows.forEach(r => { if((String(r[0]) + ' ' + r[3] + ' ' + r[4]).toLowerCase().indexOf(q) >= 0) related.push(r); });
+  }
+  return {exact: exact, related: related};
+}
+function linkWordCell(w){
+  return /^[a-z][a-z'\-]*$/i.test(String(w)) ? '<button class="wlink" data-lkw="' + esc(w) + '" title="看这个连接词的全部语法功能">' + esc(w) + '</button>' : '<b>' + esc(w) + '</b>';
+}
+function linkFuncInfo(f){ return (DATA.link_funcs || []).find(x => x[0] === f) || [f, '']; }
+function lkExamples(s){ return esc(String(s || '').split('｜').join('　/　')); }
+VIEWS.link = function(){
+  const words = linkHeadwords();
+  const tabs = [['word', '按连接词查'], ['func', '按语法功能看'], ['diff', '易混对比 ' + (DATA.link_diff || []).length]];
+  return '<div class="fbar"><span>输入连接词</span><input id="lk-q" placeholder="that / what / if / whether / no matter" value="' + esc(LK_W) + '" style="width:290px">' +
+    '<span id="lk-cnt" class="cnt"></span></div>' +
+    '<div class="subtab">' + tabs.map(([k, n]) => '<button data-lkm="' + k + '"' + (LK_MODE === k ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
+    '<div id="lk-out"></div>' +
+    '<div class="vnote" style="margin-top:14px">按<b>连接词</b>反查它在全部语法结构中的功能：如 <b>that</b> 同时是指示代词、宾语 / 主语 / 表语 / 同位语从句连接词、定语从句关系代词、so...that 结果连词、强调句引导词；<b>as</b> 可引导时间 / 原因 / 让步（倒装）/ 方式 / 比较从句，也是关系代词和介词。<b>按连接词查</b>看一个词的全部用法（并列出含该词的固定结构），<b>按语法功能看</b>按 ' + (DATA.link_funcs || []).length + ' 类功能分组列出全部连接词，<b>易混对比</b>看 that/what/which、if/whether、when/while/as 等 ' + (DATA.link_diff || []).length + ' 组区别。共 <b>' + (DATA.links || []).length + '</b> 条用法 / ' + words.length + ' 个连接词（含多词连词与固定结构）。</div>';
+};
+function renderLink(){
+  const out = $('#lk-out'); const cnt = $('#lk-cnt'); if(!out) return;
+  const rows = DATA.links || [];
+  const FUNCS = DATA.link_funcs || [];
+  const fname = FUNCS.map(f => f[0]);
+  if(LK_MODE === 'diff'){
+    if(cnt) cnt.textContent = '易混对比 ' + (DATA.link_diff || []).length + ' 组';
+    out.innerHTML = '<div class="cards">' + (DATA.link_diff || []).map(r =>
+      '<div class="card"><h4>' + esc(r[0]) + lvTag(r[4]) + '</h4>' +
+      '<div class="l"><b class="mono">' + esc(r[1]) + '</b>：' + esc(r[2]) + '</div>' +
+      '<div class="e mono">' + lkExamples(r[3]) + '</div></div>').join('') + '</div>';
+    return;
+  }
+  if(LK_MODE === 'func'){
+    const fc = {}; rows.forEach(r => { fc[r[2]] = (fc[r[2]] || 0) + 1; });
+    const list = LK_FUNC === 'all' ? rows : rows.filter(r => r[2] === LK_FUNC);
+    if(cnt) cnt.textContent = '语法功能 ' + fname.length + ' 类 · 用法 ' + list.length + ' 条';
+    const bar = '<div class="prep-grid lk-chips"><span style="align-self:center;font-size:12px;color:var(--muted)">语法功能</span>' +
+      [['all', '全部']].concat(fname.map(f => [f, f])).map(([k, n]) => '<button class="prep-chip' + (LK_FUNC === k ? ' on' : '') + '" data-lkf="' + esc(k) + '">' + esc(n) + '<i>' + (k === 'all' ? rows.length : (fc[k] || 0)) + '</i></button>').join('') + '</div>';
+    const fs = LK_FUNC === 'all' ? fname.filter(f => fc[f]) : [LK_FUNC];
+    let h = bar;
+    fs.forEach(f => {
+      const ls = rows.filter(r => r[2] === f); if(!ls.length) return;
+      const info = linkFuncInfo(f);
+      h += '<div class="prep-h"><b>' + esc(f) + '</b><span>' + esc(info[1]) + ' · ' + ls.length + ' 条</span></div>' +
+        '<table class="tbl"><tr><th style="width:15%">连接词</th><th style="width:12%">词性 / 类别</th><th style="width:19%">含义 / 作用</th><th>要点 / 辨析</th><th style="width:25%">例句</th><th style="width:58px">学段</th></tr>' +
+        ls.map(r => '<tr><td>' + linkWordCell(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td class="mono">' + lkExamples(r[5]) + '</td><td>' + lvTag(r[6]) + '</td></tr>').join('') + '</table>';
+    });
+    out.innerHTML = h;
+    return;
+  }
+  // 按连接词查
+  const q = (LK_W || '').trim().toLowerCase();
+  const chips = '<div class="prep-grid lk-chips"><span style="align-self:center;font-size:12px;color:var(--muted)">常用连接词</span>' +
+    linkHeadwords().map(([w, n]) => '<button class="prep-chip' + (q === w.toLowerCase() ? ' on' : '') + '" data-lkw="' + esc(w) + '">' + esc(w) + '<i>' + n + '</i></button>').join('') + '</div>';
+  if(!q){ if(cnt) cnt.textContent = ''; out.innerHTML = chips + '<div class="card">输入或点选一个连接词：that / what / which / as / if / whether / when / while / before / however / whatever。</div>'; return; }
+  const lk = linkLookup(q);
+  const exact = lk.exact, related = lk.related;
+  if(cnt) cnt.textContent = (exact.length || related.length) ? ('「' + q + '」：' + exact.length + ' 条用法' + (related.length ? ' + ' + related.length + ' 条相关固定结构' : '')) : ('没有找到「' + q + '」');
+  if(!exact.length && !related.length){
+    out.innerHTML = chips + '<div class="card">没有找到「' + esc(q) + '」的连接词用法。试试 that / what / which / as / if / whether / when / where / while / before / after / until / since / because / although / however / whatever / no matter。</div>';
+    return;
+  }
+  let h = chips;
+  if(exact.length){
+    h += '<div class="sec-t">「' + esc(exact[0][0]) + '」的全部用法 · ' + exact.length + ' 条 <span style="font-weight:400;color:var(--muted);font-size:12px">按语法功能分组</span></div>';
+    const byFunc = {}; exact.forEach(r => { (byFunc[r[2]] = byFunc[r[2]] || []).push(r); });
+    const fs = fname.filter(f => byFunc[f]).concat(Object.keys(byFunc).filter(f => fname.indexOf(f) < 0));
+    fs.forEach(f => {
+      const ls = byFunc[f]; const info = linkFuncInfo(f);
+      h += '<div class="prep-h"><b>' + esc(f) + '</b><span>' + esc(info[1]) + ' · ' + ls.length + ' 条</span></div>' +
+        '<table class="tbl"><tr><th style="width:15%">词性 / 类别</th><th style="width:20%">含义 / 作用</th><th>要点 / 辨析</th><th style="width:27%">例句</th><th style="width:58px">学段</th></tr>' +
+        ls.map(r => '<tr><td>' + esc(r[1]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td class="mono">' + lkExamples(r[5]) + '</td><td>' + lvTag(r[6]) + '</td></tr>').join('') + '</table>';
+    });
+  }
+  if(related.length){
+    h += '<div class="sec-t">含「' + esc(q) + '」的固定结构 / 多词连词 · ' + related.length + ' 条</div>' +
+      '<table class="tbl"><tr><th style="width:17%">连接词 / 结构</th><th style="width:11%">词性</th><th style="width:12%">功能</th><th style="width:17%">含义 / 作用</th><th>要点</th><th style="width:23%">例句</th><th style="width:58px">学段</th></tr>' +
+      related.map(r => '<tr><td>' + linkWordCell(r[0]) + '</td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td class="mono">' + lkExamples(r[5]) + '</td><td>' + lvTag(r[6]) + '</td></tr>').join('') + '</table>';
+  }
+  out.innerHTML = h;
+}
+
+/* ------------------------------------------------------------------ */
 /* 句型转换 */
 /* ------------------------------------------------------------------ */
 let XF_MODE = 'all';
@@ -1454,6 +1575,7 @@ const VNOTE = {
   home: () => '',
   words: () => '<b>词汇表</b>：分级词库 ' + (DATA.stage_words || []).length + ' 词（按学习阶段：学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）+ 教材单元 ' + (DATA.textbook || []).length + ' 册（PEP / 新起点 / 新目标 / 人教 2019 高中 / 新概念）+ 精选 ' + DATA.words.length + ' 词；每词含音标、词性、释义、词频与 10 个考试级别徽章（中考 / 高考 / 四级 / 六级 / 考研 / 托福 / 雅思 / GRE / 专四 / 专八）。',
   word: () => '<b>词条页</b>：输入或点选任意一个词，一页看到它的全部知识 —— 分级词库信息（音标 / 词性 / 核心释义 / 学段 / 10 类考试级别 / 词频）· 一词多义 ' + Object.keys(DATA.word_senses || {}).length + ' 词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 义项（按学段排列）· 含该词的搭配与短语（合并去重）· 动词支配结构 ' + (DATA.verb_patterns || []).length + ' 条 · 小品词义项 · 不规则动词 · 易混辨析。',
+  link: () => '<b>连接词反查</b>：' + (DATA.links || []).length + ' 条用法 / ' + new Set((DATA.links || []).map(r => r[0])).size + ' 个连接词 × ' + (DATA.link_funcs || []).length + ' 类语法功能（宾语 / 主语 / 表语 / 同位语从句 · 定语从句关系代词 / 关系副词 / 介词+关系词 · 时间 / 条件 / 原因 / 让步 / 目的 / 结果 / 地点 / 方式 / 比较状语从句 · 强调句 · 形式主语宾语 · there be · 并列句 · 疑问词+不定式 · 固定结构）；支持按连接词反查全部功能、按语法功能看全部连接词、易混对比 ' + (DATA.link_diff || []).length + ' 组。',
   phrases: () => '<b>短语搭配</b>：' + DATA.phrases.length + ' 条（动词 / 介词 / 形容词 / 连词 / 名词短语 · 副词短语 · 固定句型 7 类），初中 / 高中标注；另附 ' + DATA.phrase_notes.length + ' 组易混用法与固定搭配（look up to / put on / used to…），可勾选只看易混用法。',
   phon: () => '<b>语音</b>：26 字母 · 48 音素（20 元音 + 28 辅音，英式）· ' + DATA.combos.length + ' 组常见字母组合与拼读 · 语音规则 · 易混音对比 · 重音规则。',
   grammar: () => '<b>语法体系</b>（' + GR_MODES.length + ' 个子表）：时态 ' + DATA.tenses.length + ' 式 · 被动语态 · 非谓语 · 动词支配结构 ' + (DATA.verb_patterns || []).length + ' 条 · 句子成分 ' + DATA.sent_parts.length + ' 项 · 五种基本句型 · 句子结构 ' + DATA.sent_struct.length + ' 类 · 句子用途 ' + DATA.sent_func.length + ' 类 · 从句 ' + DATA.clauses.length + ' 类 · 特殊句式 ' + DATA.patterns.length + ' 种 · 倒装 ' + DATA.inversion.length + ' 条 · 虚拟语气 ' + DATA.subjunctive.length + ' 类 · 情态动词 · 介词 · 连词 · 主谓一致。',
@@ -1498,6 +1620,14 @@ function bindView(){
   if(curV === 'word'){
     renderWord();
     const wq = $('#wd-q'); if(wq) wq.oninput = e => { CUR_WORD = e.target.value.trim().toLowerCase(); renderWord(); };
+  }
+  if(curV === 'link'){
+    renderLink();
+    const lq = $('#lk-q'); if(lq) lq.oninput = e => {
+      LK_W = e.target.value; LK_MODE = 'word';
+      document.querySelectorAll('[data-lkm]').forEach(b => b.classList.toggle('on', b.dataset.lkm === 'word'));
+      renderLink();
+    };
   }
   if(curV === 'phon'){ renderPhon(); document.querySelectorAll('[data-phm]').forEach(b => b.onclick = () => { PH_MODE = b.dataset.phm; render(); }); }
   if(curV === 'grammar'){ renderGrammar(); document.querySelectorAll('[data-grm]').forEach(b => b.onclick = () => { GR_MODE = b.dataset.grm; render(); }); const vq = $('#vp-q'); if(vq) vq.oninput = e => { VP_Q = e.target.value; renderVerbpat(); }; }
@@ -1603,14 +1733,17 @@ function doSearch(q){
   DATA.verb_colloc.slice(0, 40).forEach(g => { const hit = g[3].filter(r => (r[0] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 2); hit.forEach(r => out.push({v:'colloc', t:r[0], s:g[0] + ' 搭配 · ' + r[1]})); });
   DATA.clause_prep.filter(r => (r[0] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(r => out.push({v:'colloc', t:r[0], s:'从句介词搭配 · ' + r[1]}));
   if(/^[a-z][a-z'\-]*$/.test(q) && coIndex().find(q)){ const b = coIndex().find(q); out.unshift({v:'word', t:'词条：' + q, s:(b[2] ? b[2] + ' ' : '') + b[3].slice(0, 30) + ' · 义项 / 搭配 / 结构一页看完', wq:q}); }
+  const lkr = linkLookup(q);
+  if(lkr.exact.length || lkr.related.length){ const fs = Array.from(new Set(lkr.exact.map(r => r[2]))); out.unshift({v:'link', t:'连接词：' + q, s:'跨 ' + (fs.length || '多') + ' 种语法功能（' + (lkr.exact.slice(0, 3).map(r => r[2]).join(' / ') || lkr.related.slice(0, 2).map(r => r[0]).join(' / ')) + '）' + (lkr.related.length ? ' + ' + lkr.related.length + ' 条固定结构' : ''), lw:q}); }
   if((DATA.particles || []).indexOf(q) >= 0) out.unshift({v:'pidx', t:'介词反查：' + q, s:'共 ' + collocLookup(q).rows.length + ' 条含「' + q + '」的搭配（come in / take in / give in…）'});
   else if(collocLookup(q).rows.length) out.unshift({v:'pidx', t:'反查：含「' + q + '」的搭配', s:'共 ' + collocLookup(q).rows.length + ' 条'});
   (DATA.convert || []).filter(r => (r[0] + ' ' + r[2] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(r => out.push({v:'xform', t:r[0], s:'句型转换 · ' + r[1]}));
   if(!out.length){ res.innerHTML = '<div style="padding:12px;font-size:12px;color:#8a8578">没有找到。试搜单词（apple）、短语（look after）或语法（现在完成时）。</div>'; res.classList.add('on'); return; }
-  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
+  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + (o.lw ? ' data-lw="' + esc(o.lw) + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
   res.classList.add('on');
   res.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => {
     if(b.dataset.wq){ res.classList.remove('on'); $('#sq').value = ''; goWord(b.dataset.wq); return; }
+    if(b.dataset.lw){ res.classList.remove('on'); $('#sq').value = ''; goLink(b.dataset.lw); return; }
     curV = b.dataset.gv; res.classList.remove('on'); $('#sq').value = '';
     render(); window.scrollTo({top:0, behavior:'smooth'});
   });
@@ -1620,6 +1753,14 @@ document.querySelectorAll('#tabs .tab').forEach(t => t.onclick = () => { curV = 
 document.addEventListener('click', e => {
   const wd = e.target.closest('[data-wd]');
   if(wd){ e.preventDefault(); goWord(wd.dataset.wd); return; }
+  const lkw = e.target.closest('[data-lkw]');
+  if(lkw){ LK_W = lkw.dataset.lkw; LK_MODE = 'word'; LK_FUNC = 'all'; if(curV !== 'link') curV = 'link'; render(); window.scrollTo({top:0}); return; }
+  const lkf = e.target.closest('[data-lkf]');
+  if(lkf){ LK_FUNC = lkf.dataset.lkf; LK_MODE = 'func'; render(); return; }
+  const lkm = e.target.closest('[data-lkm]');
+  if(lkm){ LK_MODE = lkm.dataset.lkm; LK_FUNC = 'all'; render(); return; }
+  const wdl = e.target.closest('[data-wdlink]');
+  if(wdl){ goLink(wdl.dataset.wdlink); return; }
   const pit = e.target.closest('[data-pitag]');
   if(pit){ PI_TAG = pit.dataset.pitag; renderPidx(); return; }
   const pis = e.target.closest('[data-pisrc]');
@@ -1661,6 +1802,10 @@ window.OE = {
   particle(w){ const r = collocLookup(w); return {word: r.word, rows: r.rows.map(x => ({k:x.k, zh:x.zh, cat:x.cat, ex:x.ex || ''}))}; },
   particleSenses(word){ return (DATA.particle_senses || []).filter(r => r[0] === word).map(r => ({sense:r[1], note:r[2], ex:r[3], level:r[4], tag:r[5]})); },
   semantic(tag){ return (DATA.particle_senses || []).filter(r => !tag || tag === 'all' || r[5] === tag).map(r => ({word:r[0], sense:r[1], note:r[2], ex:r[3], level:r[4], tag:r[5]})); },
+  link(word){ const q = String(word || '').trim().toLowerCase(); const lk = q ? linkLookup(q) : {exact:[], related:[]}; const src = q ? lk.exact.concat(lk.related) : (DATA.links || []); return src.map(r => ({word:r[0], pos:r[1], func:r[2], mean:r[3], note:r[4], ex:r[5], level:r[6]})); },
+  linkWords(){ return linkHeadwords().map(([w, n]) => ({word:w, count:n})); },
+  linkByFunc(func){ return (DATA.links || []).filter(r => !func || func === 'all' || r[2] === func).map(r => ({word:r[0], pos:r[1], func:r[2], mean:r[3], note:r[4], ex:r[5], level:r[6]})); },
+  linkDiff(){ return (DATA.link_diff || []).map(r => ({group:r[0], words:r[1], diff:r[2], ex:r[3], level:r[4]})); },
   colloc(kind){ const m = {verb: DATA.verb_colloc, adj: DATA.adj_colloc, noun: DATA.noun_colloc, clause: DATA.clause_prep, diff: DATA.colloc_diff}; return m[kind] || []; },
   textbook(){ return (DATA.textbook || []).map(b => ({id:b.id, name:b.name, stage:b.stage, units:b.units.map(u => ({unit:u[0], words:u[1].length}))})); },
   exams(){ return (DATA.exams || []).map(e => ({name:e[0], cat:e[1], for:e[2], level:e[3], use:e[4], note:e[5]})); },
@@ -1669,7 +1814,7 @@ window.OE = {
   word(w){ const k = String(w || '').trim().toLowerCase(); const b = coIndex().find(k); return {word:k, base: b ? {word:b[0], ipa:b[1], pos:b[2], zh:b[3], stage:STAGE_API.ofWord(b), stageName:STAGE_API.name(b[4]), frq:b[5], exams:EXAM_API.list(b[6] || 0).map(x => x.n)} : null, senses:((DATA.word_senses || {})[k] || []).map(r => ({pos:r[0], zh:r[1], ex:r[2], cn:r[3], level:r[4]})), colloc:collocLookup(k).rows.map(x => ({k:x.k, zh:x.zh, lv:x.lv, cat:x.cat, ex:x.ex || ''})), patterns:(DATA.verb_patterns || []).filter(r => r[1] === k || String(r[1]).indexOf(k + ' ') === 0).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})), particle:(DATA.particle_senses || []).filter(r => r[0] === k).map(r => ({sense:r[1], note:r[2], ex:r[3], level:r[4]}))}; },
   senses(w){ return w ? ((DATA.word_senses || {})[w] || []) : (DATA.word_senses || {}); },
   patterns(type){ return (DATA.verb_patterns || []).filter(r => !type || r[0] === type).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})); },
-  stats(){ return {words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
+  stats(){ return {link_words: new Set((DATA.links || []).map(r => r[0])).size, links: (DATA.links || []).length, link_funcs: (DATA.link_funcs || []).length, link_diff: (DATA.link_diff || []).length, words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
   grammar(kind){ const map = {clauses: DATA.clauses, patterns: DATA.patterns, sent_parts: DATA.sent_parts, basic_patterns: DATA.basic_patterns, sent_struct: DATA.sent_struct, sent_func: DATA.sent_func, inversion: DATA.inversion, subjunctive: DATA.subjunctive, tenses: DATA.tenses, modals: DATA.modals}; return map[kind] || []; }
 };
 

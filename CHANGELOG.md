@@ -1,5 +1,30 @@
 # 更新日志 · CHANGELOG
 
+## v1.3 · 2026-12-25 · 模块⑤ 从句连接结构全集：191 条用法 / 84 个连接词 × 25 类语法功能 · 按连接词反查 · 14 组易混对比
+
+**用户要求**：「十大模块一个个做吧」→ 模块⑤ 从句连接结构全集：按连接词反查所有语法功能（that / what / which / as / if / whether / when / while…）。
+
+**数据（新 `数据源/连接词.py`）**
+- `FUNCS`：**25 类语法功能** + 一句话说明 —— 宾语 / 主语 / 表语 / 同位语从句 · 定语从句（关系代词 / 关系副词 / 介词+关系词）· 9 类状语从句（时间 / 条件 / 原因 / 让步 / 目的 / 结果 / 地点 / 方式 / 比较）· 强调句 · 形式主语/宾语 · there be · 并列句 · 疑问词+不定式 · 疑问句/感叹句 · 代词/副词用法 · 介词用法 · 固定句型/其他。
+- `LINKS`：**191 条用法 / 84 个连接词**，每条 `[连接词, 词性/类别, 语法功能, 含义/作用, 要点/辨析, 例句, 学段]`（小学 33 / 初中 69 / 高中 81 / 拓展 8）。
+  - `that` 9 条（指示代词、宾 / 主 / 表 / 同位语从句、定从关系代词 / 关系副词、so...that、now that / in that 等）；
+  - `as` 8 条（时间 / 原因 / 让步倒装 / 方式 / 比较从句、非限制性定从关系代词、介词、as soon as 等固定结构）；
+  - `what` 8、`how` 7、`which` 7、`who` 6、`whom` 4、`whose` 3、`when` 6、`where` 6、`why` 4、`if` 5、`whether` 6、`while` 3、`since` 4、`until` 4、`before` 2、`after` 3、`it` 5、`there` 2…
+  - 多词连词 / 固定结构 38 个：so that（目的 / 结果）、so...that、such...that、too...to、as...as、the more...the more、no matter + 疑问词、as soon as、as long as、as if、even if/even though、only if、if only、what if、in case、now that、by the time、hardly...when、no sooner...than、not until、it is...that、not only...but also、either...or、both...and、rather than、provided that、in that、except that 等。
+- `LINK_DIFF`：**14 组易混对比**（that/what/which、if/whether、when/while/as、because/since/as/for、although/though/as/while、so...that/such...that/so that、whatever/no matter what、because/because of、not...until 倒装、as 的多重身份、it 形式主语与强调句、that 名从与定从、主谓一致就近原则、even if/even though）。
+
+**页面（新标签「连接词」，data-v="link"）**
+- **按连接词查**：输入或点选词条 → 该词全部用法按语法功能分组（功能名 + 说明 + 条数），再列出「含该词的固定结构 / 多词连词」（token 倒排：查 `that` 带出 so...that / such...that / now that / in that / except that / given that / it is...that…；查 `if` 带出 as if / only if / if only / even if / what if）。
+- **按语法功能看**：25 个功能 chip（带条数）分组列出全部连接词，可按功能筛选（如 宾语从句 15 条、状语从句·时间 16 条、强调句 3 条）。
+- **易混对比**：14 张卡片（组名 + 涉及词 + 核心区别 + 例句 + 学段）。
+- **词条页**：`that / as / if / when / whether / it / there…` 等词新增「作为连接词 / 语法结构词」分组表 + 「在连接词反查里看 →」按钮。
+- **顶部搜索**：搜 `whether / that / as` 出「连接词：whether 跨 6 种语法功能…」直达；`OE` 新增 `link()` / `linkWords()` / `linkByFunc()` / `linkDiff()`，`stats()` 加 link_words / links / link_funcs / link_diff。
+
+**验证**
+- `检查.py` **308 项全过**（新增 4r 组 19 项：25 类功能、191 条 × 7 列、学段与功能合法、84 个连接词全部在分级词库、that/as/what/if/whether/when/how 条数与 that/as 跨功能、重点用法、14 组对比、视图 / 词条页 / 搜索 / OE 接口存在；更新 1 视图表加 link、词库 meta.ver=v1.3）。
+- 无头 Chrome 冒烟 **50 项全过**：16 视图；连接词默认 that（9 + 12 条固定结构）、点 as（8 + 6）、输入 whether（6）、输入 it 聚合；按功能看 25 组 191 条、筛宾语从句 15 / 强调句 3、表内点 who 转按词查；易混 14 卡；词条页 that 聚合 9 条 → 按钮跳转；搜索 whether 直达；`OE.link('that')=21`、`OE.link('if')=10`、`OE.linkWords()=84`、`OE.linkByFunc('宾语从句')=15`、`OE.linkDiff()=14`、`OE.stats()`；组卷 / 自测 / 词条页 take / 介词反查 135 条不回归。
+- 截图核对连接词视图：词条 chip 栏（84 词可滚动）、功能分组标题与说明、6 列表格、学段徽章正常。
+
 ## v1.2 · 2026-12-24 · 模块③ 介词核心语义体系：135 条义项 8 类语义标签 · 「按语义看」跨介词归类 · 义项语义筛选
 
 **用户要求**：「十大模块一个个做吧」→ 模块③ 介词核心语义体系。
