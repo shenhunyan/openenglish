@@ -26,7 +26,7 @@ print('=== 1. 基本结构 ===')
 chk('meta' in D and D['meta']['ver'].startswith('v'), 'meta.ver 存在（%s）' % D.get('meta', {}).get('ver'))
 chk('OE' in html and 'window.OE' in html, 'window.OE 对外接口存在')
 chk('PAPER_TYPES' in html and 'buildPaper' in html, '组卷题型表与生成函数存在')
-for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','wordform','confuse','exam','quiz','paper']:
+for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','field','wordform','confuse','exam','quiz','paper']:
     chk('data-v="%s"' % v in html and 'VIEWS.%s' % v in html, '视图 %s 存在' % v)
 
 print('=== 2. 语音 ===')
@@ -237,7 +237,7 @@ chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（�
 chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v1.4', '分级词库 meta.ver = v1.4')
+chk(_sm.get('ver') == 'v1.5', '分级词库 meta.ver = v1.5')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
@@ -428,6 +428,45 @@ chk('roots(){' in html and 'root(k){' in html and 'family(q){' in html and 'word
 chk('famIndex().get' in html or 'function famOfWord' in html, '词到词族索引（famOfWord）存在')
 import os as _os
 chk(_os.path.exists(_os.path.join(HERE, '数据源', '词根.py')), '数据源/词根.py 存在')
+
+print('=== 4t. 同义词、近义词、反义词与语义场（v1.5 模块⑦ 新增）===')
+_sf = D.get('fields', []); _fw = D.get('field_words', []); _an = D.get('antonyms', [])
+chk(len(_sf) == 40 and all(len(f) == 3 and all(str(x).strip() for x in f) for f in _sf), '语义场 40 个 × 3 列（中文概念 / 场景 / 说明）')
+chk(len({f[0] for f in _sf}) == 40, '语义场名称不重复')
+_sfn = [f[0] for f in _sf]
+chk(len(_fw) == 326 and all(len(r) == 6 and all(str(x).strip() for x in r) for r in _fw), '语义场成员 326 条 × 6 列（语义场 / 英文 / 词性 / 差异 / 例句 / 学段）')
+chk(all(r[0] in _sfn for r in _fw), '每条英文表达都归属 40 个语义场之一')
+chk(all(r[5] in ('小学', '初中', '高中', '拓展') for r in _fw), '成员学段合法')
+chk(len({r[0] for r in _fw}) == 40, '40 个语义场每个至少 1 条')
+_fc = Counter(r[0] for r in _fw)
+chk(_fc['看（视觉）'] == 14 and _fc['说（言语）'] == 17 and _fc['走（移动）'] == 13 and _fc['钱 / 费用'] == 13 and _fc['因为（原因）'] == 9 and _fc['认为（观点）'] == 11 and _fc['增加'] == 10 and _fc['减少'] == 11, '重点语义场条数达标（看 14 / 说 17 / 走 13 / 钱 13 / 因为 9 / 认为 11 / 增加 10 / 减少 11）')
+chk(min(_fc.values()) >= 4 and max(_fc.values()) == 17, '每个语义场 ≥4 个表达、最大 17（%d–%d）' % (min(_fc.values()), max(_fc.values())))
+chk(len({(r[0], r[1]) for r in _fw}) == 326, '同一语义场内英文表达不重复')
+chk(len({r[1] for r in _fw}) == 322, '跨语义场共 322 个不同英文表达（argue / add / rush / dash 跨两场；%d）' % len({r[1] for r in _fw}))
+_sw3 = {r[0] for r in _sw}
+_single = [r[1] for r in _fw if re.fullmatch(r"[A-Za-z][A-Za-z'\-]*", r[1])]
+chk(len(_single) == 307 and all(w.lower() in _sw3 for w in _single), '307 个单词条英文表达全部在分级词库中')
+chk({'look', 'see', 'watch', 'stare', 'glance', 'glimpse', 'gaze', 'observe', 'peek', 'inspect', 'scan', 'witness'} <= {r[1] for r in _fw if r[0] == '看（视觉）'}, '「看（视觉）」含 look / see / watch / stare / glance / glimpse / gaze / observe / peek / inspect / scan / witness')
+chk({'say', 'tell', 'speak', 'talk', 'chat', 'whisper', 'shout', 'scream', 'announce', 'explain', 'argue', 'discuss'} <= {r[1] for r in _fw if r[0] == '说（言语）'}, '「说（言语）」含 say / tell / speak / talk / whisper / announce / argue / discuss')
+chk({'because', 'since', 'as', 'for', 'because of', 'due to', 'owing to', 'thanks to', 'on account of'} <= {r[1] for r in _fw if r[0] == '因为（原因）'}, '「因为」含 because / since / as / for / because of / due to / owing to / thanks to / on account of')
+chk({'but', 'however', 'yet', 'while', 'whereas', 'although', 'nevertheless', 'on the contrary'} <= {r[1] for r in _fw if r[0] == '但是（转折）'}, '「但是」含 but / however / yet / while / whereas / although / nevertheless / on the contrary')
+chk({'big', 'large', 'huge', 'enormous', 'vast', 'massive', 'tremendous'} <= {r[1] for r in _fw if r[0] == '大'}, '「大」含 big / large / huge / enormous / vast / massive / tremendous')
+chk({'increase', 'grow', 'rise', 'raise', 'expand', 'boost', 'multiply', 'broaden'} <= {r[1] for r in _fw if r[0] == '增加'}, '「增加」含 increase / grow / rise / raise / expand / boost / multiply / broaden')
+chk({'reduce', 'decrease', 'drop', 'fall', 'decline', 'lower', 'shrink', 'relieve'} <= {r[1] for r in _fw if r[0] == '减少'}, '「减少」含 reduce / decrease / drop / fall / decline / lower / shrink / relieve')
+_lv3 = Counter(r[5] for r in _fw)
+chk(_lv3['小学'] == 72 and _lv3['初中'] == 110 and _lv3['高中'] == 106 and _lv3['拓展'] == 38, '成员学段分布：小学 72 / 初中 110 / 高中 106 / 拓展 38（%s）' % dict(_lv3))
+chk(len(_an) == 61 and all(len(r) == 5 and all(str(x).strip() for x in r) for r in _an), '反义 / 对向词对 61 组 × 5 列（词 A / 词 B / 中文说明 / 例句 / 学段）')
+chk(len({tuple(sorted((r[0].lower(), r[1].lower()))) for r in _an}) == 61, '反义词对不重复（按无序对计）')
+chk(all(r[4] in ('小学', '初中', '高中') for r in _an), '反义词对学段合法')
+chk(all((r[0].lower() in _sw3 and r[1].lower() in _sw3) for r in _an if re.fullmatch(r"[A-Za-z'\-]+", r[0]) and re.fullmatch(r"[A-Za-z'\-]+", r[1])), '反义词对中单词全部在分级词库中')
+chk(any({r[0], r[1]} == {'big', 'small'} for r in _an) and any({r[0], r[1]} == {'accept', 'refuse'} for r in _an) and any({r[0], r[1]} == {'expand', 'shrink'} for r in _an) and any({r[0], r[1]} == {'borrow', 'lend'} for r in _an), '必含 big/small、accept/refuse、expand/shrink、lend/borrow')
+chk('VIEWS.field' in html and 'function renderField' in html and 'function fieldMembers' in html and 'function fieldMembersTable' in html and 'function fieldCard' in html, '语义场视图与渲染函数存在')
+chk('data-fdf' in html and 'data-fdw' in html and 'data-fdm' in html and '按英文词查' in html and '反义词对' in html and '按语义场看' in html, '语义场视图：按语义场 / 按英文词 / 反义词对 三模式与 chips 存在')
+chk('data-fdgo' in html and '语义场 · 近义辨析' in html and 'data-fq' in html and '语义场：' in html, '词条页语义场区块、搜索直达与跳转存在')
+chk('fields(){' in html and 'field(q){' in html and 'fieldOf(w){' in html and 'antonyms(w){' in html and 'antonymPairs(){' in html, 'OE.fields / field / fieldOf / antonyms / antonymPairs 接口存在')
+chk('semantic_fields' in html and 'field_words' in html and 'antonym_pairs' in html, 'OE.stats 暴露语义场统计')
+import os as _os
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '语义场.py')), '数据源/语义场.py 存在')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']

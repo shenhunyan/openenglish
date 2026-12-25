@@ -1,5 +1,32 @@
 # 更新日志 · CHANGELOG
 
+## v1.5 · 2026-12-25 · 模块⑦ 同义词近义词反义词语义场：40 个语义场 / 326 条表达辨析 / 61 组反义对向词对
+
+**用户要求**：「十大模块一个个做吧」→ 模块⑦ 同义词、近义词、反义词与语义场（中文概念反查英文表达）。
+
+**数据（新 `数据源/语义场.py`）**
+- `FIELDS`：**40 个中文概念语义场** × 3 列（语义场 / 场景 / 一句话说明）—— 看（视觉）· 说（言语）· 走 · 跑 · 笑 · 哭 · 高兴 · 生气 · 悲伤 · 害怕 · 聪明 · 漂亮 · 大 · 小 · 好 · 坏 · 重要 · 因为 · 但是 · 所以 · 认为 · 喜欢 · 讨厌 · 给予 · 获得 · 增加 · 减少 · 帮助 · 问题 · 工作 / 职业 · 旅行 · 钱 / 费用 · 安静 · 快速 · 容易 · 困难 · 足够 · 几乎 / 大约 · 最后 · 立刻。
+- `FIELD_WORDS`：**326 条英文表达** × 6 列（语义场 / 英文表达 / 词性 / 侧重点差异 / 例句 / 学段），322 个不同表达（argue / add / rush / dash 跨两场）；学段 小 72 / 初 110 / 高 106 / 拓 38；每组 4–17 条（看 14、说 17、走 13、钱 13、认为 11、减少 11、喜欢 10、给予 10、获得 10、增加 10、高兴 9、好看 9、因为 9、但是 9…）；307 个单词全部在分级词库（4 个未收录词 effortless / good-looking / irritated / terrified 已替换/删去）。
+  - 看（视觉）：look / see / watch / stare / glance / glimpse / gaze / observe / notice / spot / peek / inspect / scan / witness。
+  - 说（言语）：say / tell / speak / talk / chat / whisper / shout / scream / murmur / announce / declare / mention / explain / describe / argue / discuss / add。
+  - 因为：because / since / as / for / because of / due to / owing to / thanks to / on account of。
+  - 但是：but / however / yet / while / whereas / although / though / nevertheless / on the contrary。
+  - 增加 10 / 减少 11 / 给 10 / 获得 10 / 认为 11 / 喜欢 10 / 讨厌 8 / 帮助 8 / 问题 7 / 工作 8 / 旅行 7 / 钱 13 / 安静 5 / 快速 6 / 容易 5 / 困难 6 / 足够 4 / 几乎大约 6 / 最后 5 / 立刻 5。
+- `ANTONYMS`：**61 组反义 / 对向词对** × 5 列（词 A / 词 B / 中文说明 / 例句 / 学段：小 41 / 初 18 / 高 2）；含严格反义（big/small、accept/refuse、expand/shrink、safe/dangerous…）与方向相对（lend/borrow、buy/sell、give/take、push/pull…）。
+
+**页面（新标签「语义场」，第 17 个顶层 tab，data-v="field"）**
+- **按语义场看**：40 个语义场 chip（带成员数）+ 语义场卡（名称 / 场景 / 说明 / 词数）+ 同义辨析表（英文表达 wlink / 词性 / 侧重点差异 / 例句 / 学段）。输入中文概念（看 / 因为 / 高兴）或英文词（look）自动选中并高亮所在行；匹配多个时列出词场候选；无结果提示。
+- **按英文词查**：输入/点选单词 → 显示所在语义场整组辨析（高亮当前词）+ 该词反义词对（big → 大 + big ↔ small）；argue 同时显示「说（言语）」「认为（观点）」两场；未知词给子串建议；空输入给 21 个常用词快捷入口。
+- **反义词对 61**：表格式检索（词 A ↔ 词 B / 中文说明 / 例句 / 学段），输入 big / borrow / 允许 均能过滤。
+- **词条页**：词条若在语义场或反义词对中，新增「语义场 · 近义辨析」区块（各组标题 + 整组表 + 当前词高亮 + 「按语义场看 →」按钮）与「反义 / 对向词对」表（如 take ↔ give）；无关联词不显示。
+- **顶部搜索**：搜「看」「because」「look」出「语义场：看（视觉）…」「语义场：因为（原因）…」「反义词对：…」直达。
+- **OE**：新增 `fields()` / `field(q)`（名称、精确单词、中文子串）/ `fieldOf(w)` / `antonyms(w)` / `antonymPairs()`；`stats()` 加 semantic_fields / field_words / antonym_pairs。
+
+**验证**
+- `检查.py` **367 项全过**（新增 4t 组 31 项：40 语义场 × 3、326 条 × 6 与归属、学段、重点词场条数、每组 ≥4、跨场统计 322、307 单词在词库、看/说/因为/但是/大/增加/减少重点成员、61 反义词对 × 5 与不重复、词库覆盖、模板 / 词条页 / 搜索 / OE 接口；视图表加 field；词库 ver v1.5）。
+- 无头 Chrome 冒烟 **60 项全过**：17 视图；语义场 看 14 条、因为 9 条、输入高兴 9 条、输入 look 定位高亮、无结果、清空回显；按英文词 look/big/argue/lo/zzzz；反义词对 61 → 筛 1 组；词条页 look / big / take（0 语义场 1 反义对）与跳转；搜索 看 / because / look；`OE.fields()=40`、`field('看')=14`、`field('look').field='看（视觉）'`、`fieldOf('argue').length=2`、`antonyms('big')=1`、`antonyms()=61`、`stats()`；连接词 / 词根词族 / 介词反查 / 组卷 / 自测不回归。
+- 截图核对语义场视图：语义场卡、14 行辨析表、学段徽章、40 个语义场 chip 正常。
+
 ## v1.4 · 2026-12-25 · 模块⑥ 词根词缀与词族网络：43 个词根 / 43 组词族树 420 词 / 71 条词缀大全
 
 **用户要求**：「十大模块一个个做吧」→ 模块⑥ 词根、词缀与词族网络（从词到词族双向查）。

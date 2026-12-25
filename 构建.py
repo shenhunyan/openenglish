@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '数据源')
 sys.path.insert(0, SRC)
 
-import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构, 介词语义, 连接词, 词根
+import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构, 介词语义, 连接词, 词根, 语义场
 
 _fam_nodes = []
 
@@ -24,7 +24,7 @@ for _f in 词根.FAMILIES:
     _walk(_f[4])
 
 payload = {
-    'meta': {'ver': 'v1.4', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v1.5', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
@@ -96,6 +96,10 @@ payload = {
     'roots': 词根.ROOTS,
     'affixes': 词根.AFFIXES,
     'families': 词根.FAMILIES,
+    # v1.5 模块⑦
+    'fields': 语义场.FIELDS,
+    'field_words': 语义场.FIELD_WORDS,
+    'antonyms': 语义场.ANTONYMS,
     # v0.7 新增
     'exams': 竞赛考级.EXAMS,
     'exam_ladder': 竞赛考级.EXAM_LADDER,
@@ -160,6 +164,7 @@ stats = {
     'ipa_filled': _sw['meta'].get('ipa_filled'),
     'sense_tags': len(介词语义.TAGS), 'sense_tag_dist': _sem,
     'link_words': len({r[0] for r in 连接词.LINKS}), 'links': len(连接词.LINKS), 'link_funcs': len(连接词.FUNCS), 'link_diff': len(连接词.LINK_DIFF),
+    'semantic_fields': len(语义场.FIELDS), 'field_words': len(语义场.FIELD_WORDS), 'antonym_pairs': len(语义场.ANTONYMS),
     'roots': len(词根.ROOTS), 'affixes': len(词根.AFFIXES), 'root_prefix': sum(1 for r in 词根.AFFIXES if r[0] == '前缀'), 'root_suffix': sum(1 for r in 词根.AFFIXES if r[0] == '后缀'), 'families': len(词根.FAMILIES), 'family_nodes': len(_fam_nodes),
 }
 print(json.dumps(stats, ensure_ascii=False))
