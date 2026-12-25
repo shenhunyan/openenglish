@@ -26,7 +26,7 @@ print('=== 1. 基本结构 ===')
 chk('meta' in D and D['meta']['ver'].startswith('v'), 'meta.ver 存在（%s）' % D.get('meta', {}).get('ver'))
 chk('OE' in html and 'window.OE' in html, 'window.OE 对外接口存在')
 chk('PAPER_TYPES' in html and 'buildPaper' in html, '组卷题型表与生成函数存在')
-for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','field','writing','map','wordform','confuse','exam','quiz','paper']:
+for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','field','writing','map','wordform','confuse','exam','quiz','paper','me']:
     chk('data-v="%s"' % v in html and 'VIEWS.%s' % v in html, '视图 %s 存在' % v)
 
 print('=== 2. 语音 ===')
@@ -237,7 +237,7 @@ chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（�
 chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v1.8', '分级词库 meta.ver = v1.8')
+chk(_sm.get('ver') == 'v1.9', '分级词库 meta.ver = v1.9')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
@@ -593,6 +593,58 @@ chk(len([r for r in D['write_exprs'] if r[1] == 'however']) == 2 and len([r for 
 chk(len([r for r in D['word_senses'].get('look', [])]) == 5 and len(D['word_senses'].get('take', [])) == 7 and len(D['word_senses'].get('act', [])) == 4, '种子词义项：look 5 / take 7 / act 4')
 chk(len([r for r in D['links'] if r[0] == 'however']) == 2 and len([r for r in D['links'] if r[0] == 'because']) == 2, 'however / because 的连接词用法各 2 条')
 chk('function mapSuggest' in html and 'function renderMapFrom' in html and '没有找到与「' in html, '未知词提示与相近词建议存在')
+
+print('=== 4x. v1.9：音素发音 / 组卷精细范围 / 本地学习记录 / 返回导航 ===')
+# --- 音素音频 ---
+_pa = D.get('phoneme_audio', {})
+chk(isinstance(_pa, dict) and len(_pa) == 48, '音素音频 48 条（实际 %d）' % len(_pa))
+chk(set(_pa.keys()) == {p[0] for p in D['phonemes']}, '48 个音素符号与 PHONEMES 一一对应')
+chk(all(isinstance(v, str) and v.startswith('data:audio/mpeg;base64,') and len(v) > 200 for v in _pa.values()), '每条均为内嵌 mp3 data URI（非空、可离线）')
+chk(len(_pa['iː']) > 1500 and len(_pa['p']) > 200, '元音 /iː/ 与辅音 /p/ 音频均已生成')
+chk('phoneme_audio' in D and 'phoneme_audio' in html and "phoneme_audio: Object.keys(DATA.phoneme_audio || {}).length" in html, 'payload 与 OE.stats 暴露 phoneme_audio=48')
+chk('data-phsay' in html and 'function playPhoneme' in html and 'PH_AUDIO_EL' in html and '点音标可听发音' in html, '语音页音标播放按钮 / 播放函数存在')
+chk('phonemeAudio(sym){' in html, 'OE.phonemeAudio 接口存在')
+import os as _os2
+chk(_os2.path.exists(_os2.path.join(HERE, '数据源', '音素音频.json')) and _os2.path.exists(_os2.path.join(HERE, '数据源', '音素音频-LICENSE.txt')) and _os2.path.exists(_os2.path.join(HERE, '数据源', 'build_phoneme_audio.py')), '音素音频数据 / 许可 / 生成脚本存在')
+# --- 组卷精细范围 ---
+chk('PAPER_SCOPES' in html and 'PAPER_PRESETS' in html and 'function paperScope' in html and 'function paperStageRowIndex' in html and 'function paperCefrMinMap' in html and 'function paperUnitOptions' in html, '组卷范围核心函数与常量存在')
+chk("id=\"p-scope\"" in html and "'p-stage'" in html and "'p-book'" in html and "'p-unit'" in html and "'p-exam'" in html and "'p-cefr'" in html and "'p-comp'" in html, '组卷台范围选择器（范围 / 学段 / 册次 / 单元 / 考试 / CEFR / 竞赛）字段存在')
+chk('竞赛 · 考级参考范围' in html and '全部阶段（19,543 词）' in html and '按教材册次与单元（40 册）' in html and '按考试词表（中考 / 高考 / 四六级…）' in html, '七类组卷范围文案存在')
+chk(all(k in html for k in ['ket', 'pet', 'fce', 'cae', 'cpe', 'nepts_j', 'nepts_s', 'neccs_c', 'fltrp', 'xwz']), '竞赛 / 考级预设 10 项齐全（KET–CPE、NEPTS 初中/高中、NECCS、外研社杯/21 世纪杯、希望之星）')
+chk('非剑桥官方词表' in html and '非主办方官方词表' in html and '以赛事通知为准' in html, '竞赛 / 考级预设明确标注「非官方词表 / 以通知为准」')
+chk('范围：' in html and '可出题量不足' in html and '词汇类题型从该词池抽题；语法 / 短语 / 句型等按学段题库筛选' in html, '试卷显示范围、题量不足提示与范围口径说明存在')
+chk('paperScope(cfg){' in html and 'paperPresets(){' in html, 'OE.paperScope / OE.paperPresets 接口存在')
+chk('learnLogAddPaper(items);' in html and 'window.__paperCfg' in html and 'scope: pc.scopeLabel' in html, '组卷记录保存范围标签与原设置（__paperCfg）')
+# 数据口径核验（与 paperScope 同口径）
+_sw8 = D['stage_words']
+chk(sum(1 for r in _sw8 if r[4] == 8) == 483 and sum(1 for r in _sw8 if (r[6] & 1)) == 1962 and sum(1 for r in _sw8 if (r[6] & 2)) == 3737, '学段初一 483 词 / 中考词表 1962 / 高考词表 3737')
+_cefr_cum = [0] * 6
+for _w, _ents in D['cefr_words'].items():
+    _mn = 9
+    for _e in _ents:
+        for _x in str(_e[1]).split('/'):
+            if _x in ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']:
+                _mn = min(_mn, ['A1','A2','B1','B2','C1','C2'].index(_x))
+    if _mn < 9:
+        for _i in range(_mn, 6): _cefr_cum[_i] += 1
+chk(_cefr_cum == [1058, 2244, 4218, 6248, 6910, 7476], 'CEFR 累计词池 A1→C2 为 1058/2244/4218/6248/6910/7476（实际 %s）' % _cefr_cum)
+_bk = next(b for b in D['textbook'] if b['id'] == 'pep_sanshang')
+_chu = next(u for u in _bk['units'] if u[0] == 'Unit2')
+chk(len(set(_chu[1])) == 19 and sum(len(u[1]) for u in _bk['units']) >= 100, '人教PEP三上 Unit2 去重 19 词 / 整册 ≥100 词')
+chk(sum(len(u[1]) for b in D['textbook'] for u in b['units']) == 10339 and len(_sw8) == 19543, '教材 10,339 词条（含重复出现）/ 分级词库 19,543 词口径不变')
+# --- 本地学习记录 ---
+chk('LEARN_KEY' in html and 'oe_learn_log_v1' in html and 'function learnLogAddWord' in html and 'function learnLogAddPaper' in html and 'function learnLogAddQuiz' in html and 'function learnLogClear' in html, '本地学习记录存储与写入函数存在')
+chk("data-v=\"me\"" in html and 'VIEWS.me' in html and 'function bindMe' in html and '本地学习记录' in html and '最近查过的词' in html and '组卷记录' in html and '自测记录' in html and '错题本' in html, '学习记录标签页与四类记录区块存在')
+chk('导出备份 JSON' in html and '导入备份' in html and '清空记录' in html and 'me-export' in html and 'me-import' in html and 'me-file' in html, '学习记录支持导出 / 导入 JSON 与清空')
+chk('data-me-paper' in html and 'data-me-delp' in html and 'data-me-delw' in html and '重新生成' in html, '组卷记录可按原设置重新生成 / 删除，错题可移除')
+chk('learnLogAddWord(s);' in html and 'QUIZ_STATE' in html and 'learnLogAddWord' in html, '查词自动记录（goWord）与自测作答记录已接入')
+chk('仅保存在本机浏览器' in html and '不上传' in html and 'localStorage' in html and '清浏览器数据会丢失' in html, '页面明确提示本地临时记录 / 不上传 / 清缓存丢失')
+chk('log(){' in html and 'clearLog(){' in html, 'OE.log / OE.clearLog 接口存在')
+# --- 返回导航 ---
+chk('NAV_STACK' in html and 'function navSnapshot' in html and 'function navRestore' in html and 'function navGoBack' in html and 'function renderNavBar' in html and 'function syncLastNav' in html, '内置历史栈 / 快照 / 恢复 / 返回函数存在')
+chk('id="nav-float"' in html and 'id="nav-back"' in html and '← 返回：' in html and 'nav-back{' in html and '.nav-float{display:none !important}' in html, '悬浮返回按钮与打印隐藏样式存在')
+chk('navIdentity(curNow) !== navIdentity(LAST_NAV)' in html and 'LAST_NAV.scrollY' in html and 'window.scrollTo(0, s.scrollY || 0)' in html, '返回栈记录身份变化与离开时滚动位置并可恢复')
+chk('syncLastNav();' in html and 'navSnapshot()' in html, '局部输入（地图 / 语义场 / 写作 / 连接词 / 词汇筛选）同步更新当前快照')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']

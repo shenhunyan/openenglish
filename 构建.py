@@ -25,11 +25,13 @@ for _f in 词根.FAMILIES:
 
 _cefr = json.load(io.open(os.path.join(SRC, 'CEFR词表.json'), encoding='utf-8'))
 _cefr_rows = sum(len(v) for v in _cefr['words'].values())
+_pa = json.load(io.open(os.path.join(SRC, '音素音频.json'), encoding='utf-8'))
 
 payload = {
-    'meta': {'ver': 'v1.8', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v1.9', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
+    'phoneme_audio': _pa['audio'],
     'combos': 语音.COMBOS,
     'voice_rules': 语音.VOICE_RULES,
     'contrast': 语音.CONTRAST,
@@ -151,7 +153,7 @@ print('已生成 index.html，%d 字节' % os.path.getsize(out))
 
 stats = {
     'words': len(词汇.WORDS), 'phrases': len(短语.PHRASES),
-    'letters': len(语音.LETTERS), 'phonemes': len(语音.PHONEMES), 'combos': len(语音.COMBOS),
+    'letters': len(语音.LETTERS), 'phonemes': len(语音.PHONEMES), 'phoneme_audio': len(_pa['audio']), 'combos': len(语音.COMBOS),
     'tenses': len(语法.TENSES), 'passive': len(语法.PASSIVE), 'nonfinite': len(语法.NONFINITE),
     'clauses': len(句子.CLAUSES), 'modals': len(语法.MODALS), 'patterns': len(句子.PATTERNS),
     'preps': len(语法.PREPS), 'conj': len(语法.CONJ), 'confuse': len(语法.CONFUSE),

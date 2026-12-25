@@ -1,0 +1,21 @@
+音素音频来源与许可（v1.9）
+
+数据文件：数据源/音素音频.json
+内容：义务教育教材通行的 48 个英式国际音标（20 元音 + 28 辅音）的音素发音，mp3 单声道 22050 Hz / 32 kbps，以 base64 data URI 内嵌进单文件页面，离线可用。
+
+生成方式（可复现）：
+- 合成工具：Piper 1.9.2（OHF-Voice / piper1-gpl，GPL-3.0）。Piper 仅在构建阶段用于生成音频，不随本项目分发。
+- 声学模型：en_GB-vctk-medium（rhasspy/piper-voices 提供转换后的 onnx 模型；训练语料为 VCTK，University of Edinburgh）。
+- 音素输入：把音素符号（r→ɹ、g→ɡ）直接作为 espeak IPA 音素序列喂给声学模型，不用整词或真人录音；首尾各裁掉静音（保留 20 ms），再用 ffmpeg 转 mp3。
+- 生成脚本：数据源/build_phoneme_audio.py（需要 piper-tts、onnxruntime、imageio-ffmpeg 及模型文件，见脚本顶部说明）。
+
+许可：
+- VCTK 语料库：Creative Commons Attribution 4.0 International（CC BY 4.0），
+  https://datashare.ed.ac.uk/handle/10283/3443 。使用时须保留归属：
+  "VCTK Corpus, University of Edinburgh (CC BY 4.0)"。
+- Piper 工具：GPL-3.0（仅作为构建工具使用，音频输出按语料库 / 模型条款使用）。
+- 本文件生成的内嵌音频属于项目衍生数据，随项目数据部分分发；引用上述来源即可。
+
+说明：
+- 合成音不是真人录音；孤立音素时长很短（辅音约 0.03–0.15 秒），与自然连读听感有差异，仅作音标示范。
+- 若对音色或发音有更高要求，可按脚本替换为其他开放许可的 Piper 英文模型重新生成，或由教师用自有录音替换。

@@ -1,5 +1,38 @@
 # 更新日志 · CHANGELOG
 
+## v1.9 · 2026-12-25 · 音素发音 / 返回导航 / 本地学习记录 / 组卷范围精细化
+
+**用户要求**：① 音频只做音标发音；② 做一个本地临时记录；③ 组卷台学段更精细（竞赛、每个年级、每课每单元、中考 / 高考 / 四六级考前训练）。同时补上上一轮讨论的「跳转后可返回」。
+
+**① 音标发音（`数据源/音素音频.json`，48 音素）**
+- 用 **Piper 1.9.2** + **en_GB-vctk-medium**（VCTK 语料，University of Edinburgh，CC BY 4.0）把 IPA 音素序列直接喂给声学模型，合成 48 个孤立音素（r→ɹ、g→ɡ），裁掉首尾静音后转 mp3（单声道 22050 Hz / 32 kbps）；Piper 仅在构建阶段使用、不随项目分发；生成脚本 `数据源/build_phoneme_audio.py`、许可归属 `数据源/音素音频-LICENSE.txt`，`LICENSE-DATA` / `SOURCES` 已注明。
+- 48 条 base64 data URI 共约 100 KB 内嵌进 `DATA.phoneme_audio`；语音页「48 音素」每张卡片符号变成可点按钮 `data-phsay`，点击调用 `playPhoneme()` 播放（复用单个 `Audio` 实例，离线可用）；提示改为「点音标可听发音」；`OE.phonemeAudio(sym)`、`stats().phoneme_audio=48`。
+- 按用户要求**不做**单词 / 短语 / 例句音频、不接第三方在线发音。
+
+**② 返回导航（内置历史栈）**
+- 新状态 `NAV_STACK`（最多 30 步）、`LAST_NAV`、`NAV_RESTORING`；`navSnapshot()` 保存全部视图状态（curV / 词条 / 词汇筛选 / 语法·词类·构词·语音·课标子页 / 介词·连接词·语义场·写作表达·地图焦点 / 组卷配置与当前卷 / 滚动位置）；`navIdentity()` 决定何时算一次新导航；`render()` 自动在视图 / 焦点变化前压入上一快照；`syncLastNav()` 让地图 / 语义场 / 写作 / 连接词 / 词汇筛选等局部输入更新当前快照（不产生多余步骤）。
+- 右下角悬浮 `#nav-float` 显示 `#nav-back`：「← 返回：知识地图 · look」「← 返回：词条 · look」「← 返回：首页」等；`navGoBack()` → `navRestore()` 恢复状态、重新 render、滚回离开时位置；打印隐藏；刷新页面后栈清空。
+- 覆盖：标签页切换、首页任务、知识地图节点 / 卡片 / 概念入口、词条间跳转、模块互跳、教材单元 / 语义场 / 写作表达 / 连接词 / 词根词族 / CEFR 等。
+- `render()` 改为自动管理历史；`phrases` / `words` / `field` / `writing` / `map` / `link` 的输入 handler 末尾加 `syncLastNav()`。
+
+**③ 本地学习记录（新标签「学习记录」`data-v="me"`，第 20 个标签）**
+- `localStorage` 键 `oe_learn_log_v1`；`LEARN = {words, papers, quizzes, wrongs}`，读写全部 try/catch；上限 查词 40 / 组卷 20 / 自测 20 / 错题 60。
+- 自动记录：`goWord()` → `learnLogAddWord`（去重、最新在前）；组卷（组卷台「生成」、词条页「用这个词出小卷」、知识地图 `paperword`）→ `learnLogAddPaper`（卷名 / 范围 / 题数 / 要求题数 / 组卷码 / 题型 / 原 cfg）；自测全部答完 → `learnLogAddQuiz`（首次作答计分；错题去重入错题本）。
+- 「学习记录」页：统计（查词 / 组卷 / 自测 / 错题）、最近查词 chips、组卷记录表（「重新生成」按原 cfg + 原组卷码重出、「删」）、自测记录表、错题本（题目 / 题型 / 你的答案 / 正确答案 / 解析 / 移除）；按钮「导出备份 JSON」「导入备份（文件）」「清空记录（confirm）」；页首与页尾明确「仅保存在本机浏览器 · 临时记录 · 不上传 · 清缓存会丢失」。
+- `OE.log()` / `OE.clearLog()`。
+
+**④ 组卷范围精细化（组卷台）**
+- `PAPER_SCOPES` 7 类：`all` 综合精选 343 词（旧 g 学段）、`stage` 21 个年级 / 学段、`book` 40 册教材册次 + 单元（整册 / 指定单元）、`exam` 10 类考试词表（中考 / 高考 / 四六级 / 考研 / 托福 / 雅思 / GRE / 专四 / 专八，按 examMask）、`cefr` CEFR 累计 A1–C2（按 cefr_words 最低词级）、`comp` 竞赛 · 考级参考 10 项、`allStage` 全部 19,543 词。
+- `PAPER_PRESETS` 10 项：剑桥 KET / PET / FCE / CAE / CPE（CEFR ≤A2/B1/B2/C1/C2）、NEPTS 初中组 / 高中组（中考 / 高考词表）、NECCS C 类参考（四级 + 六级并集）、外研社杯 / 21 世纪杯（高考词表参考）、希望之星（高考词表参考）；每项带 `note` 明确「非剑桥 / 非主办方官方词表 / 以赛事通知为准」。
+- 新函数：`paperScope(cfg)`（词池 / gset / 标签 / 说明）、`paperStageRowIndex`、`paperCefrMinMap`、`paperStageCounts`、`paperExamCounts`、`paperCefrCounts`、`paperUnitOptions`、`paperScopeInfoHtml`、`syncPaperScopeInfo`、`paperReadScope`；`buildPaper` 改用 `sc.pool / sc.gset` 并写 `cfg.scopeLabel / scopeNote`；一词多义辨析题也按范围词池过滤（`sePool`）；测试 / 预置词池大小：综合 343、初一 483、PEP 三上 Unit2 19、中考 1,962、CEFR ≤B1 4,218、KET 2,244、NEPTS 高中 3,737、CAE 6,910、全部阶段 19,543。
+- UI：`组卷范围` 下拉 + 条件字段（`#p-stage` 21 项 / `#p-book` + `#p-unit` / `#p-exam` 10 项 / `#p-cefr` 6 项 / `#p-comp` 10 项 / 旧学段复选框仅综合模式显示）；`#p-scope-info` 显示「词池 N 词 + 范围口径说明」；切换范围只重绘表单不自动重出卷；卷面与复制文本加「范围：…」；`#p-msg` 显示 `共 X 题 · 范围`，题量不足时提示「可减少题量、换范围或增加词汇类题目」；`window.__paperCfg` 保存当次卷配置，避免改表单污染已生成卷的卷面范围。
+- `OE.paperScope(cfg)` 返回 `{type,label,note,size,gset}`、`OE.paperPresets()` 返回 10 项。
+
+**验证**
+- `检查.py` **483 项全过**（新增 4x 组 32 项：音素音频 48 条 / data URI / 文件与许可 / 播放函数 / OE 接口；组卷 7 类范围 / 预设 10 项 / 非官方标注 / 范围提示 / 数据口径 483·1962·3737 / CEFR 累计 1058·2244·4218·6248·6910·7476 / 教材 Unit2 19 词；本地学习记录存储 / 页面四区块 / 导出导入 / 清空 / OE 接口 / 提示；返回历史栈 / 悬浮按钮 / 滚动恢复 / 输入同步；视图表加 me；词库 ver v1.9）。
+- 无头 Chrome 冒烟 **99 项全过**：20 视图；语音 48 播放按钮 + 点 /iː/ 设置 Audio；范围词池与 6 组词池成员校验（j1 / Unit2 / 整册 / 中考 / CEFR A2 / FCE B2 / 全部阶段 / 旧精选）；Unit1 仅 3 词时返回 3 题；UI 切册次 Unit2 生成 10 题 + 卷面范围 + 组卷记录；学习记录查词去重 / 组卷记录 / 重开原卷 / 自测 5 对 5 错 / 错题 5 条 / 移除 / 清空 / localStorage 写入；返回导航标签页、map look→词条→返回→首页、map look→语义场→返回、map however→写作表达→返回、词条 look→take→返回；其余模块不回归。
+- 截图核对语音页、单元小卷、学习记录页；手册加 5e 任务后压回 **2 页 A4**；README / SOURCES / LICENSE-DATA / CHANGELOG / 记忆同步。
+
 ## v1.8 · 2026-12-25 · 模块⑩ 真正的英语知识地图：总览 + SVG 关联图 + 跨模块交叉 + 示例路径 · 十大模块收官
 
 **用户要求**：「十大模块一个个做吧」→ 最后一项 模块⑩ 真正的英语知识地图：把词条页、词族、语义场、写作表达、连接词、介词反查、搭配、CEFR、教材串成一张网，支持从任意知识点出发。

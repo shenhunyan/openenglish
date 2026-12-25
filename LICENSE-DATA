@@ -18,6 +18,13 @@ relicensed here. See `SOURCES.md` for per-dataset provenance and license notes
 reference, and ECDICT (MIT) which was consulted for cross-checking only and is
 not bundled in this repository).
 
+Special notice for `数据源/音素音频.json`:
+  The 48 embedded phoneme MP3 files were synthesized with Piper 1.9.2 using the
+  en_GB-vctk-medium voice model trained on the VCTK Corpus (University of Edinburgh),
+  which is licensed under CC BY 4.0 (https://datashare.ed.ac.uk/handle/10283/3443).
+  Piper (OHF-Voice/piper1-gpl, GPL-3.0) was used only at build time and is not
+  distributed. See `数据源/音素音频-LICENSE.txt`.
+
 Special notice for `数据源/CEFR词表.json`:
   This derived CEFR word-level file adapts the Octanove Vocabulary Profile C1/C2 1.0
   (Octanove Labs, CC BY-SA 4.0) together with the CEFR-J Wordlist 1.5/1.6
