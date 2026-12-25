@@ -257,6 +257,7 @@
     <button class="tab" data-v="quiz">自测</button>
     <button class="tab" data-v="paper">组卷台</button>
     <button class="tab" data-v="me">学习记录</button>
+    <button class="tab" data-v="wrong">错题重练</button>
   </div>
   <div class="vnote" id="vnote"></div>
   <div id="view"></div>
@@ -2014,7 +2015,8 @@ const PAPER_TYPES = {
   collocmean:{n:'搭配选义',     w:3, g:'搭配'},
   collocfill:{n:'搭配补全',     w:3, g:'搭配'},
   sentxform:{n:'句型转换',     w:4, g:'句法'},
-  sensemean:{n:'一词多义辨析', w:3, g:'词汇'}
+  sensemean:{n:'一词多义辨析', w:3, g:'词汇'},
+  third:    {n:'第三人称单数', w:3, g:'词法'}
 };
 const PAPER_GROUPS = ['词汇', '短语', '词法', '句法', '语法', '搭配'];
 const PAPER_KEY = 'oe_paper_v1';
@@ -2412,6 +2414,21 @@ function buildPaper(cfg){
       return {q: '“' + r.ex + '” 句中 ' + r.wd + ' 的意思是？', ans: r.zh, dist: own.concat(seOther),
               tip: r.wd + ' · ' + r.zh + '（' + r.pos + ' · ' + r.lv + '）：' + r.ex + ' ' + r.cn, word: r.wd, tid: 'sensemean'};
     });
+    // 第三人称单数（v1.11 词法）：给动词原形 → 选第三人称单数；只抽该词池里的动词
+    const thirdOf = w => {
+      const sp = {have:'has', be:'is', do:'does', go:'goes'};
+      if(sp[w]) return sp[w];
+      if(/(s|x|z|ch|sh|o)$/.test(w)) return w + 'es';
+      if(/[^aeiou]y$/.test(w)) return w.slice(0, -1) + 'ies';
+      return w + 's';
+    };
+    const thirdRows = shuffleArr(pool.filter(r => /\bv\b|vt|vi/.test(r[2] || '') && /^[a-z]+$/.test(r[0])));
+    gens.third = take(thirdRows, r => {
+      const a = thirdOf(r[0]); if(a === r[0]) return null;
+      const dist = thirdRows.map(x => thirdOf(x[0])).concat([r[0] + 's', r[0] + 'es']);
+      return {q: '“' + r[0] + '”的第三人称单数形式是？', ans: a, dist: dist,
+              tip: r[0] + ' → ' + a + '（' + (r[3] || '').slice(0, 24) + '）', word: r[0], tid: 'third'};
+    });
     // 题量分配
     const weights = {}; enabled.forEach(k => weights[k] = PAPER_TYPES[k].w || 1);
     const totalW = enabled.reduce((s, k) => s + weights[k], 0);
@@ -2434,6 +2451,7 @@ function buildPaper(cfg){
     const out = [];
     enabled.forEach(k => got[k].forEach(it => out.push(it)));
     out.forEach((it, i) => { it.id = 'Q' + (i + 1); it.seed = seed; });
+    if(cfg._quiz){ out.paperDone = {title:(window.__quizTitle || '英语练习'), seed:String(seed), scope:sc.label || '', types:Object.keys(cfg.types || {})}; }
     return out;
   } finally { Math.random = savedRandom; }
 }
@@ -2533,6 +2551,7 @@ function renderPaper(){
 /* 自测 */
 /* ------------------------------------------------------------------ */
 let QUIZ = null;
+function qtitleCfg(){ return Object.assign(paperDefaults(), window.__quizCfg || {}, {n:10, seed:'quiz-' + Date.now(), _quiz:true}); }
 VIEWS.quiz = function(){
   return '<div class="no-print" style="margin-bottom:10px"><button class="qbtn" id="qz-new">来一组（10 题）</button> ' +
     '<span id="qz-msg" style="font-size:12px;color:#a8a091;margin-left:8px"></span></div><div id="qz-out"></div>';
@@ -2547,6 +2566,65 @@ function renderQuiz(){
       '<div class="qexp">答案：' + (q.a >= 0 ? 'ABCD'[q.a] + '. ' : '') + esc(q.ans) + (q.tip ? '　' + esc(q.tip) : '') + '</div></div>';
   }).join('');
 }
+
+/* ------------------------------------------------------------------ */
+/* 错题重练（v1.11）：按错题本自动组卷 */
+/* ------------------------------------------------------------------ */
+let QUIZ_TYPE = 'all';
+function learnLogApplyPaperType(){
+  const cfg = window.__paperCfg && window.__paperCfg.cfg;
+  if(cfg && cfg.types && Object.keys(cfg.types).length){
+    PAPER_CFG.types = JSON.parse(JSON.stringify(cfg.types));
+    QUIZ_TYPE = (window.__paperCfg && window.__paperCfg.type) || (window.__quizType || 'all');
+    window.__quizType = QUIZ_TYPE;
+  }
+}
+function wrongPaperCfg(){
+  const cfg = paperDefaults();
+  cfg.title = '错题重练 · 英语练习'; cfg.n = Math.max(1, Math.min(40, LEARN.wrongs.length || 10));
+  cfg.seed = 'wrong-' + Date.now(); cfg.scopeType = 'stage'; cfg.stage = 'j1';
+  cfg.types = {meaning:true, cnmatch:true, verb:true, confuse:true, phrase:true, tense:true};
+  return cfg;
+}
+function makeWrongPaper(){
+  const w = LEARN.wrongs || [];
+  if(!w.length) return [];
+  const want = Math.min(40, w.length);
+  const items = []; const seenQ = new Set();
+  w.forEach(x => {
+    if(!x || !x.q || seenQ.has(x.q)) return;
+    const it = {q:x.q, ans:x.ans, tip:x.tip || '', verb: (String(x.ans || '').indexOf('—') >= 0 ? 'b' : 'a'), word: (x.type === 'verb' || x.type === 'third') && x.q ? (String(x.q).match(/“([^”]+)”/) || [])[1] || '' : '', wrongSrc:true};
+    if(x.opts && x.opts.length >= 2){ it.opts = x.opts.slice(); it.a = (x.a != null && x.a >= 0 && x.a < x.opts.length) ? x.a : Math.max(0, x.opts.indexOf(x.ans)); }
+    seenQ.add(it.q); items.push(it);
+  });
+  if(items.length < want || !items.some(z => z.opts && z.opts.length)){
+    const cfg = wrongPaperCfg(); cfg.n = want;
+    cfg.types = {meaning:true, cnmatch:true, verb:true, confuse:true, phrase:true, tense:true, third:true, sensemean:true, ipa:true, spell:true};
+    buildPaper(cfg).forEach(e => { if(items.length < want){ items.push(e); seenQ.add(e.q); } });
+  }
+  return items.slice(0, want);
+}
+function wrongPaperToText(items, withKey){
+  let s2 = '错题重练 · 英语练习\n范围：错题本 ' + (LEARN.wrongs || []).length + ' 道\n姓名：________ 班级：________ 得分：________\n\n';
+  (items || []).forEach((it, i) => {
+    s2 += (i + 1) + '. ' + it.q + '\n';
+    if(it.opts && it.opts.length) s2 += '   ' + it.opts.map((o, j) => 'ABCD'[j] + '. ' + o).join('   ') + '\n';
+    else s2 += '   答：________________\n';
+    if(withKey) s2 += '   【参考答案】' + (it.opts && it.a >= 0 ? 'ABCD'[it.a] + '. ' : '') + it.ans + (it.tip ? '　（' + it.tip + '）' : '') + '\n';
+    s2 += '\n';
+  });
+  return s2;
+}
+VIEWS.wrong = function(){
+  const w = LEARN.wrongs || [];
+  if(!w.length) return '<div class="card">还没有错题。先在「自测」做一组，答错的题会自动记进错题本；再来这里生成错题重练卷。</div>';
+  const by = {}; w.forEach(x => { const t = String(x.type || '其他'); by[t] = (by[t] || 0) + 1; });
+  const tags = '<span class="mp-k">共 ' + w.length + ' 道错题 · 按题型：' + Object.keys(by).map(t => esc(PAPER_TYPES[t] ? PAPER_TYPES[t].n : t) + ' ' + by[t]).join(' / ') + '</span>';
+  return '<div class="card" style="margin-bottom:10px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:19px;font-weight:700">错题重练</span>' + tags + '</div>' +
+    '<div style="margin-top:6px;font-size:12.5px;color:#3a3733">把错题本里的错题按原顺序拼成一张练习卷（最多 40 题），先抽错题原文，再按题型补几道同类题；重做对后可到「学习记录」把这道错题移除。</div>' +
+    '<div class="mp-actions" style="margin-top:8px"><button class="mp-btn" id="wp-gen">生成错题重练卷</button><button class="mp-btn" id="wp-print" style="display:none">打印 / 存 PDF</button><button class="mp-btn" id="wp-copy" style="display:none">复制文本</button><span id="wp-msg" style="font-size:11.5px;color:#8a8578;align-self:center"></span></div></div>' +
+    '<div id="wp-out"></div>';
+};
 
 /* ------------------------------------------------------------------ */
 /* 本地学习记录（v1.9）：localStorage 临时记录，不上传 */
@@ -2570,12 +2648,16 @@ function learnLogAddWord(w){
   if(LEARN.words.length > 40) LEARN.words.length = 40;
   learnLogSave();
 }
-function learnLogAddPaper(items){
-  const pc = window.__paperCfg || PAPER_CFG;
+function learnLogAddPaper(items, done){
+  const pc = (done && done.cfg) ? done.cfg : (window.__paperCfg || PAPER_CFG);
   const rec = {ts:Date.now(), title:pc.title || '英语练习', n:(items || []).length, want:pc.n || 10,
     scope:pc.scopeLabel || '', seed:String(pc.seed || ''),
     types:Object.keys(pc.types || {}).map(k => PAPER_TYPES[k] ? PAPER_TYPES[k].n : k),
     cfg:JSON.parse(JSON.stringify(pc))};
+  if(done && done.title){ rec.title = done.title; rec.n = (items || []).length; }
+  if(done && done.scope) rec.scope = done.scope;
+  if(done && done.seed != null) rec.seed = String(done.seed);
+  if(done && done.types) rec.types = Object.keys(done.types).map(k => PAPER_TYPES[k] ? PAPER_TYPES[k].n : k);
   LEARN.papers.unshift(rec);
   if(LEARN.papers.length > 20) LEARN.papers.length = 20;
   learnLogSave();
@@ -2586,9 +2668,9 @@ function learnLogAddQuiz(){
   const wrongs = []; let correct = 0;
   qs.forEach((q, i) => {
     if(ans[i] === q.a) correct++;
-    else wrongs.push({ts:Date.now(), q:q.q, type:q.type, ans:q.ans, your:(ans[i] != null && q.opts && q.opts[ans[i]] != null) ? q.opts[ans[i]] : '未作答', tip:q.tip || ''});
+    else wrongs.push({ts:Date.now(), q:q.q, type:q.type, ans:q.ans, opts:q.opts ? q.opts.slice() : [], a:q.a, your:(ans[i] != null && q.opts && q.opts[ans[i]] != null) ? q.opts[ans[i]] : '未作答', tip:q.tip || ''});
   });
-  LEARN.quizzes.unshift({ts:Date.now(), total:total, correct:correct, wrong:total - correct});
+  LEARN.quizzes.unshift({ts:Date.now(), total:total, correct:correct, wrong:total - correct, title:(window.__quizTitle || '自测'), seed:(QUIZ && QUIZ.paperDone && QUIZ.paperDone.seed) || ''});
   if(LEARN.quizzes.length > 20) LEARN.quizzes.length = 20;
   if(wrongs.length){
     const seen = new Set(); const merged = [];
@@ -2615,7 +2697,7 @@ VIEWS.me = function(){
   let h = '<div class="card" style="margin-bottom:10px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:20px;font-weight:700">本地学习记录</span><span class="mp-k">仅保存在本机浏览器 · 临时记录 · 不上传</span></div>' +
     '<div style="margin-top:6px;font-size:12.5px;color:#3a3733">这里自动记下你查过的词、组过的卷、做过的自测和错题。数据存在本机浏览器 <code>localStorage</code>，换浏览器 / 清浏览器数据会丢失；重要记录可点「导出备份 JSON」，在另一台设备「导入备份」。</div>' +
     '<div class="mp-stat">' + [['查词', st.words + ' 个'], ['组卷', st.papers + ' 份'], ['自测', st.quizzes + ' 次'], ['错题', st.wrongs + ' 道']].map(([a,b]) => '<span><b>' + a + '</b> ' + b + '</span>').join('') + '</div>' +
-    '<div class="mp-actions" style="margin-top:8px"><button class="mp-btn" id="me-export">导出备份 JSON</button><button class="mp-btn" id="me-import">导入备份</button><input type="file" id="me-file" accept=".json,application/json" style="display:none"><button class="mp-btn" id="me-clear">清空记录</button><span id="me-msg" style="font-size:11.5px;color:#8a8578;align-self:center"></span></div></div>';
+    '<div class="mp-actions" style="margin-top:8px"><button class="mp-btn" id="me-wrong">去错题重练（' + st.wrongs + '）</button><button class="mp-btn" id="me-export">导出备份 JSON</button><button class="mp-btn" id="me-import">导入备份</button><input type="file" id="me-file" accept=".json,application/json" style="display:none"><button class="mp-btn" id="me-clear">清空记录</button><span id="me-msg" style="font-size:11.5px;color:#8a8578;align-self:center"></span></div></div>';
   h += '<div class="mp-sec">最近查过的词 · ' + st.words + '</div><div class="card" style="line-height:2.1">' + wordChips + '</div>';
   h += '<div class="mp-sec">组卷记录 · ' + st.papers + '</div>';
   if(!LEARN.papers.length) h += '<div class="card">还没有组卷记录。去「组卷台」点一次「生成」，这里会保存卷名、范围、题量、组卷码与题型，之后可按原设置重新生成。</div>';
@@ -2633,6 +2715,7 @@ VIEWS.me = function(){
   return h;
 };
 function bindMe(){
+  const mw = $('#me-wrong'); if(mw) mw.onclick = () => { curV = 'wrong'; render(); window.scrollTo({top:0}); };
   const ex = $('#me-export'); if(ex) ex.onclick = () => { downloadLearnLog(); if($('#me-msg')) $('#me-msg').textContent = '已导出 JSON'; };
   const im = $('#me-import'), fi = $('#me-file');
   if(im && fi){
@@ -2670,6 +2753,7 @@ function bindMe(){
 let curV = 'home';
 const VNOTE = {
   home: () => '',
+  wrong: () => '<b>错题重练</b>：错题本里的题（来自「自测」答错）按原顺序拼成一张练习卷，最多 40 题；重做对后到「学习记录」移除。',
   words: () => '<b>词汇表</b>：分级词库 ' + (DATA.stage_words || []).length + ' 词（按学习阶段：学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）+ 教材单元 ' + (DATA.textbook || []).length + ' 册（PEP / 新起点 / 新目标 / 人教 2019 高中 / 新概念）+ 精选 ' + DATA.words.length + ' 词；每词含音标、词性、释义、词频与 10 个考试级别徽章（中考 / 高考 / 四级 / 六级 / 考研 / 托福 / 雅思 / GRE / 专四 / 专八）；「CEFR 分级」子标签按 A1–C2 筛 ' + Object.keys(DATA.cefr_words || {}).length + ' 个带 CEFR 词级的词（按词性标注，来自 CEFR-J 与 Octanove）。',
   word: () => '<b>词条页</b>：输入或点选任意一个词，一页看到它的全部知识 —— 分级词库信息（音标 / 词性 / 核心释义 / 学段 / 10 类考试级别 / 词频）· 一词多义 ' + Object.keys(DATA.word_senses || {}).length + ' 词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 义项（按学段排列）· 含该词的搭配与短语（合并去重）· 动词支配结构 ' + (DATA.verb_patterns || []).length + ' 条 · 小品词义项 · 不规则动词 · 易混辨析。',
   link: () => '<b>连接词反查</b>：' + (DATA.links || []).length + ' 条用法 / ' + new Set((DATA.links || []).map(r => r[0])).size + ' 个连接词 × ' + (DATA.link_funcs || []).length + ' 类语法功能（宾语 / 主语 / 表语 / 同位语从句 · 定语从句关系代词 / 关系副词 / 介词+关系词 · 时间 / 条件 / 原因 / 让步 / 目的 / 结果 / 地点 / 方式 / 比较状语从句 · 强调句 · 形式主语宾语 · there be · 并列句 · 疑问词+不定式 · 固定结构）；支持按连接词反查全部功能、按语法功能看全部连接词、易混对比 ' + (DATA.link_diff || []).length + ' 组。',
@@ -2809,6 +2893,7 @@ function render(){
       if(NAV_STACK.length > 30) NAV_STACK.shift();
     }
   }
+  if(curV !== 'paper' && curV !== 'quiz') window.__paperCfg = null;
   if(note) note.innerHTML = (VNOTE[curV] ? VNOTE[curV]() : '');
   if(!v) return;
   try { v.innerHTML = VIEWS[curV] ? VIEWS[curV]() : '<div class="card">未知视图</div>'; }
@@ -2953,6 +3038,8 @@ function bindView(){
         const items = buildPaper(PAPER_CFG);
         window.__paper = items;
         window.__paperCfg = JSON.parse(JSON.stringify(PAPER_CFG));
+        window.__paperCfg.cfg = JSON.parse(JSON.stringify(PAPER_CFG));
+        window.__paperCfg.type = 'paper';
         if($('#p-seed')) $('#p-seed').value = PAPER_CFG.seed;
         try { localStorage.setItem(PAPER_KEY, JSON.stringify(PAPER_CFG)); } catch(e){}
         learnLogAddPaper(items);
@@ -2972,6 +3059,20 @@ function bindView(){
     if(window.__paper && window.__paper.length) renderPaper();
   }
   if(curV === 'me'){ bindMe(); }
+  if(curV === 'wrong'){
+    window.__wrongPaper = null;
+    const wg = $('#wp-gen');
+    if(wg) wg.onclick = () => {
+      const items = makeWrongPaper();
+      window.__wrongPaper = items;
+      const out = $('#wp-out');
+      if(out) out.innerHTML = items.length ? paperToHtml(items, {title:'错题重练 · 英语练习', scopeLabel:'错题本 ' + (LEARN.wrongs || []).length + ' 道'}, true) : '<div class="card">没有可重练的错题。</div>';
+      const pr = $('#wp-print'), cp = $('#wp-copy'), msg = $('#wp-msg');
+      if(pr){ pr.style.display = 'inline-block'; pr.onclick = () => window.print(); }
+      if(cp){ cp.style.display = 'inline-block'; cp.onclick = () => { const t = wrongPaperToText(items, true); try { navigator.clipboard.writeText(t).then(() => { if(msg) msg.textContent = '已复制（含答案）'; }); } catch(e){} }; }
+      if(msg) msg.textContent = '共 ' + items.length + ' 题 · 错题原文优先，其余按题型补同类题';
+    };
+  }
   if(curV === 'quiz'){
     const bindQuiz = () => {
       document.querySelectorAll('.qitem').forEach(item => {
@@ -2988,7 +3089,17 @@ function bindView(){
     const btn = $('#qz-new');
     if(btn) btn.onclick = () => {
       QUIZ_STATE = {answers:{}};
-      QUIZ = buildPaper({g:['小学','初中','高中'], n:10, seed:'quiz-' + Date.now(), types:{meaning:true, cnmatch:true, verb:true, phrase:true, confuse:true, tense:true, clausetype:true, senttype:true, pattype:true, phrasematch:true, sensemean:true}});
+      let qtypes = {meaning:true, cnmatch:true, verb:true, phrase:true, confuse:true, tense:true, clausetype:true, senttype:true, pattype:true, phrasematch:true, sensemean:true};
+      let qstage = 'j1', qtitle = '自测';
+      if(window.__paperCfg && window.__paperCfg.cfg){
+        const c = window.__paperCfg.cfg;
+        if(c.types && Object.keys(c.types).length) qtypes = JSON.parse(JSON.stringify(c.types));
+        if(c.scopeType === 'stage' && c.stage) qstage = c.stage;
+        qtitle = c.title || '自测';
+      }
+      window.__quizTitle = qtitle;
+      window.__quizCfg = {scopeType:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.scopeType) || 'stage', stage:qstage, scopeType: (window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.scopeType) || 'stage', book:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.book) || '', unit:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.unit) || '', exam:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.exam) || 'gk', cefr:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.cefr) || 'B1', comp:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.comp) || 'pet', bstage:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.bstage) || '', n:10, types:qtypes, g:['小学','初中','高中'], title:qtitle, seed:''};
+      QUIZ = buildPaper(Object.assign({}, qtitleCfg(), {_quiz:true}));
       renderQuiz(); bindQuiz();
       if($('#qz-msg')) $('#qz-msg').textContent = '共 ' + QUIZ.length + ' 题';
     };

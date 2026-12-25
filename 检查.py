@@ -617,6 +617,10 @@ chk('paperScope(cfg){' in html and 'paperPresets(){' in html, 'OE.paperScope / O
 chk('learnLogAddPaper(items);' in html and 'window.__paperCfg' in html and 'scope: pc.scopeLabel' in html, '组卷记录保存范围标签与原设置（__paperCfg）')
 chk('PAPER_SCOPE_TITLES' in html and 'data-pscope' in html and 'function paperBookList' in html and 'function paperBookStageOptions' in html and 'id="p-bstage"' in html and '① 年级筛选' in html and '② 教材册次' in html and '③ 单元' in html, 'v1.10：组卷范围改为常显来源按钮 + 年级筛选/教材册次/单元三级级联')
 chk("scopeV:2" in html and "scopeType:'stage', stage:'j1'" in html and "if(PAPER_CFG.scopeType === 'all') PAPER_CFG.scopeType = 'stage'" in html, 'v1.10：默认范围为「年级 / 学段」，旧 localStorage 的 all 自动迁移')
+chk("third:    {n:'第三人称单数'" in html and 'const thirdOf = w =>' in html and 'gens.third' in html and '第三人称单数形式是' in html, 'v1.11：组卷台新增「第三人称单数」题型（词法组），词池内动词自动变三单')
+chk('correct:correct, wrong:total - correct, title:' in html and 'qtitleCfg' in html and 'window.__quizCfg' in html, 'v1.11：自测沿用上一份卷的题型 / 范围，并记录卷名')
+chk("data-v=\"wrong\"" in html and 'VIEWS.wrong' in html and 'function makeWrongPaper' in html and 'function wrongPaperToText' in html and 'id="wp-gen"' in html and '去错题重练' in html, 'v1.11：新标签「错题重练」按错题本组卷（含答案、可打印 / 复制）')
+chk('opts:q.opts ? q.opts.slice() : []' in html and 'seenQ.add(it.q); items.push(it);' in html, 'v1.11：错题记录保存选项，错题重练卷优先复用错题原文')
 # 数据口径核验（与 paperScope 同口径）
 _sw8 = D['stage_words']
 chk(sum(1 for r in _sw8 if r[4] == 8) == 483 and sum(1 for r in _sw8 if (r[6] & 1)) == 1962 and sum(1 for r in _sw8 if (r[6] & 2)) == 3737, '学段初一 483 词 / 中考词表 1962 / 高考词表 3737')
