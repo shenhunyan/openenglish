@@ -1,5 +1,32 @@
 # 更新日志 · CHANGELOG
 
+## v1.8 · 2026-12-25 · 模块⑩ 真正的英语知识地图：总览 + SVG 关联图 + 跨模块交叉 + 示例路径 · 十大模块收官
+
+**用户要求**：「十大模块一个个做吧」→ 最后一项 模块⑩ 真正的英语知识地图：把词条页、词族、语义场、写作表达、连接词、介词反查、搭配、CEFR、教材串成一张网，支持从任意知识点出发。
+
+**数据**：无新增外部数据 / 数据文件；知识地图完全由现有数据运行时计算（`mapNet` 聚合 `word_senses / phrases / colloc / verb_patterns / particle_senses / links / families / fields / antonyms / write_exprs / confuse / verbs / cefr_words / textbook`），新增 `mapTextbookIndex()` 把 40 册教材的单元词条倒排为「单词 → 册 / 单元」索引。
+
+**页面（新标签「知识地图」，第 19 个顶层 tab，data-v="map"）**
+- 状态 `MP_MODE = 'overview' | 'from'`、`MP_Q = ''`、`MP_SEEDS = ['look','take','however','act','because','suggest','in','big']`、`MP_TB` 缓存。
+- **总览**（`mapOverviewHtml`）：hero 统计（19,543 词 / 519 多义 1,784 义项 / 1,460 可反查搭配 / 228 动词结构 / 191 连接词用法 / 135 介词义项 / 43 词族 420 词 / 40 语义场 326 表达 / 12 意图 214 条 / 7,476 CEFR 词 / 40 册教材）；**11 张模块卡**（词条页 + 一词多义 / 搭配 / 介词反查 / 动词支配 / 连接词 / 词根词族 / 语义场 / CEFR / 写作表达 / 知识地图，各带统计、例子与入口按钮）；**6 张跨模块交叉卡**（连接词 × 写作表达 22、语义场 × 写作表达 30、语义场 × 连接词 13、词条页 × 全模块 1,460、教材 × 分级词库 40 册 10,339 词条、CEFR × 词条页 7,476；前三者由 `mapCrossStats` 运行时求交，交集词可点开关联图）；**8 条示例路径**（seed → 前 5 个关联节点，每步带数量并可点）；常用工具入口。
+- **从知识点出发**（`renderMapFrom`）：
+  - 单词（按 ASCII 单词入口，`net.base` 存在）：头部词信息（音标 / 词性 / 释义 / 学段 / 10 类考试徽章 / 词频 / CEFR）+ **SVG 放射关联图**（`mapSvg`，中心词 + 最多 12 个卫星节点；节点类别：一词多义 / 搭配与短语 / 动词结构 / 小品词义项 / 连接词功能 / 词根词族 / 语义场·反义 / 写作表达 / 易混辨析 / 不规则动词 / CEFR 词级 / 教材单元；节点可点、走全局委托）+ **关联明细卡片**（每类一张：样例 + 数量 + 按钮，如「一词多义 5 条义项」「搭配与短语 26 条」「动词结构 3 条」「语义场 / 反义 1 个语义场」「CEFR 词级 A1 / A1」「教材单元 4 处」）+ 快捷按钮「打开词条页 / 用这个词出小卷」。
+  - 概念级入口（`mapAltCards`）：非单词查询不进单词图（`mapNet` 对非单词返回空壳），改出卡片 —— 词根词族 / 写作表达意图 / 写作表达多词表达 / 语义场（名称或成员）/ 连接词（精确 + token，不用子串 fallback）/ 介词小品词 / 不规则动词；如「看」→ 语义场 看（视觉）14 词；「原因」→ 写作表达 原因 + 语义场 因为（原因）；「in short」→ 写作表达；「so that」→ 连接词。
+  - 未知词给前缀相近词（最多 12 个，`mapSuggest`）。
+- **跳转**（`mapJump`）：hub / field / fieldname / anti / writing / intent / link / pidx / sense / roots / verbpat / confuse / irr / cefr / tb（带册 id + 单元）/ paperword（一词多义小卷）/ view / mapw。
+- 事件委托 `[data-mpm]`、`[data-mpj]`、`[data-mapw]`；bindView map 输入框实时切模式（空 → overview，有值 → from）并高亮子标签。
+- **搜索**：顶部搜「知识地图 / 知识网络 / 图谱」→「知识地图：总览 · 模块总网」直达（`data-mpm2`）。
+- **OE**：`map(w)` 返回 `{word, base:{word, ipa, pos, zh, stage, stageName, exams}, senses, colloc, patterns, particle, link, family, fields, antonyms, writing, confuse, irregular, cefr, textbook, nodes}`；`mapOverlaps()` 返回 `{linkWrite, fieldWrite, fieldLink}`。
+
+**修（v1.8 过程中）**
+- `mapNet` 对非单一单词（中文 / 多词表达）直接返回空壳，避免中文「看」误命中共混辨析中文组名或 `in short` 误入单词图；`mapAltCards` 的连接词匹配改为精确 / token 匹配（不再用 `linkLookup` 的子串兜底，避免「原因」「lo」误出连接词卡）。
+- 单词图写作表达明细改为显示 `说明（正式度 · 后接结构）`（原误显示 正式度 · 后接结构）。
+
+**验证**
+- `检查.py` **451 项全过**（新增 4w 组 19 项：视图 / 核心与辅助函数 / 交互属性 / 文案 / 种子词 / 搜索直达 / 跳转覆盖 / OE 接口 / 交叉统计 48·92·303 与 22·30·13 / 6 张交叉卡 / 教材出现 4·4·1·2·4·4·4·7 与索引去重 / however·suggest 跨意图 / 种子词义项 / 连接词条数 / 未知词提示；视图表加 map；词库 ver v1.8）。
+- 无头 Chrome 冒烟 **95 项全过**：19 视图；总览 17 卡 / 8 路径 / 22·30·13 / 1460 / 40 册 10,339；look 7 节点 + 7 明细卡 + 快捷按钮 → 点 SVG 搭配节点副词反查 26 条 → 回 map → 词条页 → 教材 pep_yishang Unit3 → CEFR 页；however 5 节点 + 写作表达 让步/转折 → 写作表达 2 意图；because 6 节点 → 连接词 2 条；in 6 节点（141 / 9 / out）→ 义项模式；take 8 节点 → 反义词对 take ↔ give；act 5 节点 → 词根词族 act；big 3 节点 7 教材处；「看」语义场卡 → 语义场；「原因」2 类入口 → 写作表达 18 条；「in short」→ 写作；「so that」→ 连接词 2 功能；zzzz 无结果、lo 12 个相近词；although 交叉词 → 关联图（1 类意图）；搜「知识地图」直达；`OE.map('look')`（5/26/3/看（视觉）/4 教材/7 节点/小学一年级/CEFR 2 条）、however、take、in、null、`mapOverlaps()`；写作 / 语义场 / 连接词 / CEFR / 词根词族 / 介词反查 / 组卷 / 自测 / 词条 take 不回归。
+- 截图核对总览（模块卡 / 交叉 / 路径）与 look 关联图、概念入口「原因」；手册加 5d 任务后仍压回 **2 页 A4**；README / SOURCES / CHANGELOG / 记忆已同步。
+
 ## v1.7 · 2026-12-25 · 模块⑨ 写作与实际表达体系：12 类意图 / 214 条表达 / 8 列（类型·正式度·后接·说明·例句·学段）· 顺带修学段名显示
 
 **用户要求**：「十大模块一个个做吧」→ 模块⑨ 写作与实际表达体系（按表达意图组织，含关联表达、正式程度、后接结构、例句与场景，可中文意图反查英文表达）。

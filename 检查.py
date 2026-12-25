@@ -26,7 +26,7 @@ print('=== 1. 基本结构 ===')
 chk('meta' in D and D['meta']['ver'].startswith('v'), 'meta.ver 存在（%s）' % D.get('meta', {}).get('ver'))
 chk('OE' in html and 'window.OE' in html, 'window.OE 对外接口存在')
 chk('PAPER_TYPES' in html and 'buildPaper' in html, '组卷题型表与生成函数存在')
-for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','field','writing','wordform','confuse','exam','quiz','paper']:
+for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','field','writing','map','wordform','confuse','exam','quiz','paper']:
     chk('data-v="%s"' % v in html and 'VIEWS.%s' % v in html, '视图 %s 存在' % v)
 
 print('=== 2. 语音 ===')
@@ -237,7 +237,7 @@ chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（�
 chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v1.7', '分级词库 meta.ver = v1.7')
+chk(_sm.get('ver') == 'v1.8', '分级词库 meta.ver = v1.8')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
@@ -562,6 +562,37 @@ chk('write_intents' in html and 'write_exprs' in html, 'OE.stats 暴露写作表
 chk('STAGE_API.name(STAGE_API.ofWord(base))' in html and 'STAGE_API.name(STAGE_API.ofWord(b))' in html and 'STAGE_API.name(base[4])' not in html and 'stageName:STAGE_API.name(b[4])' not in html, '词条页 / OE.word 学段名按阶段 key 正确解析（修复 v1.7 发现的数字显示）')
 import os as _os
 chk(_os.path.exists(_os.path.join(HERE, '数据源', '写作表达.py')), '数据源/写作表达.py 存在')
+
+print('=== 4w. 英语知识地图（v1.8 模块⑩ 新增）===')
+chk('VIEWS.map' in html and 'function renderMap' in html and 'function mapNet' in html and 'function mapNodes' in html and 'function mapSvg' in html, '知识地图视图与核心函数存在（renderMap / mapNet / mapNodes / mapSvg）')
+chk('function mapOverviewHtml' in html and 'function mapWordHtml' in html and 'function mapAltCards' in html and 'function mapJump' in html and 'function mapTextbookIndex' in html and 'function mapCrossStats' in html, '总览 / 单词关联图 / 概念入口 / 跳转 / 教材索引 / 交叉统计函数存在')
+chk('id="mp-q"' in html and 'data-mpm="' in html and "'overview'" in html and "'from'" in html and 'data-mpj' in html and 'data-mapw' in html, '知识地图：输入框 / 两模式 / 跳转属性 / 点词属性存在')
+chk('知识地图' in html and '跨模块交叉' in html and '示例路径' in html and '关联明细' in html and '条关联' in html and '10 个知识模块' in html, '总览与单词图的关键文案存在（模块 / 交叉 / 路径 / 明细）')
+chk(all(("'" + w + "'") in html for w in ['look', 'take', 'however', 'act', 'because', 'suggest', 'in', 'big']) and 'MP_SEEDS' in html, '8 个示例种子词存在')
+chk('知识地图：总览 · 模块总网' in html and 'data-mpm2' in html and '知识地图：总览' in html, '顶部搜索可直达知识地图总览')
+chk("kind === 'field'" in html and "kind === 'fieldname'" in html and "kind === 'intent'" in html and "kind === 'writing'" in html and "kind === 'pidx'" in html and "kind === 'sense'" in html, '跳转目标覆盖 语义场 / 意图 / 写作 / 反查 / 小品词义项')
+chk("kind === 'roots'" in html and "kind === 'verbpat'" in html and "kind === 'link'" in html and "kind === 'cefr'" in html and "kind === 'tb'" in html and "kind === 'paperword'" in html and "kind === 'view'" in html and "kind === 'confuse'" in html and "kind === 'irr'" in html, '跳转目标覆盖 词族 / 动词结构 / 连接词 / CEFR / 教材单元 / 出小卷 / 视图 / 辨析 / 不规则动词')
+chk('map(w){' in html and 'mapOverlaps(){' in html and 'map: () =>' in html, 'OE.map / OE.mapOverlaps 与 VNOTE 文案存在')
+# 跨模块交叉统计（与页面 mapCrossStats 同口径）
+_w_single = lambda x: bool(re.fullmatch(r"[A-Za-z][A-Za-z'\-]*", str(x)))
+_lkW = {r[0].lower() for r in D['links'] if _w_single(r[0])}
+_wrW = {r[1].lower() for r in D['write_exprs'] if _w_single(r[1])}
+_fdW = {r[1].lower() for r in D['field_words'] if _w_single(r[1])}
+chk(len(_lkW) == 48 and len(_wrW) == 92 and len(_fdW) == 303, '单词形集合：连接词 48 / 写作表达 92（含 let\'s）/ 语义场 303（实际 %d/%d/%d）' % (len(_lkW), len(_wrW), len(_fdW)))
+chk(len(_lkW & _wrW) == 22 and len(_fdW & _wrW) == 30 and len(_fdW & _lkW) == 13, '跨模块交集：连接词 × 写作 22 / 语义场 × 写作 30 / 语义场 × 连接词 13（实际 %d/%d/%d）' % (len(_lkW & _wrW), len(_fdW & _wrW), len(_fdW & _lkW)))
+chk('连接词 × 写作表达' in html and '语义场 × 写作表达' in html and '语义场 × 连接词' in html and '词条页 × 全模块' in html and '教材 × 分级词库' in html and 'CEFR × 词条页' in html, '跨模块交叉 6 张卡片存在')
+# 教材出现次数（mapTextbookIndex 同口径）
+_tb_idx = {}
+for _b in D['textbook']:
+    for _u in _b['units']:
+        for _w in _u[1]:
+            _tb_idx.setdefault(_w, []).append((_b['id'], _u[0]))
+chk(all(len(_tb_idx.get(w, [])) == n for w, n in [('look', 4), ('take', 4), ('however', 1), ('act', 2), ('because', 4), ('suggest', 4), ('in', 4), ('big', 7)]), '示例词教材单元出现次数：look 4 / take 4 / however 1 / act 2 / because 4 / suggest 4 / in 4 / big 7')
+chk(len(_tb_idx) == len({w for b in D['textbook'] for u in b['units'] for w in u[1]}), '教材词索引去重后覆盖全部教材词（%d 个）' % len(_tb_idx))
+chk(len([r for r in D['write_exprs'] if r[1] == 'however']) == 2 and len([r for r in D['write_exprs'] if r[1] == 'suggest']) == 2, 'however / suggest 各 2 条写作表达（跨意图）')
+chk(len([r for r in D['word_senses'].get('look', [])]) == 5 and len(D['word_senses'].get('take', [])) == 7 and len(D['word_senses'].get('act', [])) == 4, '种子词义项：look 5 / take 7 / act 4')
+chk(len([r for r in D['links'] if r[0] == 'however']) == 2 and len([r for r in D['links'] if r[0] == 'because']) == 2, 'however / because 的连接词用法各 2 条')
+chk('function mapSuggest' in html and 'function renderMapFrom' in html and '没有找到与「' in html, '未知词提示与相近词建议存在')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']

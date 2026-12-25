@@ -75,6 +75,32 @@
   .reg-tag.正式{background:#f1ecfa;color:#5b3a9e;border-color:#ddd2f0}
   .reg-tag.中性{background:#eaf4f9;color:#2c5a75;border-color:#cfe3ee}
   .reg-tag.口语{background:#fdf1e4;color:#9a5a16;border-color:#f2d9b8}
+  .mp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:10px}
+  .mp-card{background:#fff;border:1px solid var(--line);border-radius:7px;padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+  .mp-card h4{margin:0;font-size:15px;display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+  .mp-card .mp-k{font-size:11px;color:var(--muted);font-weight:400}
+  .mp-card .mp-n{font-size:12.5px;color:#3a3733;line-height:1.6;flex:1}
+  .mp-card .mp-ex{font-size:11.5px;color:#6b7f8c;line-height:1.6}
+  .mp-actions{display:flex;gap:6px;flex-wrap:wrap}
+  .mp-btn{border:1px solid #c9dbe8;background:#f4f9fc;color:#235a78;border-radius:4px;padding:2px 9px;font-size:12px;cursor:pointer}
+  .mp-btn:hover{background:#e6f2f9;border-color:#a9c8dc}
+  .mp-stat{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 2px}
+  .mp-stat span{font-size:11.5px;background:#f5f8fa;border:1px solid #e3ecf2;border-radius:10px;padding:1px 8px;color:#3c5566}
+  .mp-stat span b{color:#23485d}
+  .mp-mapwrap{background:#fbfdfe;border:1px solid var(--line);border-radius:8px;padding:6px;margin-bottom:10px;overflow-x:auto}
+  .mp-svg{display:block;width:100%;min-width:620px;max-width:880px;margin:0 auto;height:auto}
+  .mp-svg .mp-center{fill:#2f6d8f}
+  .mp-svg .mp-center-t{fill:#fff;font-weight:700;font-family:Georgia,"Times New Roman",serif}
+  .mp-svg .mp-center-s{fill:#d8eaf4;font-size:11px}
+  .mp-svg .mp-edge{stroke:#c9dbe8;stroke-width:1.4}
+  .mp-svg .mp-sat rect{fill:#ffffff;stroke:#bcd4e4;stroke-width:1.2}
+  .mp-svg .mp-sat:hover rect{fill:#eef7fb;stroke:#7faec8}
+  .mp-svg .mp-sat-t{fill:#23485d;font-size:12px;font-weight:600}
+  .mp-svg .mp-sat-c{fill:#6b7f8c;font-size:10.5px}
+  .mp-path{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:5px 0;border-bottom:1px dashed #edf2f5}
+  .mp-path:last-child{border-bottom:0}
+  .mp-path .mp-arrow{color:#b9c9d3}
+  .mp-sec{font-size:13px;font-weight:700;color:#23485d;margin:12px 0 6px}
   .lv-tag.小学{background:#eef6ee;color:#3d6b3d}.lv-tag.初中{background:#eef3f6;color:#3a5f75}.lv-tag.高中{background:#f6eef2;color:#7a3a55}.lv-tag.拓展{background:#f3f1ea;color:#7a6a3a}
   .prep-h{display:flex;align-items:baseline;gap:10px;margin:22px 0 8px;padding:6px 12px;background:linear-gradient(90deg,#f1f6f9,#fff);border:1px solid var(--line);border-radius:8px;border-left:4px solid var(--accent)}
   .prep-h b{font-size:19px;color:var(--accent);font-family:Consolas,Menlo,monospace;letter-spacing:.02em}
@@ -217,6 +243,7 @@
     <button class="tab" data-v="link">连接词</button>
     <button class="tab" data-v="field">语义场</button>
     <button class="tab" data-v="writing">写作表达</button>
+    <button class="tab" data-v="map">知识地图</button>
     <button class="tab" data-v="wordform">词法 · 构词</button>
     <button class="tab" data-v="confuse">易混词辨析</button>
     <button class="tab" data-v="exam">课标 · 题型</button>
@@ -365,6 +392,7 @@ VIEWS.home = function(){
       li('pidx', '介词反查', '以介词为一级标题：选 in / at / on / out / up… 看全部组合（come in / take in / give in / in time / at all / look out…）共 ' + collocIndex().list.length + ' 条；附 24 个义项分类与用法要点') +
       li('field', '语义场 · 同义反义', '按中文概念反查英文表达：' + (DATA.fields || []).length + ' 个语义场（看 / 说 / 走 / 笑 / 高兴 / 大 / 重要 / 因为 / 认为 / 喜欢 / 增加 / 减少…）· ' + (DATA.field_words || []).length + ' 个英文表达辨析（含侧重点与例句）· ' + (DATA.antonyms || []).length + ' 组反义 / 对向词对；按英文词可查所在语义场与反义词') +
       li('writing', '写作表达 · 按意图查', '按中文意图反查英文表达：' + (DATA.write_intents || []).length + ' 类意图（原因 / 结果 / 让步 / 转折 / 递进 / 比较 / 假设 / 观点 / 可能性 / 赞同与反对 / 建议与请求 / 总结）· ' + (DATA.write_exprs || []).length + ' 条表达（语法类型 · 正式度 · 后接结构 · 写法说明 · 例句 · 学段）· 按英文表达可查它能表哪些意图（however / while 跨意图）· 按正式度看书面与口语') +
+      li('map', '知识地图 · 从点出发', '把 10 个知识模块串成一张网：输入任意单词 / 词根 / 中文概念 / 意图 / 连接词，以它为中心画出跨模块关联图（义项 · 搭配 · 结构 · 词族 · 语义场 · 写作 · 连接词 · 辨析 · CEFR · 教材单元）并可一键跳到对应模块；总览页含模块总网、跨模块交叉（连接词 × 写作表达 ' + (DATA.links||[]).length + ' 用法）与示例路径') +
       li('link', '连接词反查', '按 that / what / which / as / if / whether / when / while / however… 反查全部语法功能，共 ' + (DATA.links || []).length + ' 条用法 / ' + new Set((DATA.links || []).map(r => r[0])).size + ' 个连接词 · ' + (DATA.link_funcs || []).length + ' 类功能（名词性从句 / 定语从句 / 9 类状语从句 / 强调句 / 并列 / 固定结构）· ' + (DATA.link_diff || []).length + ' 组易混对比') +
       li('colloc', '搭配字典', '动词 ' + DATA.verb_colloc.length + ' 组 / ' + DATA.verb_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 形容词 ' + DATA.adj_colloc.length + ' 组 / ' + DATA.adj_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 名词 ' + DATA.noun_colloc.length + ' 组 · 可按介词 at/in/on/out/up… 看全部组合 · 每条标学段') +
       li('wordform', '词法 · 构词', '十类词 · 前缀 ' + DATA.prefix.length + ' / 后缀 ' + DATA.suffix.length + ' · 词根 ' + (DATA.roots || []).length + ' 个 / 词族 ' + (DATA.families || []).length + ' 组派生树 · 词缀大全 ' + (DATA.affixes || []).length + ' 条 · 复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词四法') +
@@ -1554,6 +1582,294 @@ VIEWS.writing = function(){
 };
 
 /* ------------------------------------------------------------------ */
+/* 知识地图（v1.8 模块⑩）：从任意知识点出发 · 跨模块关联与路径 */
+/* ------------------------------------------------------------------ */
+let MP_MODE = 'overview';
+let MP_Q = '';
+let MP_TB = null;
+const MP_SEEDS = ['look', 'take', 'however', 'act', 'because', 'suggest', 'in', 'big'];
+function mapTextbookIndex(){
+  if(MP_TB) return MP_TB;
+  const m = {};
+  (DATA.textbook || []).forEach(b => (b.units || []).forEach(u => (u[1] || []).forEach(w => {
+    (m[w] = m[w] || []).push({id:b.id, name:b.name, stage:b.stage, unit:u[0]});
+  })));
+  MP_TB = m;
+  return m;
+}
+function mapNet(w){
+  const k = String(w || '').trim().toLowerCase();
+  if(!/^[a-z][a-z'\-]*$/i.test(k)) return {word:k, base:null, senses:[], colloc:[], vp:[], ps:[], irr:null, cf:[], lkRows:[], fam:null, fdHits:[], antHits:[], ewHits:[], cefr:null, tb:[]};
+  const base = coIndex().find(k);
+  const senses = (DATA.word_senses || {})[k] || [];
+  const cidx = collocLookup(k);
+  const vp = (DATA.verb_patterns || []).filter(r => r[1] === k || String(r[1]).indexOf(k + ' ') === 0);
+  const ps = (DATA.particle_senses || []).filter(r => r[0] === k);
+  const irr = (DATA.verbs || []).find(v => String(v[0]).toLowerCase() === k);
+  const cf = (DATA.confuse || []).filter(c => (c[1] + ' ' + c[2] + ' ' + c[0]).toLowerCase().indexOf(k) >= 0);
+  const lkRows = (DATA.links || []).filter(r => String(r[0]).toLowerCase() === k);
+  const fam = famOfWord(k);
+  const fdHits = (DATA.field_words || []).filter(r => String(r[1]).toLowerCase() === k);
+  const antHits = (DATA.antonyms || []).filter(r => String(r[0]).toLowerCase() === k || String(r[1]).toLowerCase() === k);
+  const ewHits = (DATA.write_exprs || []).filter(r => String(r[1]).toLowerCase() === k);
+  const cefr = cefrInfo(k);
+  const tb = mapTextbookIndex()[k] || [];
+  return {word:k, base:base, senses:senses, colloc:cidx.rows, vp:vp, ps:ps, irr:irr, cf:cf, lkRows:lkRows, fam:fam, fdHits:fdHits, antHits:antHits, ewHits:ewHits, cefr:cefr, tb:tb};
+}
+function mapFieldNames(net){ return Array.from(new Set(net.fdHits.map(r => r[0]))); }
+function mapWritingIntents(net){ return Array.from(new Set(net.ewHits.map(r => r[0]))); }
+function mapNodes(net){
+  const w = net.word, out = [];
+  if(net.senses.length) out.push({key:'senses', label:'一词多义', count:net.senses.length + ' 条', kind:'hub', val:w});
+  if(net.colloc.length) out.push({key:'colloc', label:'搭配与短语', count:net.colloc.length + ' 条', kind:'pidx', val:w});
+  if(net.vp.length) out.push({key:'vp', label:'动词结构', count:net.vp.length + ' 条', kind:'verbpat', val:w});
+  if(net.ps.length) out.push({key:'ps', label:'小品词义项', count:net.ps.length + ' 条', kind:'sense', val:w});
+  if(net.lkRows.length) out.push({key:'lk', label:'连接词功能', count:net.lkRows.length + ' 条', kind:'link', val:w});
+  if(net.fam) out.push({key:'fam', label:'词根词族', count:famTreeWords(net.fam[4]).length + ' 词', kind:'roots', val:net.fam[0]});
+  if(net.fdHits.length || net.antHits.length) out.push({key:'fd', label:'语义场 / 反义', count:net.fdHits.length ? mapFieldNames(net).length + ' 场' : net.antHits.length + ' 组反义', kind:net.fdHits.length ? 'field' : 'anti', val:w});
+  if(net.ewHits.length) out.push({key:'ew', label:'写作表达', count:mapWritingIntents(net).length + ' 类意图', kind:'writing', val:w});
+  if(net.cf.length) out.push({key:'cf', label:'易混辨析', count:net.cf.length + ' 组', kind:'confuse', val:w});
+  if(net.irr) out.push({key:'irr', label:'不规则动词', count:'1 组', kind:'irr', val:w});
+  if(net.cefr) out.push({key:'cefr', label:'CEFR 词级', count:net.cefr.map(e => e[1]).join(' / '), kind:'cefr', val:w});
+  if(net.tb.length) out.push({key:'tb', label:'教材单元', count:net.tb.length + ' 处', kind:'tb', val:net.tb[0].id, unit:net.tb[0].unit});
+  return out;
+}
+function mapSvg(w, nodes){
+  const W = 680, H = 370, cx = 340, cy = 186, rx = 250, ry = 132;
+  const n = nodes.length;
+  let edges = '', sats = '';
+  nodes.forEach((nd, i) => {
+    const ang = -Math.PI / 2 + i * 2 * Math.PI / n;
+    const x = cx + rx * Math.cos(ang), y = cy + ry * Math.sin(ang);
+    edges += '<line class="mp-edge" x1="' + cx + '" y1="' + cy + '" x2="' + x.toFixed(1) + '" y2="' + y.toFixed(1) + '"></line>';
+    sats += '<g class="mp-sat" data-mpj="' + esc(nd.kind) + '" data-mpv="' + esc(nd.val) + '"' + (nd.unit ? ' data-mpu="' + esc(nd.unit) + '"' : '') + ' style="cursor:pointer">' +
+      '<rect x="' + (x - 52).toFixed(1) + '" y="' + (y - 18).toFixed(1) + '" width="104" height="36" rx="18"></rect>' +
+      '<text class="mp-sat-t" x="' + x.toFixed(1) + '" y="' + (y - 2).toFixed(1) + '" text-anchor="middle">' + esc(nd.label) + '</text>' +
+      '<text class="mp-sat-c" x="' + x.toFixed(1) + '" y="' + (y + 12).toFixed(1) + '" text-anchor="middle">' + esc(nd.count) + '</text></g>';
+  });
+  const fs = w.length > 12 ? 14 : w.length > 8 ? 16 : 21;
+  return '<div class="mp-mapwrap"><svg class="mp-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="知识地图 · ' + esc(w) + '">' + edges +
+    '<circle class="mp-center" cx="' + cx + '" cy="' + cy + '" r="54"></circle>' +
+    '<text class="mp-center-t" x="' + cx + '" y="' + (cy - 2) + '" text-anchor="middle" style="font-size:' + fs + 'px">' + esc(w) + '</text>' +
+    '<text class="mp-center-s" x="' + cx + '" y="' + (cy + 16) + '" text-anchor="middle">' + nodes.length + ' 条关联</text>' + sats + '</svg></div>';
+}
+function mpCard(title, kicker, body, ex, actions){
+  return '<div class="mp-card"><h4>' + esc(title) + (kicker ? ' <span class="mp-k">' + esc(kicker) + '</span>' : '') + '</h4>' +
+    (body ? '<div class="mp-n">' + body + '</div>' : '') +
+    (ex ? '<div class="mp-ex">' + ex + '</div>' : '') +
+    ((actions && actions.length) ? '<div class="mp-actions">' + actions.map(a => '<button class="mp-btn" data-mpj="' + esc(a[1]) + '" data-mpv="' + esc(a[2] == null ? '' : a[2]) + '"' + (a[3] ? ' data-mpu="' + esc(a[3]) + '"' : '') + '>' + esc(a[0]) + ' →</button>').join('') + '</div>' : '') + '</div>';
+}
+function mapWordHtml(w, net, nodes){
+  const base = net.base;
+  let h = '<div class="card" style="margin-bottom:10px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">' +
+    '<span style="font-size:26px;font-weight:700">' + esc(w) + '</span>' +
+    (base && base[1] ? '<span class="ip" style="font-size:16px">/' + esc(base[1]) + '/</span>' : '') +
+    (base && base[2] ? '<span class="mono">' + esc(base[2]) + '</span>' : '') +
+    (base ? '<span class="lv-tag">' + esc(STAGE_API.name(STAGE_API.ofWord(base))) + '</span>' : '') +
+    '<span class="mp-k">知识地图 · ' + nodes.length + ' 条关联</span></div>' +
+    (base ? '<div style="margin-top:5px">核心释义：' + esc(base[3]) + '</div><div style="margin-top:5px">' + examBadges(base[6]) + (base[5] > 0 ? '<span style="font-size:11.5px;color:var(--muted);margin-left:6px">词频 ' + base[5] + '</span>' : '') + '</div>' : '<div style="margin-top:5px;color:var(--muted)">（该词不在分级词库中，下面只列本库已收录的关联知识）</div>') +
+    (net.cefr ? '<div style="margin-top:3px;font-size:12px">CEFR（按词性）：' + cefrCell(w) + '</div>' : '') +
+    '<div class="mp-actions" style="margin-top:8px"><button class="mp-btn" data-mpj="hub" data-mpv="' + esc(w) + '">打开词条页 →</button>' +
+    (net.senses.length >= 2 ? '<button class="mp-btn" data-mpj="paperword" data-mpv="' + esc(w) + '">用这个词出小卷 →</button>' : '') +
+    '</div></div>';
+  if(nodes.length) h += mapSvg(w, nodes);
+  if(!nodes.length) h += '<div class="card">这个单词目前只有分级词库信息，还没有关联到其他模块（试试 look / take / however / because / in）。</div>';
+  let cards = '';
+  if(net.senses.length) cards += mpCard('一词多义', net.senses.length + ' 条义项', net.senses.slice(0, 4).map(r => esc(r[1]) + '（' + esc(r[4]) + '）').join(' · '), '', [['打开词条页', 'hub', w]]);
+  if(net.colloc.length) cards += mpCard('搭配与短语', net.colloc.length + ' 条', net.colloc.slice(0, 8).map(r => esc(r.k)).join(' · ') + (net.colloc.length > 8 ? ' …' : ''), '来源：' + esc(Array.from(new Set(net.colloc.map(r => r.src))).join(' / ')), [['在介词反查里看', 'pidx', w]]);
+  if(net.vp.length) cards += mpCard('动词支配结构', net.vp.length + ' 条', esc(Array.from(new Set(net.vp.map(r => r[0]))).join(' / ')), esc(String(net.vp[0][3]).split('｜').join('　/　')), [['语法 · 动词结构', 'verbpat', w]]);
+  if(net.ps.length) cards += mpCard('小品词义项', net.ps.length + ' 类', net.ps.slice(0, 6).map(r => esc(r[1])).join(' / '), '语义标签：' + esc(Array.from(new Set(net.ps.map(r => r[5]).filter(Boolean))).join(' / ')), [['看义项表', 'sense', w]]);
+  if(net.lkRows.length) cards += mpCard('连接词功能', net.lkRows.length + ' 条', esc(Array.from(new Set(net.lkRows.map(r => r[2]))).join(' / ')), '', [['连接词反查', 'link', w]]);
+  if(net.fam) cards += mpCard('词根词族 · ' + net.fam[0], famTreeWords(net.fam[4]).length + ' 词', esc(famTreeWords(net.fam[4]).slice(0, 10).join(' / ')) + (famTreeWords(net.fam[4]).length > 10 ? ' …' : ''), '含义：' + esc(net.fam[1]), [['词根词族', 'roots', net.fam[0]]]);
+  if(net.fdHits.length || net.antHits.length){
+    const fns = mapFieldNames(net);
+    const ants = net.antHits.map(r => String(r[0]).toLowerCase() === w ? r[1] : r[0]);
+    const body = (fns.length ? fns.map(x => '<button class="wlink" data-mpj="fieldname" data-mpv="' + esc(x) + '">' + esc(x) + '</button>').join('　') : '') +
+      (ants.length ? (fns.length ? '<br>' : '') + '反义 / 对向：' + ants.map(x => ewExpr(x)).join('　') : '');
+    cards += mpCard('语义场 / 反义', fns.length ? fns.length + ' 个语义场' : ants.length + ' 组反义', body, '', fns.length ? [['按语义场看', 'field', w]] : [['反义词对', 'anti', w]]);
+  }
+  if(net.ewHits.length) cards += mpCard('写作表达', mapWritingIntents(net).length + ' 类意图', esc(mapWritingIntents(net).join(' / ')), net.ewHits.slice(0, 3).map(r => esc(r[5]) + '（' + esc(r[3]) + ' · ' + esc(r[4]) + '）').join('；'), [['写作表达', 'writing', w]]);
+  if(net.cf.length) cards += mpCard('易混辨析', net.cf.length + ' 组', net.cf.map(c => esc(c[0])).join('；'), net.cf[0] ? esc(net.cf[0][3]) : '', [['易混辨析', 'confuse', w]]);
+  if(net.irr) cards += mpCard('不规则动词', '1 组', esc(net.irr[0] + ' — ' + net.irr[1] + ' — ' + net.irr[2] + ' — ' + net.irr[3]), '学段：' + esc(net.irr[4] || ''), [['不规则动词表', 'irr', w]]);
+  if(net.cefr) cards += mpCard('CEFR 词级', net.cefr.map(e => e[1]).join(' / '), net.cefr.map(e => '<span class="cefr-tag ' + esc(String(e[1]).split('/')[0]) + '">' + esc(e[1]) + '</span> ' + esc(e[0])).join('　'), '', [['CEFR 分级说明', 'cefr', w]]);
+  if(net.tb.length) cards += mpCard('教材单元', net.tb.length + ' 处', net.tb.slice(0, 10).map(o => '<button class="wlink" data-mpj="tb" data-mpv="' + esc(o.id) + '" data-mpu="' + esc(o.unit) + '">' + esc(txtBook(o.name)) + ' · ' + esc(o.unit) + '</button>').join('　') + (net.tb.length > 10 ? ' …' : ''), '点击可直达该册该单元词表', []);
+  if(cards) h += '<div class="mp-sec">关联明细 · 点按钮跳到对应模块</div><div class="mp-grid">' + cards + '</div>';
+  return h;
+}
+function mapCrossStats(){
+  const single = s => /^[a-z][a-z'\-]*$/i.test(s);
+  const lkW = Array.from(new Set((DATA.links || []).filter(r => single(r[0])).map(r => r[0].toLowerCase())));
+  const wrW = Array.from(new Set((DATA.write_exprs || []).filter(r => single(r[1])).map(r => r[1].toLowerCase())));
+  const fdW = Array.from(new Set((DATA.field_words || []).filter(r => single(r[1])).map(r => r[1].toLowerCase())));
+  const inter = (a, b) => a.filter(x => b.indexOf(x) >= 0);
+  return {linkWrite: inter(lkW, wrW), fieldWrite: inter(fdW, wrW), fieldLink: inter(fdW, lkW)};
+}
+function mapOverviewHtml(){
+  const sw = DATA.stage_words || [], EX = DATA.write_exprs || [], INT = DATA.write_intents || [];
+  const ov = mapCrossStats();
+  const chip = w => '<button class="wlink" data-mapw="' + esc(w) + '">' + esc(w) + '</button>';
+  let h = '<div class="card" style="margin-bottom:10px"><div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:22px;font-weight:700">英语知识地图</span><span class="mp-k">10 个知识模块 · 一张网 · 从任意知识点出发</span></div>' +
+    '<div style="margin-top:6px;font-size:13px;color:#3a3733">这不是又一张表，而是把词条页、词族、语义场、写作表达、连接词、介词反查、搭配、CEFR、教材单元串成一张网：点任一节点就能跳到对应模块；在顶部输入任何词 / 中文概念 / 连接词，会以它为中心画出关联图。</div>' +
+    '<div class="mp-stat">' + [
+      ['分级词库', sw.length + ' 词'], ['多义词', Object.keys(DATA.word_senses || {}).length + ' 词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 义项'],
+      ['可反查搭配', collocIndex().list.length + ' 条'], ['动词结构', (DATA.verb_patterns || []).length + ' 条'], ['连接词用法', (DATA.links || []).length + ' 条'],
+      ['介词义项', (DATA.particle_senses || []).length + ' 条'], ['词族', (DATA.families || []).length + ' 组 / ' + (DATA.families || []).reduce((n,f)=>n+famTreeWords(f[4]).length,0) + ' 词'],
+      ['语义场', (DATA.fields || []).length + ' 场 / ' + (DATA.field_words || []).length + ' 表达'], ['写作表达', INT.length + ' 意图 / ' + EX.length + ' 条'],
+      ['CEFR 词级', Object.keys(DATA.cefr_words || {}).length + ' 词'], ['教材', (DATA.textbook || []).length + ' 册']
+    ].map(([a,b]) => '<span><b>' + esc(a) + '</b> ' + esc(b) + '</span>').join('') + '</div></div>';
+  const mods = [
+    ['词条页', '核心节点 · 12 类关联', '任何单词的入口：词库 / 义项 / 搭配 / 结构 / 词族 / 语义场 / 写作 / 连接词 / 辨析 / CEFR / 教材单元，一页聚合。', '试：' + chip('look') + ' ' + chip('however') + ' ' + chip('take'), [['看词条页', 'hub', 'look']]],
+    ['一词多义', '模块① · ' + Object.keys(DATA.word_senses || {}).length + ' 词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 义项', '同一单词的不同义项按学段分级（take 7 义、book 3 义），义项级学段让「学过这个词」细化到「学过这个意思」。', '试：' + chip('take') + ' ' + chip('book') + ' ' + chip('fine'), [['义项示例', 'hub', 'take']]],
+    ['搭配词典', '模块② · 动词 ' + DATA.verb_colloc.length + ' 组 / 形容词 ' + DATA.adj_colloc.length + ' 组 / 名词 ' + DATA.noun_colloc.length + ' 组', '动词、形容词、名词搭配与辨析；去重后可反查 ' + collocIndex().list.length + ' 条，并与短语表同形合并。', '试：' + chip('catch') + ' ' + chip('access') + ' ' + chip('look'), [['搭配字典', 'view', 'colloc']]],
+    ['介词反查 · 语义', '模块③ · 24 个介词 / 135 条义项', '以介词为一级标题看全部组合；' + (DATA.sense_tags || []).length + ' 类语义标签（空间 / 时间 / 状态 / 对象…）+ 按来源筛选。', '试：' + chip('in') + ' ' + chip('out') + ' ' + chip('take'), [['介词反查 in', 'pidx', 'in'], ['in 的义项', 'sense', 'in']]],
+    ['动词支配结构', '模块④ · ' + (DATA.verb_patterns || []).length + ' 条 / 10 类', 'V+to do / V+doing / V+sb+to do / V+that 从句 / to do 与 doing 意义不同；决定一个动词后面能接什么。', '试：' + chip('decide') + ' ' + chip('remember') + ' ' + chip('suggest'), [['语法 · 动词结构', 'verbpat', '']]],
+    ['连接词反查', '模块⑤ · ' + (DATA.links || []).length + ' 条 / ' + new Set((DATA.links || []).map(r => r[0])).size + ' 词 / ' + (DATA.link_funcs || []).length + ' 类功能', '按 that / what / as / if / whether / however… 反查跨语法功能的全部用法，另有 ' + (DATA.link_diff || []).length + ' 组易混对比。', '试：' + chip('that') + ' ' + chip('as') + ' ' + chip('whether'), [['连接词 that', 'link', 'that']]],
+    ['词根词族', '模块⑥ · ' + (DATA.roots || []).length + ' 词根 / ' + (DATA.families || []).length + ' 组 / ' + (DATA.families || []).reduce((n,f)=>n+famTreeWords(f[4]).length,0) + ' 词', '词根 → 派生树（act → active → actively / activity / inactive），' + (DATA.affixes || []).length + ' 条词缀大全。', '试：' + chip('act') + ' ' + chip('visible') + ' ' + chip('port'), [['词根 act', 'roots', 'act']]],
+    ['语义场', '模块⑦ · ' + (DATA.fields || []).length + ' 场 / ' + (DATA.field_words || []).length + ' 表达 / ' + (DATA.antonyms || []).length + ' 反义对', '按中文概念反查英文表达（看 / 说 / 高兴 / 因为 / 认为…），每条给侧重点差异；另有反义 / 对向词对。', '试：' + chip('看') + ' ' + chip('because') + ' ' + chip('big'), [['语义场 · 看', 'fieldname', '看（视觉）']]],
+    ['CEFR 国际分级', '模块⑧ · ' + Object.keys(DATA.cefr_words || {}).length + ' 词 / 8,595 条', 'A1–C2 按「单词 + 词性」分级；' + (DATA.cefr_exams || []).length + ' 条考试对照、' + (DATA.cefr_grammar || []).length + ' 个语法点。', '试：' + chip('book') + ' ' + chip('abolish') + ' ' + chip('take'), [['CEFR 说明', 'cefr', '']]],
+    ['写作表达', '模块⑨ · ' + INT.length + ' 意图 / ' + EX.length + ' 条', '按表达意图组织：原因 / 结果 / 让步 / 转折 / 递进 / 比较 / 假设 / 观点 / 可能性 / 赞同与反对 / 建议与请求 / 总结；含正式度与后接结构。', '试：' + chip('however') + ' ' + chip('suggest') + ' ' + chip('because'), [['写作表达 原因', 'intent', '原因']]],
+    ['知识地图', '模块⑩ · 当前页', '把上述 9 个模块与词汇 / 教材 / 语法 / 课标连成一张网；每个单词一张「关联图 + 明细卡片」。', '试：' + chip('look') + ' ' + chip('act') + ' ' + chip('however'), []]
+  ];
+  h += '<div class="mp-sec">模块总览 · 词条页 + 10 个模块</div><div class="mp-grid">' + mods.map(m => mpCard(m[0], m[1], m[2], m[3], m[4])).join('') + '</div>';
+  // 跨模块交叉
+  const crossCard = (title, arr, note, act) => mpCard(title, arr.length + ' 个交集词', esc(note), arr.slice(0, 10).map(chip).join('　') + (arr.length > 10 ? ' … 共 ' + arr.length + ' 个' : ''), act);
+  h += '<div class="mp-sec">跨模块交叉 · 点词看它的关联图</div><div class="mp-grid">' +
+    crossCard('连接词 × 写作表达', ov.linkWrite, '这些单词既能引导从句（连接词反查 25 类功能），又能表达特定写作意图（写作表达 12 类）——一个词两张网。', [['看写作表达', 'intent', '转折']]) +
+    crossCard('语义场 × 写作表达', ov.fieldWrite, '既有近义辨析（语义场），又出现在写作表达表里——适合做「同义替换 + 语气对比」。', [['看语义场', 'fieldname', '看（视觉）']]) +
+    crossCard('语义场 × 连接词', ov.fieldLink, '在语义场里有同义辨析，同时作为连接词有独立语法功能说明。', [['看连接词', 'link', 'that']]) +
+    mpCard('词条页 × 全模块', collocIndex().list.length + ' 条可反查搭配', '短语表与搭配字典同形合并后共 ' + collocIndex().list.length + ' 条；每个单词的关联图把这些入口聚到一个中心词上。', '试：' + chip('look') + ' ' + chip('in') + ' ' + chip('come'), [['look 的关联图', 'mapw', 'look']]) +
+    mpCard('教材 × 分级词库', (DATA.textbook || []).length + ' 册 / 10,339 词条', '教材单元里的每个词条都能比对到 19,543 词分级词库，并出现在单词的「教材单元」关联卡片里。', '试：' + chip('big') + ' ' + chip('because') + ' ' + chip('act'), [['词汇 · 教材单元', 'view', 'words']]) +
+    mpCard('CEFR × 词条页', Object.keys(DATA.cefr_words || {}).length + ' 词带词性级', '同一个词不同词性可以不同级（book n. A1 / v. B1；take n. B1 / v. A1），在词条页与关联图里都会标出。', '试：' + chip('book') + ' ' + chip('fine') + ' ' + chip('present'), [['CEFR 说明', 'cefr', '']]) +
+    '</div>';
+  // 示例路径
+  let paths = '';
+  MP_SEEDS.forEach(w => {
+    const net = mapNet(w), nodes = mapNodes(net);
+    if(nodes.length < 2) return;
+    const pick = nodes.slice(0, 5);
+    paths += '<div class="mp-path"><button class="wlink" data-mapw="' + esc(w) + '" style="min-width:76px;text-align:left"><b>' + esc(w) + '</b></button>' +
+      pick.map(s => '<span class="mp-arrow">→</span><button class="mp-btn" data-mpj="' + esc(s.kind) + '" data-mpv="' + esc(s.val) + '"' + (s.unit ? ' data-mpu="' + esc(s.unit) + '"' : '') + '>' + esc(s.label + ' ' + s.count) + '</button>').join('') + '</div>';
+  });
+  if(paths) h += '<div class="mp-sec">示例路径 · 从一个词出发能走到哪些模块</div><div class="card" style="padding:8px 12px">' + paths + '</div>';
+  h += '<div class="mp-sec">常用工具入口</div><div class="mp-actions">' +
+    [['词汇 · 分级与教材', 'view', 'words'], ['语法体系', 'view', 'grammar'], ['句型转换', 'view', 'xform'], ['词法构词', 'view', 'wordform'], ['课标 · 题型', 'view', 'exam'], ['自测', 'view', 'quiz'], ['组卷台', 'view', 'paper']].map(a => '<button class="mp-btn" data-mpj="' + a[1] + '" data-mpv="' + a[2] + '">' + a[0] + ' →</button>').join('') + '</div>';
+  return h;
+}
+function mapAltCards(q){
+  const k = q.toLowerCase(); const cards = [];
+  const fam = (DATA.families || []).find(f => f[0].toLowerCase() === k);
+  if(fam) cards.push(mpCard('词根词族 · ' + fam[0], '词族 ' + famTreeWords(fam[4]).length + ' 词', esc(fam[1]) + '：' + esc(famTreeWords(fam[4]).slice(0, 8).join(' / ')) + '…', '', [['看词族树', 'roots', fam[0]]]));
+  const intents = DATA.write_intents || [];
+  const in1 = intents.find(x => x[0].toLowerCase() === k) || (/[^\x00-\x7f]/.test(q) ? intents.find(x => x[0].indexOf(q) >= 0) : null);
+  if(in1){
+    const rs = (DATA.write_exprs || []).filter(r => r[0] === in1[0]);
+    cards.push(mpCard('写作表达 · ' + in1[0], in1[1] + ' · ' + rs.length + ' 条', esc(in1[2]) + '<br>' + esc(in1[3] || ''), Array.from(new Set(rs.map(r => r[1]))).slice(0, 10).map(x => '<span class="mono">' + esc(x) + '</span>').join('　'), [['看整个意图', 'intent', in1[0]]]));
+  }
+  const we = (DATA.write_exprs || []).filter(r => String(r[1]).toLowerCase() === k);
+  if(we.length && !coIndex().find(k)){
+    const ints = Array.from(new Set(we.map(r => r[0])));
+    cards.push(mpCard('写作表达 · ' + we[0][1], ints.join(' / '), we.map(r => '[' + esc(r[0]) + '] ' + esc(r[3]) + ' · ' + esc(r[4]) + '：' + esc(r[6])).join('<br>'), '', [['按英文表达查', 'writing', we[0][1]]]));
+  }
+  const fields = DATA.fields || [];
+  const f1 = fields.find(x => x[0].toLowerCase() === k) || (/[^\x00-\x7f]/.test(q) ? fields.find(x => (x[0] + x[1] + x[2]).indexOf(q) >= 0) : null);
+  const fw1 = (DATA.field_words || []).find(r => String(r[1]).toLowerCase() === k);
+  if(f1) cards.push(mpCard('语义场 · ' + f1[0], f1[1] + ' · ' + fieldMembers(f1[0]).length + ' 词', esc(f1[2]), '成员：' + esc(fieldMembers(f1[0]).slice(0, 8).map(r => r[1]).join(' / ')), [['按语义场看', 'fieldname', f1[0]]]));
+  else if(fw1) cards.push(mpCard('语义场 · ' + fw1[0], fw1[2], '英文表达 <b>' + esc(fw1[1]) + '</b>：' + esc(fw1[3]), esc(fw1[4]), [['按英文词查语义场', 'field', fw1[1]]]));
+  const lkRows2 = (DATA.links || []).filter(r => {
+    const e = String(r[0]).toLowerCase();
+    if(e === k) return true;
+    if(k.indexOf(' ') >= 0) return e.indexOf(k) >= 0;
+    return e.split(/[^a-z']+/).filter(Boolean).indexOf(k) >= 0;
+  });
+  const lkExact = lkRows2.filter(r => String(r[0]).toLowerCase() === k);
+  const lkRel = lkRows2.filter(r => String(r[0]).toLowerCase() !== k);
+  if(lkRows2.length){
+    const fs = Array.from(new Set(lkExact.map(r => r[2])));
+    cards.push(mpCard('连接词 · ' + q, lkExact.length + ' 条用法' + (lkRel.length ? ' + ' + lkRel.length + ' 相关' : ''), fs.length ? '语法功能：' + esc(fs.join(' / ')) : '', lkRel.length ? '相关结构：' + esc(lkRel.slice(0, 6).map(r => r[0]).join(' / ')) : '', [['连接词反查', 'link', q]]));
+  }
+  if((DATA.particles || []).indexOf(k) >= 0){
+    const ps = (DATA.particle_senses || []).filter(r => r[0] === k);
+    cards.push(mpCard('介词 / 小品词 · ' + k, ps.length + ' 条义项', ps.slice(0, 6).map(r => esc(r[1])).join(' / '), '语义标签：' + esc(Array.from(new Set(ps.map(r => r[5]).filter(Boolean))).join(' / ')), [['看义项表', 'sense', k]]));
+  }
+  const irr = (DATA.verbs || []).find(v => String(v[0]).toLowerCase() === k);
+  if(irr) cards.push(mpCard('不规则动词 · ' + irr[0], '1 组', esc(irr[0] + ' — ' + irr[1] + ' — ' + irr[2] + ' — ' + irr[3]), '学段：' + esc(irr[4] || ''), '', [['不规则动词表', 'irr', k]]));
+  return cards;
+}
+function mapSuggest(q){
+  const out = [];
+  (DATA.stage_words || []).forEach(r => { if(out.length < 12 && String(r[0]).indexOf(q) === 0) out.push(r[0]); });
+  return out;
+}
+function renderMapFrom(q, cnt){
+  const k = q.trim().toLowerCase();
+  const quick = ['look', 'take', 'however', 'act', 'because', 'suggest', 'in', 'that', '看', '原因', '转折', '总结'];
+  if(!k){
+    if(cnt) cnt.textContent = '';
+    return '<div class="vnote">输入一个<b>单词</b>（look / however / in）、<b>词根</b>（act / port）、<b>中文语义场</b>（看 / 因为）、<b>写作意图</b>（原因 / 转折 / 总结）或<b>连接词 / 多词表达</b>（that / so that / in short），地图会以它为中心列出跨模块关联，并可一键进入对应模块。也可点常用入口：</div>' +
+      '<div class="prep-grid">' + quick.map(w => '<button class="prep-chip" data-mapw="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</div>';
+  }
+  const net = mapNet(k), nodes = mapNodes(net);
+  if(net.base){
+    if(cnt) cnt.textContent = '「' + k + '」：' + nodes.length + ' 条关联' + (net.tb.length ? ' · 出现于 ' + net.tb.length + ' 个教材单元' : '');
+    let h = mapWordHtml(k, net, nodes);
+    if(net.base) h += '<div class="vnote" style="margin-top:10px">这张图是「词条页」的展开版：除了词条页已有的义项 / 搭配 / 结构 / 词族 / 语义场 / 写作 / 连接词 / 辨析 / CEFR，还多算了<b>教材单元出现位置</b>与<b>一键跳转</b>。换一个词可继续看它的网。</div>';
+    return h;
+  }
+  const cards = mapAltCards(q);
+  if(cards.length){
+    if(cnt) cnt.textContent = '「' + q + '」匹配 ' + cards.length + ' 类知识点';
+    return '<div class="mp-sec">以「' + esc(q) + '」为线索的知识入口</div><div class="mp-grid">' + cards.join('') + '</div>' +
+      '<div class="vnote" style="margin-top:10px">这是概念 / 结构级入口；要画以单词为中心的关联图，请输入一个英文单词（如 look / however / because / in）。</div>';
+  }
+  const sug = mapSuggest(k);
+  if(cnt) cnt.textContent = '没有找到「' + q + '」';
+  return '<div class="card">没有找到与「' + esc(q) + '」直接匹配的单词、语义场、写作意图、连接词或表达。' +
+    (sug.length ? '相近单词：' : '试试 look / take / however / act / because / in / that / 看 / 原因 / 转折。') + '</div>' +
+    (sug.length ? '<div class="prep-grid">' + sug.map(w => '<button class="prep-chip" data-mapw="' + esc(w) + '">' + esc(w) + '</button>').join('') + '</div>' : '');
+}
+function renderMap(){
+  const out = $('#mp-out'), cnt = $('#mp-cnt'); if(!out) return;
+  const q = (MP_Q || '').trim();
+  if(MP_MODE === 'overview'){ if(cnt) cnt.textContent = '10 个知识模块 · 跨模块联动'; out.innerHTML = mapOverviewHtml(); return; }
+  out.innerHTML = renderMapFrom(q, cnt);
+}
+function mapJump(kind, val, unit){
+  val = String(val == null ? '' : val);
+  if(kind === 'hub'){ goWord(val); return; }
+  if(kind === 'field'){ FD_MODE = 'word'; FD_Q = val; curV = 'field'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'fieldname'){ FD_MODE = 'fields'; FD_FIELD = val; FD_Q = ''; curV = 'field'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'anti'){ FD_MODE = 'anti'; FD_Q = val; curV = 'field'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'writing'){ EW_MODE = 'word'; EW_Q = val; curV = 'writing'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'intent'){ EW_MODE = 'intent'; EW_INTENT = val; EW_Q = ''; curV = 'writing'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'link'){ LK_W = val; LK_MODE = 'word'; LK_FUNC = 'all'; curV = 'link'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'pidx'){ PI_W = val; PI_PREP = val; PI_MODE = 'all'; PI_SRC = 'all'; PI_TAG = 'all'; curV = 'pidx'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'sense'){ PI_W = val; PI_PREP = val; PI_MODE = 'sense'; PI_SRC = 'all'; PI_TAG = 'all'; curV = 'pidx'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'roots'){ WF_MODE = 'roots'; WR_ROOT = val; WR_Q = ''; curV = 'wordform'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'verbpat'){ GR_MODE = 'verbpat'; VP_Q = val; curV = 'grammar'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'confuse'){ curV = 'confuse'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'irr'){ WF_MODE = 'verbs'; curV = 'wordform'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'cefr'){ EX_MODE = 'cefr'; curV = 'exam'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'tb'){ WFILT.tab = 'book'; WFILT.book = val; WFILT.unit = unit || ''; WFILT.q = ''; curV = 'words'; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'paperword'){
+    const sn = ((DATA.word_senses || {})[val] || []).length;
+    PAPER_CFG = {g:['小学','初中','高中'], stage:'all', n:Math.min(6, Math.max(1, sn)), title:'一词多义专项 · ' + val, seed:'', types:{sensemean:true}, word:val};
+    try { localStorage.setItem(PAPER_KEY, JSON.stringify(PAPER_CFG)); } catch(err){}
+    window.__paper = buildPaper(PAPER_CFG);
+    curV = 'paper'; render(); window.scrollTo({top:0}); return;
+  }
+  if(kind === 'view'){ curV = val; render(); window.scrollTo({top:0}); return; }
+  if(kind === 'mapw'){ MP_MODE = 'from'; MP_Q = val; curV = 'map'; render(); window.scrollTo({top:0}); return; }
+}
+VIEWS.map = function(){
+  const tabs = [['overview', '总览 · 模块总网'], ['from', '从知识点出发']];
+  return '<div class="fbar"><span>从知识点出发</span><input id="mp-q" placeholder="look / however / act / 看 / 原因 / in / that / in short" value="' + esc(MP_Q) + '" style="width:370px">' +
+    '<span id="mp-cnt" class="cnt"></span></div>' +
+    '<div class="subtab">' + tabs.map(([k, n]) => '<button data-mpm="' + k + '"' + (MP_MODE === k ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
+    '<div id="mp-out"></div>' +
+    '<div class="vnote" style="margin-top:14px"><b>英语知识地图</b>：把 10 个知识模块（词条页 · 一词多义 · 搭配 · 介词语义 · 动词支配 · 连接词 · 词根词族 · 语义场 · CEFR · 写作表达）与词汇 / 教材 / 语法 / 课标工具连成一张网。「总览」看模块关系、跨模块交叉与示例路径；顶部输入任何<b>单词 / 词根 / 中文概念 / 意图 / 连接词</b>，以它为中心生成<b>知识网络图</b>与关联明细（可一键跳到对应模块）。</div>';
+};
+
+/* ------------------------------------------------------------------ */
 /* 句型转换 */
 /* ------------------------------------------------------------------ */
 let XF_MODE = 'all';
@@ -2025,6 +2341,7 @@ const VNOTE = {
   colloc: () => '<b>搭配字典</b>：动词 ' + DATA.verb_colloc.length + ' 组 / ' + DATA.verb_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 形容词 ' + DATA.adj_colloc.length + ' 组 / ' + DATA.adj_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 名词 ' + DATA.noun_colloc.length + ' 组 / ' + DATA.noun_colloc.reduce((s,g)=>s+g[3].length,0) + ' 条 · 从句介词搭配 ' + DATA.clause_prep.length + ' 条 · 搭配辨析 ' + DATA.colloc_diff.length + ' 组；可按中心词检索（look / take / 调查 / in what），或点上方<b>介词条</b>（at / in / on / out / up…）横看该介词与全部中心词的组合；每条标学段。',
   field: () => '<b>语义场 · 同义反义</b>：' + (DATA.fields || []).length + ' 个中文概念语义场 / ' + (DATA.field_words || []).length + ' 个英文表达（每组附侧重点差异与例句）+ ' + (DATA.antonyms || []).length + ' 组反义 / 对向词对；支持按中文概念看整组近义词（看 / 说 / 高兴 / 因为 / 认为 / 增加…）、按英文词查所在语义场与反义词、反义词对反查；词条页同步显示。',
   writing: () => '<b>写作表达 · 按意图查</b>：' + (DATA.write_intents || []).length + ' 类表达意图（原因 / 结果 / 让步 / 转折 / 递进 / 比较 / 假设 / 观点 / 可能性 / 赞同与反对 / 建议与请求 / 总结）· ' + (DATA.write_exprs || []).length + ' 条英文表达（语法类型 · 正式度 正式/中性/口语 · 后接结构 · 写法说明 · 例句 · 学段）；支持按中文意图看整组表达、按英文表达反查它可表的意图（however / while / suggest 跨意图）、按正式度对比书面与口语；词条页同步显示。',
+  map: () => '<b>知识地图</b>：把 10 个知识模块（词条页 / 一词多义 / 搭配 / 介词语义 / 动词支配 / 连接词 / 词根词族 / 语义场 / CEFR / 写作表达）与词汇 / 教材 / 语法 / 课标连成一张网；「总览」有模块卡片、跨模块交叉（连接词 × 写作表达 / 语义场 × 写作表达 / 语义场 × 连接词）与示例路径；顶部输入任意单词 / 词根 / 中文概念 / 意图 / 连接词，生成以它为中心的关联图（SVG）与明细卡片，均可一键跳到对应模块。',
   wordform: () => '<b>词法 · 构词</b>：十类词、基础前缀 ' + DATA.prefix.length + ' / 后缀 ' + DATA.suffix.length + ' · <b>词根 ' + (DATA.roots || []).length + ' 个 / 词族 ' + (DATA.families || []).length + ' 组</b>（词族派生树，点单词看词条页）· <b>词缀大全 ' + (DATA.affixes || []).length + ' 条</b> · 名词复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词法。',
   confuse: () => '<b>易混词辨析</b>：' + DATA.confuse.length + ' 组常考易混（spend/take、say/tell、borrow/lend、used to…）。',
   exam: () => '<b>课标 · 竞赛 · 考级</b>：义教课标 2022 分级词汇、<b>国际分级 CEFR A1–C2</b>（能力描述 / 语法重点 / 参考词量 / ' + (DATA.cefr_exams || []).length + ' 条考试对照 / ' + (DATA.cefr_grammar || []).length + ' 个语法点 / 学段参考）、高中必修/选必词汇量、语法项目表、中考 / 高考题型、教材版本，以及 ' + (DATA.exams || []).length + ' 项国内外英语竞赛与考试（剑桥五级 KET/PET/FCE、雅思、托福、小托福、PETS、四六级、TEM、考研、CATTI、NEPTS、外研社杯、21 世纪杯、NECCS、希望之星…）与 8 级学段对照阶梯。',
@@ -2071,6 +2388,15 @@ function bindView(){
   if(curV === 'writing'){
     renderWriting();
     const ewq = $('#ew-q'); if(ewq) ewq.oninput = e => { EW_Q = e.target.value; renderWriting(); };
+  }
+  if(curV === 'map'){
+    renderMap();
+    const mq = $('#mp-q'); if(mq) mq.oninput = e => {
+      MP_Q = e.target.value;
+      MP_MODE = MP_Q.trim() ? 'from' : 'overview';
+      document.querySelectorAll('[data-mpm]').forEach(b => b.classList.toggle('on', b.dataset.mpm === MP_MODE));
+      renderMap();
+    };
   }
   if(curV === 'link'){
     renderLink();
@@ -2175,6 +2501,7 @@ function doSearch(q){
   q = (q || '').trim().toLowerCase();
   if(!q){ res.classList.remove('on'); res.innerHTML = ''; return; }
   const out = [];
+  if(/知识地图|知识网络|图谱/.test(q)) out.unshift({v:'map', t:'知识地图：总览 · 模块总网', s:'10 个知识模块串成一张网 · 跨模块交叉 · 示例路径', mpm:'overview'});
   DATA.words.filter(w => (w[0] + ' ' + w[3]).toLowerCase().indexOf(q) >= 0).slice(0, 8).forEach(w => out.push({v:'words', t:w[0], s:w[2] + ' ' + w[3] + ' /' + w[1] + '/ · ' + w[4]}));
   DATA.phrases.filter(p => (p[0] + ' ' + p[1]).toLowerCase().indexOf(q) >= 0).slice(0, 5).forEach(p => out.push({v:'phrases', t:p[0], s:p[1] + ' · ' + p[2]}));
   DATA.confuse.filter(c => (c[0] + c[1] + c[2]).toLowerCase().indexOf(q) >= 0).slice(0, 4).forEach(c => out.push({v:'confuse', t:c[1] + ' / ' + c[2], s:'易混词：' + c[0]}));
@@ -2214,13 +2541,14 @@ function doSearch(q){
   else if(collocLookup(q).rows.length) out.unshift({v:'pidx', t:'反查：含「' + q + '」的搭配', s:'共 ' + collocLookup(q).rows.length + ' 条'});
   (DATA.convert || []).filter(r => (r[0] + ' ' + r[2] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(r => out.push({v:'xform', t:r[0], s:'句型转换 · ' + r[1]}));
   if(!out.length){ res.innerHTML = '<div style="padding:12px;font-size:12px;color:#8a8578">没有找到。试搜单词（apple）、短语（look after）或语法（现在完成时）。</div>'; res.classList.add('on'); return; }
-  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + (o.lw ? ' data-lw="' + esc(o.lw) + '"' : '') + (o.rq ? ' data-rq="' + esc(o.rq) + '"' : '') + (o.fq ? ' data-fq="' + esc(o.fq) + '" data-fm="' + esc(o.fm || 'fields') + '"' : '') + (o.eq ? ' data-eq="' + esc(o.eq) + '" data-em="' + esc(o.em || 'intent') + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
+  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + (o.lw ? ' data-lw="' + esc(o.lw) + '"' : '') + (o.rq ? ' data-rq="' + esc(o.rq) + '"' : '') + (o.fq ? ' data-fq="' + esc(o.fq) + '" data-fm="' + esc(o.fm || 'fields') + '"' : '') + (o.eq ? ' data-eq="' + esc(o.eq) + '" data-em="' + esc(o.em || 'intent') + '"' : '') + (o.mpm ? ' data-mpm2="' + esc(o.mpm) + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
   res.classList.add('on');
   res.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => {
     if(b.dataset.wq){ res.classList.remove('on'); $('#sq').value = ''; goWord(b.dataset.wq); return; }
     if(b.dataset.lw){ res.classList.remove('on'); $('#sq').value = ''; goLink(b.dataset.lw); return; }
     if(b.dataset.rq){ res.classList.remove('on'); $('#sq').value = ''; WF_MODE = 'roots'; WR_ROOT = b.dataset.rq; WR_Q = ''; curV = 'wordform'; render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
     if(b.dataset.fq){ res.classList.remove('on'); $('#sq').value = ''; FD_MODE = b.dataset.fm || 'fields'; FD_Q = b.dataset.fq; if(FD_MODE === 'fields') FD_FIELD = b.dataset.fq; curV = 'field'; render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
+    if(b.dataset.mpm2){ res.classList.remove('on'); $('#sq').value = ''; MP_MODE = b.dataset.mpm2; MP_Q = ''; curV = 'map'; render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
     if(b.dataset.eq){ res.classList.remove('on'); $('#sq').value = ''; if(b.dataset.em === 'word'){ EW_MODE = 'word'; EW_Q = b.dataset.eq; } else { EW_MODE = 'intent'; EW_INTENT = b.dataset.eq; EW_Q = ''; } curV = 'writing'; render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
     curV = b.dataset.gv; res.classList.remove('on'); $('#sq').value = '';
     render(); window.scrollTo({top:0, behavior:'smooth'});
@@ -2235,6 +2563,12 @@ document.addEventListener('click', e => {
   if(wrg){ WF_MODE = 'roots'; WR_ROOT = wrg.dataset.wrgo; WR_Q = ''; curV = 'wordform'; render(); window.scrollTo({top:0}); return; }
   const wr = e.target.closest('[data-wr]');
   if(wr){ WR_ROOT = wr.dataset.wr; WR_Q = ''; render(); return; }
+  const mpm = e.target.closest('[data-mpm]');
+  if(mpm){ MP_MODE = mpm.dataset.mpm; if(MP_MODE === 'overview') MP_Q = ''; render(); window.scrollTo({top:0}); return; }
+  const mpj = e.target.closest('[data-mpj]');
+  if(mpj){ mapJump(mpj.dataset.mpj, mpj.dataset.mpv, mpj.dataset.mpu || ''); return; }
+  const mpw = e.target.closest('[data-mapw]');
+  if(mpw){ MP_MODE = 'from'; MP_Q = mpw.dataset.mapw; curV = 'map'; render(); window.scrollTo({top:0}); return; }
   const ewm = e.target.closest('[data-ewm]');
   if(ewm){ EW_MODE = ewm.dataset.ewm; EW_Q = ''; render(); window.scrollTo({top:0}); return; }
   const ewi = e.target.closest('[data-ewi],[data-ewi2]');
@@ -2321,6 +2655,8 @@ window.OE = {
   writing(intent){ return (DATA.write_exprs || []).filter(r => !intent || intent === 'all' || r[0] === intent).map(r => ({intent:r[0], expr:r[1], type:r[2], formality:r[3], follows:r[4], note:r[5], ex:r[6], level:r[7]})); },
   writingOf(word){ const k = String(word || '').trim().toLowerCase(); return (DATA.write_exprs || []).filter(r => String(r[1]).toLowerCase() === k).map(r => ({intent:r[0], expr:r[1], type:r[2], formality:r[3], follows:r[4], note:r[5], ex:r[6], level:r[7]})); },
   writingFormal(level){ return (DATA.write_exprs || []).filter(r => !level || level === 'all' || r[3] === level).map(r => ({intent:r[0], expr:r[1], type:r[2], formality:r[3], follows:r[4], note:r[5], ex:r[6], level:r[7]})); },
+  map(w){ const net = mapNet(w); const nodes = mapNodes(net); if(!net.base && !nodes.length) return null; return {word:net.word, base: net.base ? {word:net.base[0], ipa:net.base[1], pos:net.base[2], zh:net.base[3], stage:STAGE_API.ofWord(net.base), stageName:STAGE_API.name(STAGE_API.ofWord(net.base)), exams:EXAM_API.list(net.base[6] || 0).map(x => x.n)} : null, senses:net.senses.length, colloc:net.colloc.length, patterns:net.vp.length, particle:net.ps.length, link:net.lkRows.length, family: net.fam ? {root:net.fam[0], words:famTreeWords(net.fam[4]).length} : null, fields:mapFieldNames(net), antonyms:net.antHits.map(r => String(r[0]).toLowerCase() === net.word ? r[1] : r[0]), writing:mapWritingIntents(net), confuse:net.cf.map(c => c[0]), irregular: net.irr ? net.irr.slice(0, 4) : null, cefr: net.cefr ? net.cefr.map(e => e[1] + ' ' + e[0]) : [], textbook: net.tb.map(o => ({book:o.name, unit:o.unit})), nodes: nodes.map(n => ({key:n.key, label:n.label, count:n.count, kind:n.kind, val:n.val}))}; },
+  mapOverlaps(){ const ov = mapCrossStats(); return {linkWrite: ov.linkWrite, fieldWrite: ov.fieldWrite, fieldLink: ov.fieldLink}; },
   field(q){ const k = String(q || '').trim().toLowerCase(); const f = (DATA.fields || []).find(x => x[0].toLowerCase() === k) || (DATA.fields || []).find(x => fieldMembers(x[0]).some(r => r[1].toLowerCase() === k)) || (k ? (DATA.fields || []).find(x => x[0].toLowerCase().indexOf(k) >= 0) : null); if(!f) return null; return {field:f[0], area:f[1], desc:f[2], words:fieldMembers(f[0]).map(r => ({word:r[1], pos:r[2], diff:r[3], ex:r[4], level:r[5]}))}; },
   fieldOf(w){ const k = String(w || '').trim().toLowerCase(); return (DATA.fields || []).filter(f => fieldMembers(f[0]).some(r => r[1].toLowerCase() === k)).map(f => { const r = fieldMembers(f[0]).find(x => x[1].toLowerCase() === k); return {field:f[0], area:f[1], entry:{word:r[1], pos:r[2], diff:r[3], ex:r[4], level:r[5]}}; }); },
   antonyms(w){ const k = String(w || '').trim().toLowerCase(); const rows = DATA.antonyms || []; return (k ? rows.filter(r => r[0].toLowerCase() === k || r[1].toLowerCase() === k) : rows).map(r => ({a:r[0], b:r[1], note:r[2], ex:r[3], level:r[4]})); },

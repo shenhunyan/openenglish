@@ -27,7 +27,7 @@ _cefr = json.load(io.open(os.path.join(SRC, 'CEFR词表.json'), encoding='utf-8'
 _cefr_rows = sum(len(v) for v in _cefr['words'].values())
 
 payload = {
-    'meta': {'ver': 'v1.7', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v1.8', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'combos': 语音.COMBOS,
