@@ -629,6 +629,10 @@ chk("data-me-hist-del" in html and 'id="me-hist-clean"' in html and '去错题�
 chk('guess: window.__guess ? window.__guess : null' in html or 'guess: window.__guess' in html, 'v1.12：返回导航快照包含在线作答状态')
 chk('const SHARED = new Set(' in html and 'const seenW = new Map();' in html and 'excludeGSet' in html and 'paperScopeSeenG' in html, 'v1.12：同一份卷内词池类题型共享去重 + 跨份按词级 g 去重')
 chk('items.map(q => ({q:q.q, tid:q.tid || \'\', g:q.g || \'\'' in html or "rec.items = (items || []).map(q => ({q:q.q, tid:q.tid || '', g:q.g || ''" in html, 'v1.12：组卷历史记录保存题目对象（q/tid/g/word/选项）供跨份去重')
+chk('function paperCoverage(' in html and 'function covGrammarUniverse' in html and 'function covNumFromMode' in html and 'function paperCoverHtml' in html and 'function renderPaperCover' in html, 'v1.13：覆盖出卷引擎（知识点全集 / 未覆盖计算 / 自动份数 / 分析面板）存在')
+chk('p-batchmode' in html and '覆盖全部知识点' in html and 'id="p-cover-scope"' in html and 'id="p-cover-types"' in html and '整本教材（全部单元' in html and 'id="p-cover"' in html, 'v1.13：组卷台「按份数 / 覆盖全部知识点」模式与覆盖范围 / 覆盖知识点下拉')
+chk("if(type === 'book' && cfg.unit === 'ALL')" in html or "cfg.unit === 'ALL'" in html, 'v1.13：整册（全部单元）范围值支持')
+chk('function scopeUnitKeys' in html and 'function paperScopeSeenKeyG' in html and 'function coverScopeKeyGet' in html and 'batchSeenQ' in html and 'batchSeenG' in html, 'v1.13：整册覆盖按单元拆分 / 本批跨单元去重')
 # 数据口径核验（与 paperScope 同口径）
 _sw8 = D['stage_words']
 chk(sum(1 for r in _sw8 if r[4] == 8) == 483 and sum(1 for r in _sw8 if (r[6] & 1)) == 1962 and sum(1 for r in _sw8 if (r[6] & 2)) == 3737, '学段初一 483 词 / 中考词表 1962 / 高考词表 3737')

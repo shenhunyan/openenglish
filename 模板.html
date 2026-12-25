@@ -2104,9 +2104,11 @@ function paperScope(cfg){
     const bks = paperBookList(cfg.bstage || '');
     const book = bks.find(b => b.id === cfg.book) || bks[0] || (DATA.textbook || [])[0];
     if(book){
-      const wantUnit = (cfg.unit && (book.units || []).some(u => u[0] === cfg.unit)) ? cfg.unit : '';
+      const wantUnit = (cfg.unit === 'ALL') ? '__ALL__' : ((cfg.unit && (book.units || []).some(u => u[0] === cfg.unit)) ? cfg.unit : '');
       const words = [];
-      (book.units || []).forEach(u => { if(!wantUnit || u[0] === wantUnit) (u[1] || []).forEach(w => words.push(w)); });
+      (book.units || []).forEach(u => { if(u[0] === wantUnit || !wantUnit || wantUnit === '__ALL__') (u[1] || []).forEach(w => words.push(w)); });
+      // 覆盖模式：整册 + 单元分开统计
+      const wholeBook = !wantUnit;
       const idx = paperStageRowIndex();
       pool = Array.from(new Set(words)).map(w => {
         const r = idx.get(w) || (coIndex().find(w) ? {word:w} : null);
@@ -2116,7 +2118,8 @@ function paperScope(cfg){
       });
       const si = STAGE_IDX[book.stage];
       gset = si != null ? paperGsetFromStageIdx(si) : new Set(['小学','初中','高中']);
-      label = '教材：' + txtBook(book.name) + ' · ' + (wantUnit || '整册') + ' · ' + pool.length + ' 词';
+      label = '教材：' + txtBook(book.name) + ' · ' + (wantUnit === '__ALL__' ? '整册（全部单元）' : (wantUnit || '整册')) + ' · ' + pool.length + ' 词';
+      note = (wantUnit === '__ALL__' || wholeBook) ? '覆盖整册 ' + (book.units || []).length + ' 个单元的全部词与语法点（按单元顺序出卷）' : '可勾选多个单元；不勾选则整册全部单元';
     }
   } else if(type === 'exam'){
     const key = (cfg.exam && EXAM_KEYS.indexOf(cfg.exam) >= 0) ? cfg.exam : 'gk';
@@ -2194,7 +2197,7 @@ function paperUnitOptions(bookId, sel){
   const book = (DATA.textbook || []).find(b => b.id === bookId) || (DATA.textbook || [])[0];
   if(!book) return '<option value="">整册</option>';
   const total = (book.units || []).reduce((a, u) => a + (u[1] || []).length, 0);
-  let o = '<option value=""' + (!sel ? ' selected' : '') + '>整册（全部单元 · ' + total + ' 词）</option>';
+  let o = '<option value="ALL"' + ((sel === 'ALL' || !sel) ? ' selected' : '') + '>整册（全部单元 · ' + total + ' 词）</option>';
   (book.units || []).forEach(u => { o += '<option value="' + esc(u[0]) + '"' + (sel === u[0] ? ' selected' : '') + '>' + esc(u[0]) + '（' + (u[1] || []).length + ' 词）</option>'; });
   return o;
 }
@@ -2286,7 +2289,7 @@ function buildPaper(cfg){
           if(cand.tid && SHARED.has(cand.tid) && cand.word) seenW.set(cand.word, cand.tid);
           if(cand.g) seenG.add(cand.g);
           return {q: cand.q, opts: o.opts, a: o.a, ans: String(cand.ans),
-                  type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || ''};
+                  type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || '', unit: (cfg.unit || '')};
         }
         return null;
       };
@@ -2516,9 +2519,13 @@ function paperSeenHint(cfg){
   return '当前范围已出过 ' + seen.size + ' 题（词池 ' + size + ' 词）；再出卷会自动避开这些题。';
 }
 function paperBatchWizard(){
-  const num = Math.max(1, Math.min(10, +($('#p-batch') && $('#p-batch').value) || 3));
-  PAPER_CFG.batchN = num;
   paperReadScope();
+  const coverMode = (PAPER_CFG.batchMode === 'cover');
+  const nm = covNumFromMode();
+  const num = nm.num;
+  PAPER_CFG.batchN = num;
+  PAPER_CFG.batchMode = coverMode ? 'cover' : 'num';
+  if(coverMode) PAPER_CFG.batchNeed = nm.need;
   PAPER_CFG.g = Array.from(document.querySelectorAll('.p-gcb')).filter(el => el.checked).map(el => el.value);
   if(!PAPER_CFG.g.length) PAPER_CFG.g = ['小学','初中','高中'];
   PAPER_CFG.word = '';
@@ -2531,21 +2538,44 @@ function paperBatchWizard(){
   const baseSeed = PAPER_CFG.seed || String(Math.floor(Math.random() * 1e9));
   PAPER_CFG.seed = baseSeed;
   if($('#p-seed')) $('#p-seed').value = baseSeed;
-  // 连续出卷：按同范围 + 题型的累积已出题去重，先导出的第一份写入排除池，后续继续累积
-  const exclude = new Set(paperScopeSeen(PAPER_CFG));
-  const scoped = paperScope(PAPER_CFG);
-  const poolSize = (scoped.pool || []).length;
+  // 覆盖模式：整本教材 → 按单元逐份展开（每单元独立去重、不抢别的单元词）
+  let coverUnits = [];
+  if(coverMode && (PAPER_CFG.coverKey || 'cur') === 'unit'){
+    const bk = (DATA.textbook || []).find(b => b.id === (PAPER_CFG.book || '')) || (DATA.textbook || [])[0];
+    if(bk) coverUnits = (bk.units || []).map(u => ({book:bk.id, unit:u[0], label:txtBook(bk.name) + ' · ' + u[0], scopeKey:'bk:' + bk.id + '|' + u[0]}));
+  }
   const out = [];
   let totalExcluded = 0;
+  const batchSeenQ = new Set(), batchSeenG = new Set();
+  const origUnit = PAPER_CFG.unit, origBook = PAPER_CFG.book, origStage = PAPER_CFG.stage;
   for(let b = 0; b < num; b++){
-    PAPER_CFG.exclude = Array.from(exclude);
-    PAPER_CFG.excludeG = Array.from(paperScopeSeenG(PAPER_CFG));
+    let unitLabel = '';
+    if(coverUnits.length){
+      const u = coverUnits[b % coverUnits.length];
+      unitLabel = u.label;
+      PAPER_CFG.scopeType = 'book'; PAPER_CFG.book = u.book; PAPER_CFG.unit = u.unit; PAPER_CFG.bstage = '';
+    }
+    // 覆盖整册模式：排除集合 = 该单元已出题 + 全部单元已出题（整册不允许跨单元重复词）
+    let exclSet = new Set(paperScopeSeenKey(paperScopeKey(PAPER_CFG)));
+    let exclG = new Set(paperScopeSeenKeyG(paperScopeKey(PAPER_CFG)));
+    if(!coverUnits.length && PAPER_CFG.scopeType === 'book' && PAPER_CFG.unit === 'ALL'){
+      const bk0 = (DATA.textbook || []).find(b => b.id === (PAPER_CFG.book || '')) || (DATA.textbook || [])[0];
+      if(bk0) (bk0.units || []).forEach(u => {
+        const k = 'bk:' + bk0.id + '|' + u[0];
+        paperScopeSeenKey(k).forEach(q => exclSet.add(q));
+        paperScopeSeenKeyG(k).forEach(g => exclG.add(g));
+      });
+    }
+    batchSeenQ.forEach(q => exclSet.add(q));
+    batchSeenG.forEach(g => exclG.add(g));
+    PAPER_CFG.exclude = Array.from(exclSet);
+    PAPER_CFG.excludeG = Array.from(exclG);
     PAPER_CFG.batch = b + 1;
     PAPER_CFG._excl = 1;
     PAPER_CFG.seed = baseSeed + '+' + (b + 1);
     const items = buildPaper(PAPER_CFG);
     totalExcluded += (items.paperDone && items.paperDone.excluded) || 0;
-    items.forEach(q => exclude.add(q.q));
+    items.forEach(q => { batchSeenQ.add(q.q); if(q.g) batchSeenG.add(q.g); if(q.word && q.tid && (q.tid === 'meaning' || q.tid === 'cnmatch' || q.tid === 'spell' || q.tid === 'ipa' || q.tid === 'pos')){ batchSeenG.add('m:' + q.word); batchSeenG.add('w:' + q.word); } });
     const pc = JSON.parse(JSON.stringify(PAPER_CFG));
     window.__paper = items;
     window.__paperCfg = JSON.parse(JSON.stringify(PAPER_CFG));
@@ -2554,27 +2584,35 @@ function paperBatchWizard(){
     window.__paperCfg.record = JSON.parse(JSON.stringify(PAPER_CFG));
     learnLogAddPaper(items, Object.assign({}, items.paperDone || {}, {title:PAPER_CFG.title, batch:b + 1}));
     const rec = LEARN.papers[0];
-    out.push({title:(rec && rec.title) || (PAPER_CFG.title + ' · 第 ' + (b + 1) + ' 份'), html:paperToHtml(items, pc, false), n:items.length});
+    out.push({title:(rec && rec.title) || (PAPER_CFG.title + ' · 第 ' + (b + 1) + ' 份'), label:(unitLabel ? unitLabel + ' · ' : '') + '第 ' + (b + 1) + ' 份', html:paperToHtml(items, pc, false), n:items.length});
   }
+  // 恢复用户原来的范围设置（整册 / 单元由 coverUnits 临时切换）
+  if(coverUnits.length){ PAPER_CFG.scopeType = 'book'; PAPER_CFG.book = origBook; PAPER_CFG.unit = origUnit; PAPER_CFG.bstage = ''; }
+  const scoped = paperScope(PAPER_CFG);
+  const poolSize = (scoped.pool || []).length;
   window.__batch = out;
   window.__paperCfg = JSON.parse(JSON.stringify(PAPER_CFG));
   window.__paperCfg.cfg = JSON.parse(JSON.stringify(PAPER_CFG));
   window.__paperCfg.type = 'batch';
   window.__paperCfg.record = JSON.parse(JSON.stringify(PAPER_CFG));
   window.__paperCfg.excluded = totalExcluded;
+  const covAfter = coverMode ? paperCoverage(paperCoverageCfg()) : null;
   const wrap = $('#p-out');
   if(wrap){
-    let h = '<div class="card no-print" style="margin-bottom:10px"><b>连续出卷完成</b>：共 ' + num + ' 份，同码递增（' + esc(baseSeed) + '+1 … +' + num + '），同一范围已出过 ' + paperScopeSeen(PAPER_CFG).size + ' 题，本次每份都避开前面所有已出题；每份已记入「学习记录」，可在组卷台按组卷码复现。</div>';
-    out.forEach((it, i) => { h += '<div class="card" style="margin-bottom:10px"><div class="no-print" style="font-size:12px;color:#5f5a50;margin-bottom:4px">第 ' + (i + 1) + ' 份 · ' + esc(it.title) + ' · ' + it.n + ' 题</div>' + it.html + '</div>'; });
+    const covLine = covAfter ? ('覆盖情况：已覆盖 <b>' + covAfter.done + '</b> / <b>' + covAfter.all + '</b> 个知识点，' + (covAfter.remaining ? '还差 <b>' + covAfter.remaining + '</b> 个（约再出 ' + covAfter.needPapers + ' 份可覆盖完）' : '<b style="color:#1f5a7a">全部覆盖完成</b>')) : '';
+    let h = '<div class="card no-print" style="margin-bottom:10px"><b>' + (coverMode ? '覆盖出卷完成' : '连续出卷完成') + '</b>：共 ' + num + ' 份，同码递增（' + esc(baseSeed) + '+1 … +' + num + '），同一范围已出过 ' + paperScopeSeen(PAPER_CFG).size + ' 题，本次每份都避开前面所有已出题' + (covLine ? '；' + covLine : '') + '；每份已记入「学习记录」，可在组卷台按组卷码复现。</div>';
+    out.forEach((it, i) => { h += '<div class="card" style="margin-bottom:10px"><div class="no-print" style="font-size:12px;color:#5f5a50;margin-bottom:4px">' + esc(it.label || ('第 ' + (i + 1) + ' 份')) + ' · ' + esc(it.title) + ' · ' + it.n + ' 题</div>' + it.html + '</div>'; });
     h += '<div class="card no-print" style="font-size:12px;color:#5f5a50">连续出卷共 ' + num + ' 份；每份已记入「学习记录」（含组卷码），下次同范围出卷会自动避开这些题。要学生在线作答，请用「生成」出单份卷后点「在线作答」。</div>';
     wrap.innerHTML = h;
   }
-  const pm = $('#p-msg'); if(pm) pm.textContent = '已连续生成 ' + num + ' 份 · ' + paperScope(PAPER_CFG).label + ' · 同范围已出 ' + paperScopeSeen(PAPER_CFG).size + ' 题，后续出卷自动避开';
+  const pm = $('#p-msg'); if(pm) pm.textContent = (coverMode ? '已按覆盖模式生成 ' : '已连续生成 ') + num + ' 份 · ' + paperScope(PAPER_CFG).label + (coverMode && covAfter ? ' · 已覆盖 ' + covAfter.done + '/' + covAfter.all + ' 个知识点' : '') + ' · 同范围后续出卷自动避开';
   const toast = document.getElementById('toast') || (() => { const t = document.createElement('div'); t.id = 'toast'; t.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1c1b19;color:#fff;font-size:13px;padding:8px 16px;border-radius:8px;z-index:99;box-shadow:0 4px 16px rgba(0,0,0,.2)'; document.body.appendChild(t); return t; })();
-  toast.textContent = '已连续生成 ' + num + ' 份（' + paperScope(PAPER_CFG).label + '）';
+  toast.textContent = (coverMode ? '已按覆盖模式生成 ' : '已连续生成 ') + num + ' 份（' + paperScope(PAPER_CFG).label + '）';
   clearTimeout(window.__batchToastT); window.__batchToastT = setTimeout(() => { toast.style.display = 'none'; }, 3200); toast.style.display = 'block';
   const sm = $('#p-seen'); if(sm) sm.textContent = '当前范围已出过 ' + paperScopeSeen(PAPER_CFG).size + ' 题（词池 ' + poolSize + ' 词）；再出卷会自动避开这些题。';
+  renderPaperCover();
 }
+
 VIEWS.paper = function(){
   const n = PAPER_CFG.n || 10;
   let stype = PAPER_CFG.scopeType || 'stage';
@@ -2618,10 +2656,29 @@ VIEWS.paper = function(){
       return '<div style="display:flex;flex-wrap:wrap;gap:6px 10px;margin:3px 0"><span class="pill">' + g + '</span>' +
         ids.map(id => '<label style="font-size:12.5px;display:inline-flex;gap:3px;align-items:center"><input type="checkbox" class="p-tcb" value="' + id + '"' + (PAPER_CFG.types && PAPER_CFG.types[id] ? ' checked' : '') + '>' + PAPER_TYPES[id].n + '</label>').join('') + '</div>';
     }).join('') + '</div>';
+  const covMode = (PAPER_CFG.batchMode === 'cover') ? 'cover' : 'num';
   h += '<div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 4px">' +
-    '<label style="font-size:12.5px;color:#5f5a50">连续出卷 <input id="p-batch" type="number" min="1" max="10" value="' + esc(String(PAPER_CFG.batchN || 3)) + '" style="width:56px;font-family:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;margin:0 4px"> 份（同码递增，每份避开之前出过的题）</label>' +
-    '<button class="qbtn gh" id="p-batch-go">连续出卷</button>' +
-    '<span id="p-seen" style="font-size:11.5px;color:#8a8578"></span></div>';
+    '<span style="font-size:12.5px;color:#5f5a50">连续出卷方式：</span>' +
+    '<label style="font-size:12.5px;color:#3a3733"><input type="radio" name="p-batchmode" class="p-bmode" value="num"' + (covMode === 'num' ? ' checked' : '') + '> 按份数</label>' +
+    '<label style="font-size:12.5px;color:#3a3733"><input type="radio" name="p-batchmode" class="p-bmode" value="cover"' + (covMode === 'cover' ? ' checked' : '') + '> <b>覆盖全部知识点</b>（范围内词 + 语法，未选则全部；自动算份数）</label>' +
+    '<label id="p-batch-wrap" style="font-size:12.5px;color:#5f5a50;' + (covMode === 'cover' ? 'display:none' : '') + '">出卷份数 <input id="p-batch" type="number" min="1" max="10" value="' + esc(String(PAPER_CFG.batchN || 3)) + '" style="width:56px;font-family:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;margin:0 4px"> 份（同码递增，每份避开之前出过的题）</label>' +
+    '<button class="qbtn" id="p-batch-go">连续出卷</button>' +
+    '<span id="p-seen" style="font-size:11.5px;color:#8a8578"></span></div>' +
+   '<div id="p-cover-opt" class="no-print" style="margin:0 0 8px;font-size:12.5px;color:#5f5a50;display:' + (covMode === 'cover' ? 'flex' : 'none') + ';flex-wrap:wrap;gap:12px;align-items:center">' +
+      '<label>覆盖范围<select id="p-cover-scope">' +
+        '<option value="cur"' + ((PAPER_CFG.coverKey || 'cur') === 'cur' ? ' selected' : '') + '>当前组卷范围</option>' +
+        '<option value="unit"' + ((PAPER_CFG.coverKey || 'cur') === 'unit' ? ' selected' : '') + '>整本教材（全部单元 · 按单元顺序）</option>' +
+        '<option value="stage"' + ((PAPER_CFG.coverKey || 'cur') === 'stage' ? ' selected' : '') + '>整个年级 / 学段（全部词 + 语法点）</option>' +
+        '<option value="all"' + ((PAPER_CFG.coverKey || 'cur') === 'all' ? ' selected' : '') + '>全部阶段（19,543 词）</option>' +
+      '</select></label>' +
+      '<label>覆盖知识点<select id="p-cover-types">' +
+        '<option value="all"' + ((PAPER_CFG.coverTypes || 'all') === 'all' ? ' selected' : '') + '>全部（词 + 语法 · 默认全选）</option>' +
+        '<option value="words"' + ((PAPER_CFG.coverTypes || 'all') === 'words' ? ' selected' : '') + '>只覆盖单词</option>' +
+        '<option value="grammar"' + ((PAPER_CFG.coverTypes || 'all') === 'grammar' ? ' selected' : '') + '>只覆盖语法 / 短语 / 句型</option>' +
+      '</select></label>' +
+      '<span id="p-cover-hint" style="color:#8a8578;font-size:11.5px">不选时默认全部；之后再加卷会累计去重</span>' +
+    '</div>' +
+    '<div id="p-cover" class="card no-print" style="margin:4px 0 8px;font-size:12.5px;color:#3a3733;line-height:1.9;' + (covMode === 'cover' ? '' : 'display:none') + '"></div>';
   h += '<div class="pbar"><button class="qbtn" id="p-gen">生成</button>' +
     '<button class="qbtn gh" id="p-copy">复制文本</button>' +
     '<button class="qbtn gh" id="p-copy-key">复制含答案</button>' +
@@ -2864,7 +2921,7 @@ function paperScopeKey(cfg){
   cfg = cfg || {};
   const t = cfg.scopeType || 'all';
   if(t === 'stage') return 'st:' + (cfg.stage || 'j1');
-  if(t === 'book') return 'bk:' + (cfg.book || '') + '|' + (cfg.unit || '');
+  if(t === 'book') return 'bk:' + (cfg.book || '') + '|' + (cfg.unit || 'ALL');
   if(t === 'exam') return 'ex:' + (cfg.exam || 'gk');
   if(t === 'cefr') return 'cf:' + (cfg.cefr || 'B1');
   if(t === 'comp') return 'cp:' + (cfg.comp || 'pet');
@@ -2879,16 +2936,194 @@ function paperPoolSize(cfg){
   const sc = paperScope(cfg);
   return (sc.pool || []).length;
 }
-function paperScopeSeenG(cfg){
-  const k = paperScopeKey(cfg);
+function paperScopeSeenKey(k){
   const set = new Set();
+  const keys = scopeUnitKeys(k);
   (LEARN.papers || []).forEach(r => {
-    if(r && r.items && r.cfg && paperScopeKey(r.cfg) === k) r.items.forEach(q => {
+    if(r && r.items && r.cfg && keys.indexOf(paperScopeKey(r.cfg)) >= 0) r.items.forEach(q => set.add(typeof q === 'string' ? q : (q && q.q) || ''));
+  });
+  return set;
+}
+function scopeUnitKeys(k){
+  // 'bk:bookId|ALL' → 该册所有单元的键
+  const m = /^bk:([^|]+)\|ALL$/.exec(k || '');
+  if(!m) return [k];
+  const bk = (DATA.textbook || []).find(b => b.id === m[1]);
+  if(!bk) return [k];
+  return (bk.units || []).map(u => 'bk:' + bk.id + '|' + u[0]);
+}
+function paperScopeSeenKeyG(k){
+  const set = new Set();
+  const keys = scopeUnitKeys(k);
+  (LEARN.papers || []).forEach(r => {
+    if(r && r.items && r.cfg && keys.indexOf(paperScopeKey(r.cfg)) >= 0) r.items.forEach(q => {
       if(q && q.g) set.add(q.g);
       if(q && q.word && q.tid && (q.tid === 'meaning' || q.tid === 'cnmatch' || q.tid === 'spell' || q.tid === 'ipa' || q.tid === 'pos')){ set.add('m:' + q.word); set.add('w:' + q.word); }
     });
   });
   return set;
+}
+function coverScopeKeyGet(v, cfg){
+  v = v || 'cur';
+  cfg = cfg || paperCoverageCfg();
+  if(v === 'stage') return 'st:' + (cfg.stage || 'j1');
+  if(v === 'unit') return 'bk:' + (cfg.book || '') + '|ALL';
+  if(v === 'all') return 'as';
+  return paperScopeKey(cfg);
+}
+function paperScopeSeenG(cfg){
+  return paperScopeSeenKeyG(paperScopeKey(cfg));
+}
+/* ---------- 覆盖出卷（v1.13）：把范围里的知识点拆成条目，系统自动算需要几份、每份考哪些 ---------- */
+function covNumFromMode(){
+  const m = (PAPER_CFG.batchMode || 'num');
+  if(m === 'cover'){
+    const cov = coverCoverage();
+    const caps = [1,2,3,4,5,6,8,10,12,15,20,24,30,40,50,60,80,100];
+    const want = Math.max(1, Math.min(80, cov.needPapers));
+    let best = 1; for(let i = 0; i < caps.length; i++){ if(caps[i] <= want) best = caps[i]; }
+    return {num: best, need: want, cov: cov};
+  }
+  return {num: Math.max(1, Math.min(10, +($('#p-batch') && $('#p-batch').value) || 3)), need: 0, cov: null};
+}
+function covIsGrammarType(t){ return ['meaning','cnmatch','spell','ipa','pos','sensemean','third','verb','phrase','confuse','tense','prep','clausetype','senttype','functype','pattype','phrasematch','collocmean','collocfill','sentxform'].indexOf(t) >= 0; }
+function covGrammarUniverse(cfg){
+  // 该范围题库中「语法 / 句型 / 短语 / 搭配」类知识点全集（key 唯一）
+  const sc = paperScope(cfg); const gset = sc.gset || new Set(['小学','初中','高中']);
+  const types = cfg.types || {};
+  const want = t => types[t];
+  const uni = [];
+  const seen = new Set();
+  const add = (tid, key, label, count, extra) => {
+    if(!want(tid)) return;
+    const k = tid + '|' + key;
+    if(seen.has(k)) return; seen.add(k);
+    uni.push(Object.assign({tid:tid, key:key, g:k, label:label}, extra || {}));
+  };
+  const basicTenses = ['一般现在时','一般过去时','一般将来时','现在进行时','现在完成时'];
+  const tenseRows = gset.has('高中') ? DATA.tenses : (gset.has('初中') ? DATA.tenses.filter(t => t[5] === '初中') : DATA.tenses.filter(t => basicTenses.indexOf(t[0]) >= 0));
+  tenseRows.forEach(t => {
+    let n = 0; String(t[4]).split('｜').forEach(ex => { if(ex.trim()) n++; });
+    add('tense', t[0], '时态：' + t[0] + '（' + (n || 1) + ' 例）', n || 1);
+  });
+  const phOk = p => gset.has('高中') || p[2] === '初中' || gset.has(p[2]);
+  if(want('phrase')) DATA.phrases.filter(phOk).forEach(p => add('phrase', p[0], '短语：' + p[0] + ' — ' + p[1], 1));
+  if(want('phrasematch')) DATA.phrases.filter(p => gset.has('高中') || gset.has('初中') || p[2] === '初中').forEach(p => add('phrasematch', p[0], '中文选短语：' + p[1] + ' → ' + p[0], 1));
+  if(want('confuse')) DATA.confuse.forEach(c => { const nm = c[1] === c[2] ? c[1] : (c[1] + ' / ' + c[2]); add('confuse', nm, '易混词：' + nm, 1); });
+  if(want('clausetype')) DATA.clause_q.forEach(r => add('clausetype', r[0], '从句类型：' + r[0], 1));
+  if(want('senttype')) DATA.sent_q.forEach(r => add('senttype', r[0], '句子结构：' + r[0], 1));
+  if(want('functype')) DATA.func_q.forEach(r => add('functype', r[0], '句子用途：' + r[0], 1));
+  if(want('pattype')) DATA.pattern_q.forEach(r => add('pattype', r[0], '特殊句式：' + r[0], 1));
+  if(want('sentxform')) (DATA.convert || []).forEach(r => add('sentxform', r[0] + '|' + r[1], '句型转换：' + r[0] + ' → ' + r[1], 1));
+  if(want('prep')) DATA.prep_colloc.filter(r => gset.has('高中') || r[3] === '初中' || gset.has(r[3])).forEach(r => add('prep', r[0], '介词搭配：' + r[0] + '（' + r[2] + '）', 1));
+  if(want('verb')) DATA.verbs.filter(v => gset.has('高中') || gset.has('初中') || (DATA.basic_verbs || []).indexOf(v[0]) >= 0).forEach(v => add('verb', v[0], '不规则动词：' + v[0] + ' — ' + v[1] + ' — ' + v[2], 1));
+  const clSeen = new Set();
+  if(want('collocmean') || want('collocfill')) [DATA.verb_colloc, DATA.adj_colloc, DATA.noun_colloc].forEach(gs => gs.forEach(g => g[3].forEach(r => {
+    if(r[0] && r[1] && !String(r[0]).includes('...') && !clSeen.has(r[0])){ clSeen.add(r[0]);
+      if(want('collocmean')) add('collocmean', r[0], '搭配选义：' + r[0] + ' — ' + r[1], 1);
+      if(want('collocfill')) add('collocfill', r[0], '搭配补全：' + r[1] + ' → ' + r[0], 1);
+    }
+  })));
+  return uni;
+}
+function covPoolWords(cfg){
+  // 该范围的词（教材整册模式 = 全部单元词）
+  const sc = paperScope(cfg);
+  return (sc.pool || []).map(r => r[0]);
+}
+function paperCoverage(cfg, opts){
+  // 算出：范围内全部知识点（词 + 语法）→ 已覆盖多少 → 还差几份卷
+  opts = opts || {};
+  cfg = Object.assign({}, cfg || paperCoverageCfg());
+  const scopeKey = opts.scopeKey || paperScopeKey(cfg);
+  const sc = paperScope(cfg);
+  const pool = covPoolWords(cfg);
+  const seenG = paperScopeSeenKeyG(scopeKey);
+  const wantTypes = cfg.types || {};
+  const ctype = opts.coverTypes || cfg.coverTypes || PAPER_CFG.coverTypes || 'all';
+  const wordTids = ['meaning','cnmatch','spell','ipa','pos','sensemean','third'];
+  const wantWords = ctype !== 'grammar' && wordTids.some(t => wantTypes[t]);
+  const wantGram = ctype !== 'words';
+  const wordDone = pool.filter(w => seenG.has('m:' + w) || seenG.has('w:' + w));
+  const wordUndone = pool.filter(w => !(seenG.has('m:' + w) || seenG.has('w:' + w)));
+  const gUni = wantGram ? covGrammarUniverse(cfg) : [];
+  const gDone = gUni.filter(x => seenG.has(x.g));
+  const gUndone = gUni.filter(x => !seenG.has(x.g));
+  const n = Math.max(1, +cfg.n || 10);
+  // 覆盖预算：全部未覆盖知识点（词 + 语法）按每份 n 题估算（去重计数，1 知识点约 1 题）
+  const remaining = (wantWords ? wordUndone.length : 0) + gUndone.length;
+  const needPapers = Math.max(1, Math.ceil(remaining / n));
+  const all = (wantWords ? pool.length : 0) + gUni.length;
+  const doneAll = (wantWords ? wordDone.length : 0) + gDone.length;
+  return {scope:sc, pool:pool.length, words:{total:pool.length, done:wordDone.length, undone:wordUndone.length, want:wantWords, undoneSample:wordUndone.slice(0, 8)}, grammar:{total:gUni.length, done:gDone.length, undone:gUndone.length, uni:gUni, undoneList:gUndone.slice(0, 8).map(x => x.label)}, remaining:remaining, needPapers:needPapers, all:all, done:doneAll, n:n};
+}
+function coverCoverage(){
+  const cfg = paperCoverageCfg();
+  const v = PAPER_CFG.coverKey || 'cur';
+  const base = Object.assign({}, cfg);
+  if(v === 'stage'){ base.scopeType = 'stage'; }
+  else if(v === 'unit'){ base.scopeType = 'book'; base.unit = 'ALL'; base.bstage = ''; }
+  else if(v === 'all'){ base.scopeType = 'allStage'; }
+  const ct = PAPER_CFG.coverTypes || 'all';
+  const key = coverScopeKeyGet(v, cfg);
+  return paperCoverage(base, {scopeKey:key, coverTypes:ct});
+}
+function coverGetKey(){
+  const sel = $('#p-cover-scope'); if(!sel) return PAPER_CFG.coverKey || '';
+  const v = sel.value;
+  if(v === 'stage') return 'st:' + (PAPER_CFG.stage || 'j1');
+  if(v === 'unit') return 'bk:' + (PAPER_CFG.book || '') + '|ALL';
+  if(v === 'all') return 'as';
+  return paperScopeKey(PAPER_CFG);
+}
+function paperCoverHtml(cov){
+  cov = cov || paperCoverage(paperCoverageCfg());
+  const w = cov.words, g = cov.grammar;
+  let h = '<div><b>覆盖分析</b>　范围：' + esc(cov.scope.label) + '　·　每份 ' + cov.n + ' 题</div>';
+  h += '<div style="margin-top:2px">' +
+    (w.want ? '词：<b>' + w.total + '</b> 词 · 已出过 <b>' + w.done + '</b> · 未覆盖 <b>' + w.undone + '</b>　' : '') +
+    (g.total ? '语法 / 短语 / 句型 / 搭配：<b>' + g.total + '</b> 个知识点 · 已出过 <b>' + g.done + '</b> · 未覆盖 <b>' + g.undone + '</b>' : '<span style="color:#8a8578">（当前所选题型只有词汇类，无语法知识点）</span>') +
+    '</div>';
+  h += '<div style="margin-top:2px">共 <b>' + cov.all + '</b> 个知识点，已覆盖 <b>' + cov.done + '</b>，未覆盖 <b>' + cov.remaining + '</b>；按每份 ' + cov.n + ' 题估算，<b style="color:#1f5a7a">需要 ' + cov.needPapers + ' 份卷</b> 才能覆盖全部未覆盖知识点（已出过的会自动跳过，不会重复）。</div>';
+  const sample = (w.want ? w.undoneSample || [] : []).concat((g.undoneList || []).slice(0, 12));
+  if(sample.length) h += '<div style="margin-top:2px;color:#5f5a50">未覆盖示例：' + sample.slice(0, 16).map(x => esc(x)).join('、') + (cov.remaining > 16 ? ' …' : '') + '</div>';
+  h += '<div style="margin-top:2px;color:#8a8578;font-size:11.5px">点「连续出卷」后，系统按单元顺序自动生成并去重（同一范围累计避开全部已出题，之后再加卷继续累计）。</div>';
+  return h;
+}
+function paperCoverageDisplay(){
+  // 显示用：按「覆盖范围」下拉计算
+  const opt = $('#p-cover-scope');
+  const v = opt ? opt.value : (PAPER_CFG.coverKey || 'cur');
+  PAPER_CFG.coverKey = v;
+  const ct = $('#p-cover-types'); if(ct) PAPER_CFG.coverTypes = ct.value;
+  const cov = coverCoverage();
+  if(v === 'unit'){
+    const bk = (DATA.textbook || []).find(b => b.id === (PAPER_CFG.book || '')) || (DATA.textbook || [])[0];
+    if(bk){
+      const base = paperCoverageCfg();
+      const rows = (bk.units || []).map(u => {
+        const sub = paperCoverage(Object.assign({}, base, {scopeType:'book', book:bk.id, unit:u[0], bstage:''}), {scopeKey:'bk:' + bk.id + '|' + u[0], coverTypes:(PAPER_CFG.coverTypes || 'all')});
+        return unitDisplayName(u[0]) + '：' + sub.words.undone + ' 词' + (sub.grammar.undone ? ' + ' + sub.grammar.undone + ' 语法点' : '') + '（' + sub.needPapers + ' 份）';
+      });
+      cov.unitRows = rows;
+      cov.bookName = bk.name;
+    }
+  }
+  return cov;
+}
+function unitDisplayName(u){ return String(u || '').replace(/^StarterUnit/i, 'Starter Unit ').replace(/^Unit/i, 'Unit ').replace(/^WelcomeUnit/i, 'Welcome Unit'); }
+function renderPaperCover(){
+  const box = $('#p-cover'); if(!box) return;
+  if((PAPER_CFG.batchMode || 'num') !== 'cover'){ box.style.display = 'none'; const o = $('#p-cover-opt'); if(o) o.style.display = 'none'; return; }
+  box.style.display = '';
+  const o = $('#p-cover-opt'); if(o) o.style.display = 'flex';
+  const cov = paperCoverageDisplay();
+  let h = paperCoverHtml(cov);
+  if(cov.unitRows) h += '<div style="margin-top:4px;font-size:12px;color:#5f5a50">整册按单元进度（' + esc(txtBook(cov.bookName)) + '）：' + cov.unitRows.map(x => esc(x)).join('；') + '</div>';
+  box.innerHTML = h;
+}
+function paperCoverageCfg(){
+  return {scopeType:PAPER_CFG.scopeType, stage:PAPER_CFG.stage, book:PAPER_CFG.book, unit:PAPER_CFG.unit, bstage:PAPER_CFG.bstage, exam:PAPER_CFG.exam, cefr:PAPER_CFG.cefr, comp:PAPER_CFG.comp, g:PAPER_CFG.g, types:PAPER_CFG.types, n:PAPER_CFG.n, title:PAPER_CFG.title};
 }
 function paperScopeSeen(cfg){
   const k = paperScopeKey(cfg);
@@ -3294,6 +3529,9 @@ function bindView(){
       };
       const bgo = $('#p-batch-go');
       if(bgo) bgo.onclick = paperBatchWizard;
+      const cs = $('#p-cover-scope'), ct = $('#p-cover-types');
+      if(cs) cs.onchange = () => { PAPER_CFG.coverKey = cs.value; renderPaperCover(); };
+      if(ct) ct.onchange = () => { PAPER_CFG.coverTypes = ct.value; renderPaperCover(); };
       const gbtn = $('#p-guess');
       if(gbtn) gbtn.onclick = () => {
         const items = window.__paper || [];
@@ -3313,6 +3551,15 @@ function bindView(){
       $('#p-key').onchange = renderPaper;
       $('#p-print').onclick = () => window.print();
     }
+    document.querySelectorAll('.p-bmode').forEach(r => r.onchange = () => {
+      if(!r.checked) return;
+      PAPER_CFG.batchMode = r.value;
+      try { localStorage.setItem(PAPER_KEY, JSON.stringify(PAPER_CFG)); } catch(err){}
+      const wrapB = $('#p-batch-wrap'), cov = $('#p-cover');
+      if(wrapB) wrapB.style.display = (r.value === 'cover') ? 'none' : '';
+      if(cov){ cov.style.display = (r.value === 'cover') ? '' : 'none'; if(r.value === 'cover') cov.innerHTML = paperCoverHtml(paperCoverage(paperCoverageCfg())); }
+    });
+    renderPaperCover();
     const sm0 = $('#p-seen'); if(sm0) sm0.textContent = paperSeenHint(PAPER_CFG);
     if(window.__paper && window.__paper.length && !window.__batch) renderPaper();
     if(window.__batch && window.__batch.length && $('#p-out')){ /* 连续出卷结果已渲染 */ }

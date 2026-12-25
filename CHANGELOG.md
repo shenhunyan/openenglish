@@ -1,5 +1,23 @@
 # 更新日志 · CHANGELOG
 
+## v1.13 · 2026-12-25 · 覆盖全部知识点出卷（自动算份数 · 按单元逐份 · 默认全选）
+
+**用户要求**：给老师多一个选项——选定某个单元 / 学期 / 年级后连续出卷，直到覆盖对应范围的全部知识点；默认全选该范围出现的所有语法和单词知识点；之后再加卷累计；系统自动算出需要几份卷才能覆盖完，且不重复。
+
+**改动**
+- **覆盖分析引擎**：`covGrammarUniverse(cfg)`（该范围题库内全部语法 / 短语 / 句型 / 搭配知识点，≤125 个）+ `covPoolWords(cfg)`；`paperCoverage(cfg, opts)` 返回 `{scope, pool, words:{total,done,undone,...}, grammar:{total,done,undone,uni}, remaining, needPapers, all, done}`；`paperCoverageCfg()`、`coverCoverage()`、`coverScopeKeyGet()`。
+- **组卷台**：连续出卷方式改为单选 `p-batchmode`「按份数 / **覆盖全部知识点**」；覆盖模式下显示下拉：`#p-cover-scope`（当前组卷范围 / 整本教材（全部单元 · 按单元顺序）/ 整个年级 / 全部阶段）与 `#p-cover-types`（全部 词+语法（默认全选）/ 只覆盖单词 / 只覆盖语法）；`#p-cover` 面板显示已覆盖 / 未覆盖 / **需要几份卷**、未覆盖示例、整册按单元进度行。
+- **范围**：教材「单元」下拉新增 `ALL = 整册（全部单元）`；`paperScope` 的 book 分支支持 `ALL` 并显示单元数；`paperScopeKey` 对整册记为 `bk:id|ALL`；`scopeUnitKeys()` 把整册键展开成各单元键，`paperScopeSeenKey/seenKeyG` 据此合并（「整册」与「单元」互相可见对方已出题）。
+- **向导**：`covNumFromMode()` 覆盖模式自动算份数（1–100 取整数，上限 100）；`paperBatchWizard()` 重写——整本教材按单元逐份展开（第 n 份属于第 n 个单元，循环），本批用 `batchSeenQ/batchSeenG` 跨单元去重，每份独立排除集合（单元自己的 + 本批），结束恢复用户原范围；完成文案回报「已覆盖 X / Y 个知识点」。
+- 题目对象新增 `unit`；`paperScopeSeenG` 改为委托 `paperScopeSeenKeyG`。
+- `构建.py` meta.ver → v1.13；README / 试用手册同步。
+
+**验证**
+- `构建.py` → `index.html`（v1.13，2,992,846 字节）；`node --check` 通过。
+- `检查.py` **501 项全过**（新增 4 项：覆盖引擎 / 模式与下拉 / 整册 ALL / 整册拆分与本批去重）。
+- 无头 Chrome：v1.10 组卷 29 + 迁移 3、v1.11 29、v1.12 19 + 压测 7、v1.13 覆盖 10 + 整册 5 全过；截图核对覆盖分析面板（教材整册 115 词 + 80 语法点，需 20 份）。
+- 线上抽查 v1.13。
+
 ## v1.12 · 2026-12-25 · 连续出卷 / 同范围去重 / 在线作答自动批改
 
 **用户要求**：「老师选定了范围，能连续出卷，或者能调出过去的出卷记录，保证随机出来的题库不会重复。」

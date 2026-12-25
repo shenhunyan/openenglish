@@ -28,7 +28,7 @@ _cefr_rows = sum(len(v) for v in _cefr['words'].values())
 _pa = json.load(io.open(os.path.join(SRC, '音素音频.json'), encoding='utf-8'))
 
 payload = {
-    'meta': {'ver': 'v1.12', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v1.13', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'phoneme_audio': _pa['audio'],
