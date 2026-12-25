@@ -90,6 +90,13 @@
   .fam-pos{color:#6b7f8c;font-size:12px;min-width:64px}
   .fam-zh{flex:1;min-width:150px}
   .tbl tr.cur td{background:#eef7fb}
+  .cefr-tag{display:inline-block;font-family:Consolas,Menlo,monospace;font-size:10.5px;padding:0 5px;border-radius:3px;border:1px solid transparent;white-space:nowrap;line-height:1.6}
+  .cefr-tag.A1{background:#e9f6ec;color:#256b3a;border-color:#cfe8d6}
+  .cefr-tag.A2{background:#e8f3fa;color:#1e5d7d;border-color:#c9e2f0}
+  .cefr-tag.B1{background:#edf0fc;color:#35469b;border-color:#d3daf5}
+  .cefr-tag.B2{background:#f4ecfb;color:#63359a;border-color:#e1d1f2}
+  .cefr-tag.C1{background:#fcf1e3;color:#915015;border-color:#f0d9bd}
+  .cefr-tag.C2{background:#fbe8ec;color:#9b2738;border-color:#f0c9d2}
   .tbrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px;font-size:12.5px;color:#5f5a50}
   .tbu{border:1px solid var(--line);background:#fff;border-radius:8px;padding:3px 9px;font-size:12px;cursor:pointer}
   .tbu:hover{border-color:var(--accent)}
@@ -344,7 +351,7 @@ VIEWS.home = function(){
     '<div class="hh-t">今天要备哪一课？</div>' +
     '<div class="hh-s">按任务进入。数据与页面分离，全部离线可用；查词、筛词、出练习卷、打印学生卷 / 教师卷都不需要联网。</div>' +
     '<div class="home-tasks">' +
-      li('words', '查单词 / 筛词', '分级词库 ' + (DATA.stage_words || []).length + ' 词（学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）· 教材单元 ' + (DATA.textbook || []).length + ' 册 · 每词标考试级别（中高考/四六级/考研/托福雅思/GRE/专四专八）· 精选 ' + DATA.words.length + ' 词') +
+      li('words', '查单词 / 筛词', '分级词库 ' + (DATA.stage_words || []).length + ' 词（学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）· 教材单元 ' + (DATA.textbook || []).length + ' 册 · 每词标考试级别（中高考/四六级/考研/托福雅思/GRE/专四专八）· 精选 ' + DATA.words.length + ' 词 · <b>CEFR 分级</b> ' + Object.keys(DATA.cefr_words || {}).length + ' 词（按词性标 A1–C2）') +
       li('word', '词条页', '点开任意一个词：一词多义（按学段分）· 搭配与短语 · 动词支配结构 · 小品词义项 · 不规则动词 · 易混辨析，一页聚合；已整理 ' + Object.keys(DATA.word_senses || {}).length + ' 个高频多义词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 条义项、' + (DATA.verb_patterns || []).length + ' 条动词结构') +
       li('phon', '语音 · 音标', '26 字母 · 48 音素 · 常见字母组合与拼读规则 · 易混音对比') +
       li('grammar', '语法体系', '句子成分 · 五种基本句型 · 句子结构 · 从句 16 类 · 特殊句式 · 倒装 · 虚拟语气 · 时态 16 式 · 被动 · 非谓语') +
@@ -357,7 +364,7 @@ VIEWS.home = function(){
       li('wordform', '词法 · 构词', '十类词 · 前缀 ' + DATA.prefix.length + ' / 后缀 ' + DATA.suffix.length + ' · 词根 ' + (DATA.roots || []).length + ' 个 / 词族 ' + (DATA.families || []).length + ' 组派生树 · 词缀大全 ' + (DATA.affixes || []).length + ' 条 · 复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词四法') +
       li('confuse', '易混词辨析', (DATA.confuse.length) + ' 组常考辨析：spend/take、say/tell、borrow/lend、used to…') +
       li('phrases', '短语搭配', '短语 ' + DATA.phrases.length + ' 条（7 类：动词 / 介词 / 形容词 / 连词 / 名词 / 副词短语 · 固定句型）+ ' + DATA.phrase_notes.length + ' 组易混用法') +
-      li('exam', '课标 · 竞赛 · 考级', '义教课标 2022 分级词汇 · 高中必修/选必 · 中考 / 高考题型 · 国内外竞赛考级 ' + (DATA.exams || []).length + ' 项（剑桥五级 / 雅思托福 / PETS / 四六级 / 考研 / NEPTS / 外研社杯 / 21 世纪杯 / NECCS…）') +
+      li('exam', '课标 · 竞赛 · 考级', '义教课标 2022 分级词汇 · 高中必修/选必 · 中考 / 高考题型 · 国内外竞赛考级 ' + (DATA.exams || []).length + ' 项（剑桥五级 / 雅思托福 / PETS / 四六级 / 考研 / NEPTS / 外研社杯 / 21 世纪杯 / NECCS…）· CEFR A1–C2 国际分级（' + (DATA.cefr_levels || []).length + ' 级 / 考试对照 ' + (DATA.cefr_exams || []).length + ' 条 / 语法点 ' + (DATA.cefr_grammar || []).length + ' 条 / 词级 ' + Object.keys(DATA.cefr_words || {}).length + ' 词）') +
       li('paper', '出练习卷', '按题型 + 学段 + 题量出卷，学生卷 / 教师卷切换，A4 打印或存 PDF') +
       li('quiz', '自测', '四种题型随机练，作答即判并给解析') +
     '</div></div>';
@@ -374,8 +381,8 @@ VIEWS.home = function(){
 /* ------------------------------------------------------------------ */
 /* 词汇（v0.5：按学习阶段排序的分级词库 1.78 万词 + 343 精选） */
 /* ------------------------------------------------------------------ */
-let WFILT = {tab:'stage', stage:'all', pos:'all', exam:'all', q:'', book:'', unit:''};
-const WTABS = [['stage','分级词库'],['book','教材单元'],['exam','按考试级别'],['compact','精选 ' + DATA.words.length + ' 词']];
+let WFILT = {tab:'stage', stage:'all', pos:'all', exam:'all', cefr:'A1', q:'', book:'', unit:''};
+const WTABS = [['stage','分级词库'],['book','教材单元'],['exam','按考试级别'],['cefr','CEFR 分级'],['compact','精选 ' + DATA.words.length + ' 词']];
 VIEWS.words = function(){
   const st = STAGE_API.list || [];
   const examOpts = EXAM_API.keys.map((k, i) => '<option value="' + k + '"' + (WFILT.exam===k?' selected':'') + '>' + EXAM_NAMES[i] + '</option>').join('');
@@ -407,7 +414,9 @@ VIEWS.words = function(){
     return h;
   }
   h += '<div class="fbar">' +
-    (WFILT.tab === 'exam'
+    (WFILT.tab === 'cefr'
+      ? '<span>CEFR 级别</span><select id="wf-cefr"><option value="all">全部（' + Object.keys(DATA.cefr_words || {}).length + ' 词）</option>' + CEFR_ORDER.map(l => '<option value="' + l + '"' + (WFILT.cefr===l?' selected':'') + '>' + l + ' ' + cefrLevelZh(l) + '（' + ((DATA.cefr_counts || {})[l] || 0) + ' 词）</option>').join('') + '</select>'
+      : WFILT.tab === 'exam'
       ? '<span>考试级别</span><select id="wf-exam"><option value="all">全部</option>' + examOpts + '</select>'
       : '<span>学习阶段</span><select id="wf-lv"><option value="all">全部（' + (DATA.stage_words || []).length + ' 词）</option>' + st.map(x => '<option value="' + x.k + '"' + (WFILT.stage===x.k?' selected':'') + '>' + x.n + '</option>').join('') + '</select>') +
     '<span>词性</span><select id="wf-pos"><option value="all">全部</option>' + Array.from(new Set((DATA.stage_words || []).map(w => w[2]))).sort().map(x => '<option' + (WFILT.pos===x?' selected':'') + '>' + x + '</option>').join('') + '</select>' +
@@ -418,6 +427,8 @@ VIEWS.words = function(){
     h += '<div class="vnote" style="margin-top:10px">「考试级别」= 该词出现在哪些考试/课标词表：中考 / 高考 / 四级 / 六级 / 考研 / 托福 / 雅思 / GRE / 专四 / 专八（来自 ECDICT 考试标签与 KyleBing 词表归属，一个词可同时属多个）。没有徽章的词为教材词但未进上述词表（多为小学低年级词或短语）。</div>';
   } else if(WFILT.tab === 'stage'){
     h += '<div class="vnote" style="margin-top:10px">分级词库按<b>学习进度</b>排序：学前 → 小学一～六年级 → 小升初预备 → 初一/初二/初三 → 初高衔接 → 高一/高二/高三 → 大学四级/六级 → 考研 → 专四/专八 → 拓展；每词给音标、词性、释义、考试级别、词频（越小越常用）。<b>阶段按人教版教材册次划定，不是官方年级分配</b>。</div>';
+  } else if(WFILT.tab === 'cefr'){
+    h += '<div class="vnote" style="margin-top:10px"><b>CEFR 词级</b>来自 CEFR-J Wordlist 1.5/1.6（A1–B2）与 Octanove Vocabulary Profile C1/C2 1.0（C1–C2），按<b>单词 + 词性</b>标注（如 book n. A1 / v. B1）——同一个词不同词性可以不同级；116 条词性-等级在两份来源间不一致，显示为「B2/C2」并列。共 ' + Object.keys(DATA.cefr_words || {}).length + ' 词 / ' + (DATA.meta && DATA.meta.cefr_entries || 8595) + ' 条词性记录（只含与分级词库匹配上的词条）；其余分级词库词暂无 CEFR 词级，不代表低于 A1。CEFR 官方不规定词表，词量口径与考试对照见「课标 · 题型 → 国际分级 CEFR」。</div>';
   }
   return h;
 };
@@ -430,6 +441,12 @@ function coIndex(){
   CO_IDX = { find(w){ return m.get(w) || null; }, map: m };
   return CO_IDX;
 }
+const CEFR_ORDER = ['A1','A2','B1','B2','C1','C2'];
+const CEFR_ZH = {A1:'入门级',A2:'基础级',B1:'进阶级',B2:'高阶级',C1:'流利级',C2:'精通级'};
+function cefrLevelZh(l){ return CEFR_ZH[l] || l; }
+function cefrInfo(w){ const m = (DATA.cefr_words || {})[String(w || '').toLowerCase()]; return m && m.length ? m : null; }
+function cefrWordLevels(entries){ const s = new Set(); (entries || []).forEach(e => String(e[1]).split('/').forEach(x => s.add(x))); return CEFR_ORDER.filter(l => s.has(l)); }
+function cefrCell(w){ const info = cefrInfo(w); if(!info) return '—'; return info.map(e => '<span class="cefr-tag ' + esc(String(e[1]).split('/')[0]) + '">' + esc(e[1]) + '</span><span class="mono" style="font-size:11px;color:var(--muted);margin:0 4px 0 2px">' + esc(e[0]) + '</span>').join(''); }
 function txtBook(name){ return String(name || '').replace('人教PEP·', 'PEP·').replace('人教新起点·', '新起点·').replace('人教新目标·', '新目标·').replace('人教2019高中·', '高中·').replace('新概念英语·', '新概念'); }
 function renderWords(){
   const out = $('#wf-out'); if(!out) return;
@@ -451,6 +468,29 @@ function renderWords(){
         '<table class="tbl"><tr><th>单词</th><th>音标</th><th>词性</th><th>释义</th><th>标签</th><th>单元</th></tr>' +
         rows.map(w => '<tr><td>' + wlink(w[0]) + '</td><td class="ip">/' + esc(w[1]) + '/</td><td>' + esc(w[2]) + '</td><td>' + esc(w[3]) + '</td><td>' + esc(w[5]) + '</td><td>' + esc(w[6] || '—') + '</td></tr>').join('') + '</table>';
     });
+    out.innerHTML = h; return;
+  }
+  if(WFILT.tab === 'cefr'){
+    const lvSel = WFILT.cefr || 'all';
+    let list = rowsAll.filter(r => {
+      const info = cefrInfo(r[0]); if(!info) return false;
+      const lvs = cefrWordLevels(info);
+      if(lvSel !== 'all' && lvs.indexOf(lvSel) < 0) return false;
+      if(WFILT.pos !== 'all' && r[2] !== WFILT.pos) return false;
+      if(q && (r[0] + ' ' + r[3] + ' ' + r[1]).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    list.sort((a, b) => (a[5] || 999999) - (b[5] || 999999) || a[0].localeCompare(b[0]));
+    if(cnt) cnt.textContent = '共 ' + list.length + ' 词' + (lvSel !== 'all' ? '（CEFR ' + lvSel + '）' : '') + (q ? '（含搜索「' + WFILT.q + '」）' : '');
+    if(!list.length){ out.innerHTML = '<div class="card">没有符合条件的 CEFR 词。可换个级别或清空搜索 / 词性筛选。</div>'; return; }
+    const show = list.slice(0, 300);
+    const groups = {};
+    show.forEach(r => { const lvs = cefrWordLevels(cefrInfo(r[0])); const key = lvSel !== 'all' ? lvSel : lvs[0]; (groups[key] = groups[key] || []).push(r); });
+    const order = lvSel !== 'all' ? [lvSel] : CEFR_ORDER;
+    let h = order.filter(l => groups[l]).map(l => '<div class="sec-t"><span class="cefr-tag ' + l + '">' + l + '</span> ' + cefrLevelZh(l) + ' <span style="font-weight:400;color:var(--muted);font-size:12px">· ' + groups[l].length + ' 词（本组按词频排序）</span></div>' +
+      '<table class="tbl"><tr><th style="width:17%">单词</th><th style="width:13%">音标</th><th style="width:8%">词性</th><th>释义</th><th style="width:24%">CEFR（按词性）</th><th style="width:24%">考试级别</th><th style="width:52px">词频</th></tr>' +
+      groups[l].map(r => '<tr><td>' + wlink(r[0]) + '</td><td class="ip">' + (r[1] ? '/' + esc(r[1]) + '/' : '') + '</td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + cefrCell(r[0]) + '</td><td>' + examBadges(r[6]) + '</td><td class="mono">' + (r[5] > 0 ? r[5] : '—') + '</td></tr>').join('') + '</table>').join('');
+    if(list.length > 300) h += '<div class="vnote" style="margin-top:8px">仅显示前 300 条；用级别 / 词性 / 搜索缩小范围（当前共 ' + list.length + ' 条）。</div>';
     out.innerHTML = h; return;
   }
   // 过滤条件
@@ -547,6 +587,7 @@ function renderWord(){
     (base ? '<span class="lv-tag" title="按人教版教材分册划定的学习阶段">' + esc(STAGE_API.name(base[4])) + '</span>' : '') +
     '</div>' +
     (base ? '<div style="margin-top:6px">核心释义：' + esc(base[3]) + '</div><div style="margin-top:6px">' + examBadges(base[6]) + (base[5] > 0 ? '<span style="font-size:11.5px;color:var(--muted);margin-left:6px">词频 ' + base[5] + '</span>' : '') + '</div>' : '') +
+    (cefrInfo(w) ? '<div style="margin-top:4px;font-size:12px">CEFR（按词性）：' + cefrCell(w) + '</div>' : '') +
     (senses.length >= 2 ? '<div style="margin-top:8px"><button class="qbtn" data-wdpaper="' + esc(w) + '" data-n="' + Math.min(6, senses.length) + '" style="padding:4px 12px;font-size:12px">用这个词出小卷（' + Math.min(6, senses.length) + ' 题 · 一词多义辨析）</button><span style="font-size:11.5px;color:var(--muted);margin-left:8px">义项学段：' + ['小学','初中','高中','拓展'].filter(lv => senses.some(r => r[4] === lv)).map(lv => lv + ' ' + senses.filter(r => r[4] === lv).length).join(' / ') + '</span></div>' : '') +
     (base ? '' : '<div style="margin-top:6px;color:var(--muted)">（该词不在分级词库中，下面只列本库已收录的关联知识）</div>') +
     '</div>';
@@ -1391,7 +1432,7 @@ VIEWS.confuse = function(){
 /* 课标 · 考试题型 */
 /* ------------------------------------------------------------------ */
 let EX_MODE = 'levels';
-const EX_MODES = [['levels','分级与词汇量'],['syllabus','语法项目表'],['zk','中考题型'],['gk','高考题型'],['exams','竞赛 · 考级'],['edition','教材版本']];
+const EX_MODES = [['levels','分级与词汇量'],['cefr','国际分级 CEFR'],['syllabus','语法项目表'],['zk','中考题型'],['gk','高考题型'],['exams','竞赛 · 考级'],['edition','教材版本']];
 VIEWS.exam = function(){
   return '<div class="subtab">' + EX_MODES.map(([k,n]) => '<button data-exm="' + k + '"' + (EX_MODE===k?' class="on"':'') + '>' + n + '</button>').join('') + '</div><div id="ex-out"></div>';
 };
@@ -1403,6 +1444,26 @@ function renderExam(){
       DATA.levels.map(l => '<tr><td><b>' + esc(l[0]) + '</b></td><td>' + esc(l[1]) + '</td><td>' + esc(l[2]) + '</td><td>' + esc(l[3]) + '</td></tr>').join('') + '</table>' +
       '<div class="sec-t">词汇量口径说明</div><table class="tbl"><tr><th>常见说法</th><th>实际口径</th><th>依据</th></tr>' +
       DATA.vocab_notes.map(v => '<tr><td><b>' + esc(v[0]) + '</b></td><td>' + esc(v[1]) + '</td><td>' + esc(v[2]) + '</td></tr>').join('') + '</table>';
+  } else if(EX_MODE === 'cefr'){
+    const ZH = {A1:'入门级', A2:'基础级', B1:'进阶级', B2:'高阶级', C1:'流利级', C2:'精通级'};
+    h = '<div class="vnote">CEFR（欧洲语言共同参考框架）把英语能力分为 <b>A1–C2 六级</b>。CEFR 官方<b>不规定词表</b>：本页词级来自 CEFR-J Wordlist 1.5/1.6（A1–B2）与 Octanove Vocabulary Profile C1/C2 1.0（C1–C2），按「单词 + 词性」标注（如 book n. A1 / v. B1）；<b>语法点</b>为项目教研整理（参考通行教材进度，不是官方 English Grammar Profile 逐条数据）；考试对照整理自主办方公开资料；学段 / 国内考试对照为项目参考。词汇视图新增「CEFR 分级」子标签，可按 A1–C2 筛词（' + Object.keys(DATA.cefr_words || {}).length + ' 词 / ' + (DATA.meta && DATA.meta.cefr_entries || 8595) + ' 条词性记录）。</div>' +
+      '<div class="sec-t">CEFR 六级能力与语法 / 词量参考</div>' +
+      '<table class="tbl"><tr><th style="width:54px">级别</th><th style="width:12%">名称</th><th>总体能力（自评式描述）</th><th style="width:24%">该级语法重点</th><th style="width:12%">参考词量</th><th style="width:16%">考试 / 学段参考</th></tr>' +
+      (DATA.cefr_levels || []).map(r => '<tr><td><span class="cefr-tag ' + esc(r[0]) + '"><b>' + esc(r[0]) + '</b></span></td><td><b>' + esc(r[1]) + '</b></td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td>' + esc(r[5]) + '</td></tr>').join('') + '</table>' +
+      '<div class="sec-t">国际考试 / 分数与 CEFR 对照 · ' + (DATA.cefr_exams || []).length + ' 条</div>' +
+      '<table class="tbl"><tr><th style="width:26%">考试 / 证书</th><th style="width:10%">类别</th><th style="width:10%">CEFR</th><th style="width:30%">分数带 / 级别说明</th><th>备注 / 来源</th></tr>' +
+      (DATA.cefr_exams || []).map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + esc(r[1]) + '</td><td>' + (/^[A-C][12]$/.test(r[2]) ? '<span class="cefr-tag ' + esc(r[2]) + '">' + esc(r[2]) + '</span>' : esc(r[2])) + '</td><td>' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td></tr>').join('') + '</table>' +
+      '<div class="sec-t">学段 / 国内考试与 CEFR 参考对照（项目参考，非官方认定）</div>' +
+      '<table class="tbl"><tr><th style="width:26%">学段 / 国内考试</th><th style="width:18%">参考 CEFR 区间</th><th>说明</th></tr>' +
+      (DATA.cefr_stage || []).map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td class="mono">' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>').join('') + '</table>' +
+      '<div class="sec-t">CEFR 语法点分级（项目教研整理）· ' + (DATA.cefr_grammar || []).length + ' 条</div>';
+    CEFR_ORDER.forEach(lv => {
+      const rows = (DATA.cefr_grammar || []).filter(g => g[0] === lv); if(!rows.length) return;
+      h += '<div class="prep-h"><b><span class="cefr-tag ' + lv + '">' + lv + '</span> ' + (ZH[lv] || '') + '</b><span>' + rows.length + ' 个语法点</span></div>' +
+        '<table class="tbl"><tr><th style="width:24%">语法点</th><th>结构 / 要点</th><th style="width:32%">例句</th></tr>' +
+        rows.map(g => '<tr><td><b>' + esc(g[1]) + '</b></td><td>' + esc(g[2]) + '</td><td class="mono">' + esc(g[3]) + '</td></tr>').join('') + '</table>';
+    });
+    h += '<div class="vnote" style="margin-top:10px">数据来源：CEFR-J Wordlist Version 1.5/1.6（© Tono Laboratory, TUFS，可免费用于研究 / 教育 / 商业用途，须引用）；Octanove Vocabulary Profile C1/C2 1.0（CC BY-SA 4.0）；考试对照整理自剑桥英语、IELTS、ETS 公开对照；学段对照与语法分级为项目整理。同词不同词性可不同级（如 book n. A1 / v. B1）；116 条词性-等级在两来源间不一致，按「B2/C2」并列显示。考试分数与政策以主办方最新公告为准。</div>';
   } else if(EX_MODE === 'syllabus'){
     h = '<table class="tbl"><tr><th>大类</th><th>条目</th><th>三级要求</th></tr>' +
       DATA.syllabus.map(s => '<tr><td><b>' + esc(s[0]) + '</b></td><td>' + esc(s[1]) + '</td><td>' + esc(s[2]) + '</td></tr>').join('') + '</table>';
@@ -1795,7 +1856,7 @@ function renderQuiz(){
 let curV = 'home';
 const VNOTE = {
   home: () => '',
-  words: () => '<b>词汇表</b>：分级词库 ' + (DATA.stage_words || []).length + ' 词（按学习阶段：学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）+ 教材单元 ' + (DATA.textbook || []).length + ' 册（PEP / 新起点 / 新目标 / 人教 2019 高中 / 新概念）+ 精选 ' + DATA.words.length + ' 词；每词含音标、词性、释义、词频与 10 个考试级别徽章（中考 / 高考 / 四级 / 六级 / 考研 / 托福 / 雅思 / GRE / 专四 / 专八）。',
+  words: () => '<b>词汇表</b>：分级词库 ' + (DATA.stage_words || []).length + ' 词（按学习阶段：学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）+ 教材单元 ' + (DATA.textbook || []).length + ' 册（PEP / 新起点 / 新目标 / 人教 2019 高中 / 新概念）+ 精选 ' + DATA.words.length + ' 词；每词含音标、词性、释义、词频与 10 个考试级别徽章（中考 / 高考 / 四级 / 六级 / 考研 / 托福 / 雅思 / GRE / 专四 / 专八）；「CEFR 分级」子标签按 A1–C2 筛 ' + Object.keys(DATA.cefr_words || {}).length + ' 个带 CEFR 词级的词（按词性标注，来自 CEFR-J 与 Octanove）。',
   word: () => '<b>词条页</b>：输入或点选任意一个词，一页看到它的全部知识 —— 分级词库信息（音标 / 词性 / 核心释义 / 学段 / 10 类考试级别 / 词频）· 一词多义 ' + Object.keys(DATA.word_senses || {}).length + ' 词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 义项（按学段排列）· 含该词的搭配与短语（合并去重）· 动词支配结构 ' + (DATA.verb_patterns || []).length + ' 条 · 小品词义项 · 不规则动词 · 易混辨析。',
   link: () => '<b>连接词反查</b>：' + (DATA.links || []).length + ' 条用法 / ' + new Set((DATA.links || []).map(r => r[0])).size + ' 个连接词 × ' + (DATA.link_funcs || []).length + ' 类语法功能（宾语 / 主语 / 表语 / 同位语从句 · 定语从句关系代词 / 关系副词 / 介词+关系词 · 时间 / 条件 / 原因 / 让步 / 目的 / 结果 / 地点 / 方式 / 比较状语从句 · 强调句 · 形式主语宾语 · there be · 并列句 · 疑问词+不定式 · 固定结构）；支持按连接词反查全部功能、按语法功能看全部连接词、易混对比 ' + (DATA.link_diff || []).length + ' 组。',
   phrases: () => '<b>短语搭配</b>：' + DATA.phrases.length + ' 条（动词 / 介词 / 形容词 / 连词 / 名词短语 · 副词短语 · 固定句型 7 类），初中 / 高中标注；另附 ' + DATA.phrase_notes.length + ' 组易混用法与固定搭配（look up to / put on / used to…），可勾选只看易混用法。',
@@ -1808,7 +1869,7 @@ const VNOTE = {
   field: () => '<b>语义场 · 同义反义</b>：' + (DATA.fields || []).length + ' 个中文概念语义场 / ' + (DATA.field_words || []).length + ' 个英文表达（每组附侧重点差异与例句）+ ' + (DATA.antonyms || []).length + ' 组反义 / 对向词对；支持按中文概念看整组近义词（看 / 说 / 高兴 / 因为 / 认为 / 增加…）、按英文词查所在语义场与反义词、反义词对反查；词条页同步显示。',
   wordform: () => '<b>词法 · 构词</b>：十类词、基础前缀 ' + DATA.prefix.length + ' / 后缀 ' + DATA.suffix.length + ' · <b>词根 ' + (DATA.roots || []).length + ' 个 / 词族 ' + (DATA.families || []).length + ' 组</b>（词族派生树，点单词看词条页）· <b>词缀大全 ' + (DATA.affixes || []).length + ' 条</b> · 名词复数规则 · 不规则动词 ' + DATA.verbs.length + ' 个 · 构词法。',
   confuse: () => '<b>易混词辨析</b>：' + DATA.confuse.length + ' 组常考易混（spend/take、say/tell、borrow/lend、used to…）。',
-  exam: () => '<b>课标 · 竞赛 · 考级</b>：义教课标 2022 分级词汇、高中必修/选必词汇量、语法项目表、中考 / 高考题型、教材版本，以及 ' + (DATA.exams || []).length + ' 项国内外英语竞赛与考试（剑桥五级 KET/PET/FCE、雅思、托福、小托福、PETS、四六级、TEM、考研、CATTI、NEPTS、外研社杯、21 世纪杯、NECCS、希望之星…）与 8 级学段对照阶梯。',
+  exam: () => '<b>课标 · 竞赛 · 考级</b>：义教课标 2022 分级词汇、<b>国际分级 CEFR A1–C2</b>（能力描述 / 语法重点 / 参考词量 / ' + (DATA.cefr_exams || []).length + ' 条考试对照 / ' + (DATA.cefr_grammar || []).length + ' 个语法点 / 学段参考）、高中必修/选必词汇量、语法项目表、中考 / 高考题型、教材版本，以及 ' + (DATA.exams || []).length + ' 项国内外英语竞赛与考试（剑桥五级 KET/PET/FCE、雅思、托福、小托福、PETS、四六级、TEM、考研、CATTI、NEPTS、外研社杯、21 世纪杯、NECCS、希望之星…）与 8 级学段对照阶梯。',
   quiz: () => '<b>自测</b>：随机 10 题，点选项即判，显示答案与解析。',
   paper: () => '<b>组卷台</b>：' + Object.keys(PAPER_TYPES).length + ' 种题型（' + PAPER_GROUPS.join(' / ') + '），按权重自动分配题量，题量严格等于设定值；学生卷 / 教师卷切换，复制文本 / 含答案，A4 打印或存 PDF；同一组卷码可复现同一份卷。'
 };
@@ -1828,8 +1889,9 @@ function bindView(){
     const lv = $('#wf-lv'); if(lv) lv.onchange = e => { WFILT.stage = e.target.value; renderWords(); };
     const ex = $('#wf-exam'); if(ex) ex.onchange = e => { WFILT.exam = e.target.value; renderWords(); };
     const pos = $('#wf-pos'); if(pos) pos.onchange = e => { WFILT.pos = e.target.value; renderWords(); };
+    const cf = $('#wf-cefr'); if(cf) cf.onchange = e => { WFILT.cefr = e.target.value; renderWords(); };
     const q = $('#wf-q'); if(q) q.oninput = e => { WFILT.q = e.target.value; renderWords(); };
-    const rs = $('#wf-reset'); if(rs) rs.onclick = () => { WFILT = {tab:WFILT.tab, stage:'all', pos:'all', exam:'all', q:'', book:WFILT.book, unit:''}; render(); };
+    const rs = $('#wf-reset'); if(rs) rs.onclick = () => { WFILT = {tab:WFILT.tab, stage:'all', pos:'all', exam:'all', cefr:'all', q:'', book:WFILT.book, unit:''}; render(); };
     document.querySelectorAll('[data-tb]').forEach(b => b.onclick = () => { WFILT.book = b.dataset.tb; WFILT.unit = ''; render(); });
     document.querySelectorAll('[data-ub]').forEach(b => b.onclick = () => { const parts = b.dataset.ub.split('|'); WFILT.book = parts[0]; WFILT.unit = parts[1]; render(); });
   }
@@ -2065,6 +2127,11 @@ window.OE = {
   family(q){ const k = String(q || '').trim().toLowerCase(); const f = (DATA.families || []).find(x => x[0].toLowerCase() === k) || (DATA.families || []).find(x => famTreeWords(x[4]).some(w => w.toLowerCase() === k)); return familyData(f); },
   wordFamily(w){ return familyData(famOfWord(w)); },
   affixes(kind){ return (DATA.affixes || []).filter(r => !kind || kind === 'all' || r[0] === kind).map(r => ({type:r[0], affix:r[1], mean:r[2], examples:r[3], level:r[4]})); },
+  cefr(w){ const k = String(w || '').trim().toLowerCase(); if(!k) return Object.keys(DATA.cefr_words || {}); const info = cefrInfo(k); return info ? {word:k, entries:info.map(e => ({pos:e[0], level:e[1], levels:String(e[1]).split('/')}))} : null; },
+  cefrLevels(){ return (DATA.cefr_levels || []).map(r => ({level:r[0], name:r[1], desc:r[2], grammar:r[3], words:r[4], exams:r[5]})); },
+  cefrExams(){ return (DATA.cefr_exams || []).map(r => ({name:r[0], cat:r[1], level:r[2], score:r[3], note:r[4]})); },
+  cefrGrammar(level){ return (DATA.cefr_grammar || []).filter(r => !level || r[0] === level).map(r => ({level:r[0], point:r[1], note:r[2], ex:r[3]})); },
+  cefrStage(){ return (DATA.cefr_stage || []).map(r => ({stage:r[0], range:r[1], note:r[2]})); },
   fields(){ return (DATA.fields || []).map(f => ({field:f[0], area:f[1], desc:f[2], count:fieldMembers(f[0]).length})); },
   field(q){ const k = String(q || '').trim().toLowerCase(); const f = (DATA.fields || []).find(x => x[0].toLowerCase() === k) || (DATA.fields || []).find(x => fieldMembers(x[0]).some(r => r[1].toLowerCase() === k)) || (k ? (DATA.fields || []).find(x => x[0].toLowerCase().indexOf(k) >= 0) : null); if(!f) return null; return {field:f[0], area:f[1], desc:f[2], words:fieldMembers(f[0]).map(r => ({word:r[1], pos:r[2], diff:r[3], ex:r[4], level:r[5]}))}; },
   fieldOf(w){ const k = String(w || '').trim().toLowerCase(); return (DATA.fields || []).filter(f => fieldMembers(f[0]).some(r => r[1].toLowerCase() === k)).map(f => { const r = fieldMembers(f[0]).find(x => x[1].toLowerCase() === k); return {field:f[0], area:f[1], entry:{word:r[1], pos:r[2], diff:r[3], ex:r[4], level:r[5]}}; }); },
@@ -2078,7 +2145,7 @@ window.OE = {
   word(w){ const k = String(w || '').trim().toLowerCase(); const b = coIndex().find(k); return {word:k, base: b ? {word:b[0], ipa:b[1], pos:b[2], zh:b[3], stage:STAGE_API.ofWord(b), stageName:STAGE_API.name(b[4]), frq:b[5], exams:EXAM_API.list(b[6] || 0).map(x => x.n)} : null, senses:((DATA.word_senses || {})[k] || []).map(r => ({pos:r[0], zh:r[1], ex:r[2], cn:r[3], level:r[4]})), colloc:collocLookup(k).rows.map(x => ({k:x.k, zh:x.zh, lv:x.lv, cat:x.cat, ex:x.ex || ''})), patterns:(DATA.verb_patterns || []).filter(r => r[1] === k || String(r[1]).indexOf(k + ' ') === 0).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})), particle:(DATA.particle_senses || []).filter(r => r[0] === k).map(r => ({sense:r[1], note:r[2], ex:r[3], level:r[4]}))}; },
   senses(w){ return w ? ((DATA.word_senses || {})[w] || []) : (DATA.word_senses || {}); },
   patterns(type){ return (DATA.verb_patterns || []).filter(r => !type || r[0] === type).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})); },
-  stats(){ return {semantic_fields: (DATA.fields || []).length, field_words: (DATA.field_words || []).length, antonym_pairs: (DATA.antonyms || []).length, roots: (DATA.roots || []).length, affixes: (DATA.affixes || []).length, families: (DATA.families || []).length, family_nodes: (DATA.families || []).reduce((n, f) => n + famTreeWords(f[4]).length, 0), link_words: new Set((DATA.links || []).map(r => r[0])).size, links: (DATA.links || []).length, link_funcs: (DATA.link_funcs || []).length, link_diff: (DATA.link_diff || []).length, words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
+  stats(){ return {cefr_words: Object.keys(DATA.cefr_words || {}).length, cefr_entries: (DATA.meta && DATA.meta.cefr_entries) || 8595, cefr_levels: (DATA.cefr_levels || []).length, cefr_exams: (DATA.cefr_exams || []).length, cefr_grammar: (DATA.cefr_grammar || []).length, semantic_fields: (DATA.fields || []).length, field_words: (DATA.field_words || []).length, antonym_pairs: (DATA.antonyms || []).length, roots: (DATA.roots || []).length, affixes: (DATA.affixes || []).length, families: (DATA.families || []).length, family_nodes: (DATA.families || []).reduce((n, f) => n + famTreeWords(f[4]).length, 0), link_words: new Set((DATA.links || []).map(r => r[0])).size, links: (DATA.links || []).length, link_funcs: (DATA.link_funcs || []).length, link_diff: (DATA.link_diff || []).length, words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
   grammar(kind){ const map = {clauses: DATA.clauses, patterns: DATA.patterns, sent_parts: DATA.sent_parts, basic_patterns: DATA.basic_patterns, sent_struct: DATA.sent_struct, sent_func: DATA.sent_func, inversion: DATA.inversion, subjunctive: DATA.subjunctive, tenses: DATA.tenses, modals: DATA.modals}; return map[kind] || []; }
 };
 

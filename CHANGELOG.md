@@ -1,5 +1,35 @@
 # 更新日志 · CHANGELOG
 
+## v1.6 · 2026-12-25 · 模块⑧ 国际语言能力分级：CEFR A1–C2 · 词级 7,476 词/8,595 条 · 24 条考试对照 · 64 个语法点
+
+**用户要求**：「十大模块一个个做吧」→ 模块⑧ 国际语言能力分级（CEFR 等），要求核实来源与开放授权、落实到词义 / 词性而非整词粗略分级。
+
+**来源核查（2026-12-25）**
+- **CEFR-J Wordlist 1.5/1.6**（东京外国语大学投野研究室）：官网说明可免费用于研究、教育及商业用途，须适当引用；官方提供 Ver1.6 xlsx（https://www.cefr-j.org/data/CEFRJ_wordlist_ver1.6.zip，7,799 条 A1–B2）。
+- **Octanove Vocabulary Profile C1/C2 1.0**（Octanove Labs，CC BY-SA 4.0）：经 `openlanguageprofiles/olp-en-cefrj` 仓库获取 2,136 条 C1–C2。
+- **IELTS / ETS 官方对照**：雅思 4.0–5.0 B1、5.5–6.5 B2、7.0–8.0 C1、8.5–9.0 C2；托福 2026-01-21 起新制 1–6 分制与 CEFR 对照表（6=C2、5–5.5=C1、4–4.5=B2、3–3.5=B1、2–2.5=A2、1–1.5=A1）；旧制 0–120 分作参考另列（42–71 B1 / 72–94 B2 / 95–113 C1 / 114–120 C2）；托业 L&R 五档（120–220 A1 … 945+ C1）。
+
+**数据**
+- 新 `数据源/CEFR词表.json`（200 KB）：把两份词表按「单词 + 词性」匹配到分级词库后裁剪，**7,476 词 / 8,595 条「词 + 词性」等级记录**；等级词数 A1 1058 / A2 1297 / B1 2189 / B2 2303 / C1 757 / C2 661；按等级条目数 1162 / 1353 / 2281 / 2388 / 828 / 700。**词性级分级**示例：book n. A1 / v. B1；take n. B1 / v. A1；present n. A1 / v. B2 / adj. B1；fine adj. A1 / n. B1 / adv. B2 / v. B2；that conj. A1 / det. A1 / pron. A1 / adv. B2。116 条同词同词性在两来源等级不同 → 并列「B2/C2」（如 abolish v. B2/C2）。
+- `数据源/CEFR词表-LICENSE.txt`：逐项归属与许可说明；`CEFR词表.json` 因改编 Octanove 数据按 **CC BY-SA 4.0** 分发（`LICENSE-DATA` 已加特别说明；代码仍 Apache-2.0、其余项目数据 CC BY 4.0）；`SOURCES.md` 已列来源与检索日期。
+- 新 `数据源/国际分级.py`：
+  - `CEFR_LEVELS` 6 级 × 6 列（级别 / 名称 / 总体能力 / 语法重点 / 参考词量 / 考试学段参考）；
+  - `CEFR_EXAMS` **24 条** × 5 列（剑桥少儿 3、剑桥五级 5、雅思 4、托福新制 1 + 旧制 4、托业 5、专四/专八参考 2）；
+  - `CEFR_STAGE` 9 组学段 / 国内考试参考（明确项目参考、非官方认定）；
+  - `CEFR_GRAMMAR` **64 条** × 4 列（A1 11 / A2 11 / B1 11 / B2 11 / C1 10 / C2 10；项目教研整理，非官方 EGP 逐条数据）。
+- 构建.py：import 国际分级 + 读取 CEFR词表.json；`payload` 加 `cefr_words / cefr_counts / cefr_levels / cefr_exams / cefr_stage / cefr_grammar`；`meta` 加 `cefr_words 7476 / cefr_entries 8595 / cefr_grammar 64 / cefr_exams 24 / cefr_level_words`；ver **v1.6**；词库 `meta.ver=v1.6`。
+
+**页面**
+- **课标 · 题型 → 新子标签「国际分级 CEFR」**（第 7 个子标签）：顶部声明「CEFR 官方不规定词表」+ 数据来源；六级能力表；24 条考试对照表；9 组学段参考；按 A1–C2 分组的 64 条语法点表（语法点 / 结构要点 / 例句）；页脚归属声明（Tono Lab / Octanove CC BY-SA 4.0 / 剑桥 / IELTS / ETS）。CEFR 级别用 `.cefr-tag` 六色徽章。
+- **词汇视图 → 新子标签「CEFR 分级」**（第 5 个子标签，`data-wtab="cefr"`）：级别下拉（全部 7,476 + A1–C2 各词数）、词性、搜索、重置；按 CEFR 级别分组表格（单词 / 音标 / 词性 / 释义 / **CEFR（按词性）** / 考试级别 / 词频），上限 300 条；`cefrCell()` 渲染「等级徽章 + 词性」序列（如 `A2` adv. `A1` prep.）。
+- **词条页**：有 CEFR 记录的词在考试级别下方显示「CEFR（按词性）：…」；无记录的词不显示。
+- **OE**：新增 `cefr(w)`（空参返回 7,476 词列表；单词返回 `{word, entries:[{pos, level, levels}]}`）、`cefrLevels()`、`cefrExams()`、`cefrGrammar(level)`、`cefrStage()`；`stats()` 加 cefr_words / cefr_entries / cefr_levels / cefr_exams / cefr_grammar。
+
+**验证**
+- `检查.py` **395 项全过**（新增 4u 组 28 项：7,476 词全在词库、8,595 条、词性/等级合法、各级条目数与词数、book/take/present/fine/abolish/abundantly 样例、六级表、24 条考试对照与类别计数、剑桥少儿/雅思/托福新制旧制对照、9 组学段参考、64 条语法点与分布、模板 / 词条页 / 接口存在、3 个数据文件存在；词库 ver v1.6）。
+- 无头 Chrome 冒烟 **48 项全过**：17 视图；CEFR 词表 A1 1058 词、搜 book 得 3 词（book/textbook/notebook）且 A1 n. + B1 v.、切 all 7476、C2 661、搜 abundantly 得 C2 adv.、book 在 C2 无结果、重置；词条页 book / abolish / take；课标 CEFR 子页（6 级、24 条、9 组、64 个语法点 6 张表、Tono / CC BY-SA 归属）；`OE.cefr('book')` / `abolish` 并列 B2/C2 / 空参 7476、`cefrLevels()=6`、`cefrExams()=24`、`cefrGrammar()=64`（A1 11）、`cefrStage()=9`、stats；连接词 / 语义场 / 词根词族 / 介词反查 / 组卷 / 自测不回归。
+- 截图核对 CEFR 词表页与课标 CEFR 子页；手册仍 **2 页 A4**；README / SOURCES / LICENSE-DATA / CHANGELOG / 手册 / 记忆已同步。
+
 ## v1.5 · 2026-12-25 · 模块⑦ 同义词近义词反义词语义场：40 个语义场 / 326 条表达辨析 / 61 组反义对向词对
 
 **用户要求**：「十大模块一个个做吧」→ 模块⑦ 同义词、近义词、反义词与语义场（中文概念反查英文表达）。

@@ -1,0 +1,24 @@
+Open English — CEFR word-level data notice
+==========================================
+
+文件 `CEFR词表.json` 由项目将两份公开 CEFR 词表按「单词 + 词性」合并到本库分级词库（19,543 词）后裁剪得到（7,476 词 / 8,595 条词性-等级记录）：
+
+1. CEFR-J Wordlist Version 1.5（并以官方 Ver1.6 工作簿交叉核对）
+   The CEFR-J Wordlist. Compiled by Yukio Tono, Tokyo University of Foreign Studies.
+   © Tono Laboratory, TUFS. Retrieved from https://www.cefr-j.org/download.html (2026-12-25).
+   Terms: 可用于研究、教育及商业用途，免费；须适当引用（见官网说明）。
+
+2. Octanove Vocabulary Profile C1/C2 Version 1.0
+   Octanove Labs. Retrieved via https://github.com/openlanguageprofiles/olp-en-cefrj (2026-12-25).
+   Licensed under Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0):
+   https://creativecommons.org/licenses/by-sa/4.0/
+
+License of this derived file:
+  Because it adapts the Octanove C1/C2 data, `CEFR词表.json` is distributed under
+  CC BY-SA 4.0 (attribution: CEFR-J / Tono Laboratory, TUFS; Octanove Labs).
+  The rest of the project data remains CC BY 4.0 (see ../LICENSE-DATA).
+
+Notes:
+  - 同词不同词性可对应不同等级（如 book n. A1 / v. B1）；本文件按词性分别保存。
+  - 116 条「单词 + 词性」在两份来源中等级不同，合并为「B2/C2」形式并列显示。
+  - 本文件只保留能与项目分级词库匹配上的词条；未匹配词条未随仓库分发。

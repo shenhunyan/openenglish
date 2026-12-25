@@ -20,7 +20,7 @@
 - **可复用**：数据与页面分离，`数据源/` 改一行、跑一次构建即可更新整站。
 - **全离线**：不联网、不注册，作答记录只留本机浏览器；**不调用大模型**。
 
-## 现在有什么（v1.5）
+## 现在有什么（v1.6）
 
 | 模块 | 规模 | 说明 |
 |---|---|---|
@@ -39,6 +39,7 @@
 | 介词反查（v0.4，v0.7 一级标题=介词，v0.8 同形合并，v0.9 按来源筛，v1.2 语义体系） | **24 个介词 / 小品词 · 135 义项** | 选 in → 一次看全 **141 条**含 in 的搭配（come in / take in / give in / look in / result in…）；out 76 / to 192 / up 87；结果可按**来源**筛选（in：动词 56 / 形容词 23 / 名词 7 / 短语表 76 / 从句介词 7）。**135 条义项全部带语义标签**（空间 35 / 时间 10 / 方式·工具 4 / 原因·目的 5 / 对象·关系 26 / 状态·结果 36 / 数量·程度 13 / 连接·句式 6）：「该词的义项」按语义筛选，「**按语义看**」子表跨 24 个介词按语义归类。可反查去重条目 **1,460 条** |
 | 连接词反查（新·v1.3 模块⑤） | **191 条用法 / 84 个连接词 / 25 类功能** | 新标签「连接词」：按 **that / what / which / who / whom / whose / as / when / where / why / how / if / whether / while / although / because / since / before / after / until / however / whatever / no matter…** 反查全部语法功能 —— that 9 条（指示代词 · 宾 / 主 / 表 / 同位语从句 · 定从关系代词 / 关系副词 · so...that · now that 等）、as 8 条（时间 / 原因 / 让步倒装 / 方式 / 比较 / 非限定从 / 介词）、if 5 条、whether 6 条；「**按语法功能看**」25 类（名从 4 · 定从 3 · 状从 9 · 强调句 · 形式主宾 · there be · 并列句 · 疑问词+不定式 · 介词用法 · 固定结构）分组列出全部连接词；「**易混对比**」14 组（that/what/which、if/whether、when/while/as、because/since/as/for…）。词条页、顶部搜索联动 |
 | 语义场（新·v1.5 模块⑦） | **40 个语义场 / 326 条英文表达 / 61 组反义对向词对** | 新标签「语义场」：按**中文概念**反查英文表达 —— 看（视觉）14 条 look / see / watch / stare / glance / glimpse / gaze / observe / notice / spot / peek / inspect / scan / witness；说（言语）17 条 say / tell / speak / talk / chat / whisper / shout / scream / announce / declare / explain / describe / argue / discuss…；走 13 / 钱 13 / 认为 11 / 减少 11 / 喜欢 10 / 给予 10 / 增加 10 / 高兴 9 / 漂亮 9 / 好 9 / 因为 9 / 但是 9 / 悲伤 8 / 害怕 8 / 大 8 / 坏 8 / 重要 8 / 讨厌 8 / 帮助 8 / 工作 8… 每条带词性、侧重点差异、例句、学段（小 72 / 初 110 / 高 106 / 拓 38）。「按英文词查」看一个词所在语义场（argue 跨「说」「认为」两场）与反义词对；「反义词对」61 组（big/small、accept/refuse、lend/borrow、expand/shrink…）；词条页同步显示语义场整组辨析与反义词对，顶部搜索可直达 |
+| 国际分级 CEFR（新·v1.6 模块⑧） | **A1–C2 六级 / 24 条考试对照 / 64 个语法点 / 词级 7,476 词** | 课标视图新增「**国际分级 CEFR**」子页：六级能力描述 + 语法重点 + 参考词量 + 考试 / 学段参考；**考试对照 24 条**（剑桥少儿 Starters Pre-A1 / Movers A1 / Flyers A2；A2 Key · B1 Preliminary · B2 First · C1 Advanced · C2 Proficiency；雅思 4.0–5.0 B1 / 5.5–6.5 B2 / 7.0–8.0 C1 / 8.5–9.0 C2；托福 2026 新制 1–6 分制 + 旧制 42–71/72–94/95–113/114–120；托业 L&R 五档；专四 / 专八参考）；**学段参考对照 9 组**（初中 A2–B1、高中 B1–B2…）；**语法点 64 条**按 A1–C2 分级（项目教研整理）。词汇视图新增「**CEFR 分级**」子标签：**7,476 词 / 8,595 条「词 + 词性」等级记录**（来自 CEFR-J Wordlist 1.5/1.6 + Octanove Vocabulary Profile C1/C2 1.0），按级别 / 词性 / 搜索筛词，按词性标等级（book n. A1 / v. B1；116 条两来源冲突并列 B2/C2）；词条页显示 CEFR（按词性）标记；`OE.cefr()` 等接口 |
 | 搭配字典（v0.3，v0.7 加按介词看，v0.8 / v1.1 扩量） | **5 张表** | 动词搭配 **128 组 / 765 条**（v1.1 加 47 组：ask / beat / blow / build / burn / buy / catch / deal / depend / dream / explain / face / feel / find / follow / help / hit / hurt / know / learn / lose / meet / mind / notice / open / plan / prepare / protect / provide / raise / reach / rise / save / search / show / spend / stop / succeed / tell / treat / trust / use / warn / wonder / worry…）· 形容词 **18 组 / 215 条**（加 **adv. + adj.**：deeply moved / highly likely / fast asleep…）· 名词 **20 组 / 193 条**（加 **名词 + 介词 24 条**：access to / key to / solution to / reason for / effect on / attitude to…；meet / raise / show / reach / face + 名词）· 从句介词搭配 **43 条** · 搭配辨析 **24 组** |
 | 动词支配结构（新·v0.8） | **228 条 / 10 类** | V+to do 34 · V+doing 35 · V+介词+doing 29 · V+sb+to do 25 · V+that 从句 24 · to do/doing 意义不同 21 · V+疑问词+to do 16 · V+sb+adj./n. 16 · V+sb+do 14 · 不定式 to 的省略与还原 14；语法体系「动词支配结构」子表可按动词筛选 |
 | 一词多义（v0.8 起，v1.0 扩量 + 可出题） | **519 词 / 1,784 义项** | book / can / watch / run / take / look / fine / right / light / bear / matter / order / present / subject / keep / go / come / have / make / give / accept / achieve / apply / power / reason / value… 每个义项带词性、例句、翻译、学段（小学 375 / 初中 909 / 高中 472 / 拓展 28）；组卷台新增「一词多义辨析」题型（给例句选义项，干扰项取同词其他义项），词条页可一键「用这个词出小卷」 |
@@ -70,7 +71,7 @@ python 构建.py && python 检查.py
 ├── index.html          ← 构建产物（老师双击这个文件即可使用）
 ├── 模板.html           ← 页面骨架与内联 JS/CSS（带 /*__DATA__*/ 占位）
 ├── 构建.py             ← 读取 数据源/ 合成 index.html
-├── 检查.py             ← 数据与构建校验（367 项断言）
+├── 检查.py             ← 数据与构建校验（395 项断言）
 ├── 数据源/             ← 知识数据（纯文本 Python，易读易改）
 │   ├── 语音.py             26 字母 / 48 音素 / 字母组合 / 语音规则 / 易混音 / 重音
 │   ├── 词汇.py             343 词（短语已拆到 短语.py）
@@ -94,6 +95,8 @@ python 构建.py && python 检查.py
 │   ├── 连接词.py           v1.3 模块⑤：191 条用法 / 84 个连接词 × 25 类语法功能 + 14 组易混对比
 │   ├── 词根.py             v1.4 模块⑥：43 个词根 / 43 组词族派生树（420 词）/ 71 条常见词缀（前缀 32 / 后缀 39）
 │   ├── 语义场.py           v1.5 模块⑦：40 个中文概念语义场 / 326 条英文表达辨析 / 61 组反义对向词对
+│   ├── 国际分级.py         v1.6 模块⑧：CEFR 六级 / 考试对照 24 条 / 学段参考 9 组 / 语法点 64 条
+│   ├── CEFR词表.json       v1.6 词级：7,476 词 / 8,595 条「词 + 词性」等级（CEFR-J 1.5/1.6 + Octanove C1/C2；CC BY-SA 4.0，见同目录 CEFR词表-LICENSE.txt）
 │   ├── 分级词库紧凑.json   19,543 词（词/音标/词性/释义/阶段/词频/考试级别掩码）
 │   ├── 教材单元.json       40 册 → 单元 → 词
 │   ├── 竞赛考级.py         33 项竞赛/考级 + 8 级学段阶梯
@@ -131,6 +134,9 @@ OE.particle('in')                              // 介词反查：{word, rows:[{k
 OE.link('that') / OE.link('as')                  // 连接词反查：该词全部语法功能 + 含该词的固定结构 [{word, pos, func, mean, note, ex, level}]
 OE.fields() / OE.field('看') / OE.field('look')  // 语义场 40 个 / 按名称或单词查：{field, area, desc, words:[{word, pos, diff, ex, level}]}
 OE.fieldOf('argue') / OE.antonyms('big')         // 单词所属全部语义场（argue 2 个）/ 反义词对（空参 61 组）
+OE.cefr('book')                                 // CEFR 词级：{word, entries:[{pos, level, levels}]}（空参返回 7,476 词列表）
+OE.cefrLevels() / OE.cefrExams()                // 六级能力表 / 24 条考试对照
+OE.cefrGrammar('B2') / OE.cefrStage()           // 语法点 64 条（按级别筛）/ 学段参考 9 组
 OE.antonymPairs()                               // 61 组反义 / 对向词对 [{a, b, note, ex, level}]
 OE.roots() / OE.root('act')                      // 词根 43 条 / 单个词根（含含义、变体、例词、词族树）
 OE.family('active') / OE.wordFamily('visible')   // 词族（按词根或词族单词查）：{root, mean, variants, level, words, tree}
@@ -149,7 +155,7 @@ OE.stats()                                   // 各类条数
 
 ## 页面视图（17 个标签；首页有 21 个阶段 chip）
 
-`首页 · 词汇 · 词条 · 短语搭配 · 语音 · 音标 · 语法体系（16 子表，含动词支配结构）· 词类 · 搭配字典 · 句型转换 · 介词反查 · 连接词 · 语义场 · 词法 · 构词 · 易混词辨析 · 课标 · 题型 · 自测 · 组卷台`
+`首页 · 词汇（5 子标签，含 CEFR 分级）· 词条 · 短语搭配 · 语音 · 音标 · 语法体系（16 子表，含动词支配结构）· 词类 · 搭配字典 · 句型转换 · 介词反查 · 连接词 · 语义场 · 词法 · 构词（8 子表）· 易混词辨析 · 课标 · 题型（7 子表，含国际分级 CEFR）· 自测 · 组卷台`
 
 ## 组卷题型与机制（19 种）
 
@@ -169,7 +175,7 @@ OE.stats()                                   // 各类条数
 
 | 项 | 结果 |
 |---|---|
-| `python 构建.py && python 检查.py` | 全部通过（**367 项断言**，含 4g 考试级别 / 4h 学段 / 4i 竞赛考级 / 4j 数据治理 / 4k 一词多义与词条页 / 4l 动词支配结构 / 4m 搭配扩充与反查合并 / 4n 音标补齐与反查来源筛选 / 4o 一词多义练习与词条页出卷 / 4p 搭配第二轮扩量 / 4q 介词语义体系 / 4r 从句连接结构全集 / 4s 词根词缀与词族网络 / 4t 同义近义反义与语义场） |
+| `python 构建.py && python 检查.py` | 全部通过（**395 项断言**，含 4g 考试级别 / 4h 学段 / 4i 竞赛考级 / 4j 数据治理 / 4k 一词多义与词条页 / 4l 动词支配结构 / 4m 搭配扩充与反查合并 / 4n 音标补齐与反查来源筛选 / 4o 一词多义练习与词条页出卷 / 4p 搭配第二轮扩量 / 4q 介词语义体系 / 4r 从句连接结构全集 / 4s 词根词缀与词族网络 / 4t 同义近义反义与语义场 / 4u 国际语言能力分级 CEFR） |
 | Node 抽测：18 题型 × 4 学段 × 30 份 + 21 阶段 × 3 题型 × 4 份（共 28,944 题） | 题量、去重、4 选项唯一、答案在选项内全 0 错 |
 | 30 题混卷 | 长度 30、去重 30、0 坏选项（18 种题型按权重分配） |
 | 无头 Chrome（v0.8 词条页冒烟） | 15 个视图 0 错；词条页 look / in / take / book / 未收录词；反查合并（look after 带例句、来源 短语+动词搭配）；in 132 / out 61；搭配字典 81 组 590 条；语法「动词支配结构」228 条、筛选「意义不同」21 条；顶部搜索 → 词条；教材单元 0 未收录 |
@@ -180,6 +186,7 @@ OE.stats()                                   // 各类条数
 | 无头 Chrome（v1.3 冒烟 50 项） | 16 视图；连接词默认 that（9 条用法 + 12 条含 that 固定结构）、点 as 得 8 条、输入 whether 得 6 条、输入 it 聚合强调句 / 形式主宾 / it is...that；按功能看 25 组 191 条、宾语从句 15 条 / 强调句 3 条、功能表内点词转按词查；易混对比 14 卡；词条页 that 聚合 9 条并可跳连接词反查；搜索 whether → 连接词直达；OE.link(that)=21、OE.link(if)=10、linkWords 84、linkByFunc 15/16、linkDiff 14、stats；组卷 / 自测 / 词条页 / 介词反查不回归 |
 | 无头 Chrome（v1.4 冒烟 52 项） | 16 视图；词法 → 词根词族：act 词族 14 词树（action / active → actively / activity / inactive / react → reaction / interact → interaction / activate / activist）、43 个词根 chip；点 port 切族（import / export / transport / portable / supportive）；输入 active → 定位 act 并高亮 active、输入中文「做」命中、输入 trans 多匹配、无结果提示、清空回显；词缀大全 71 行（un- / -able / -ible，例词可点）；词条页 visible 出现 vis/vid 词族区块并高亮、按钮跳词根词族；搜索 port / active 直达；OE.roots 43 / root(act).family 14 / family / wordFamily / affixes 71（32+39）/ stats；连接词 / 介词反查 / 组卷 / 自测不回归 |
 | 无头 Chrome（v1.5 冒烟 60 项） | 17 视图；语义场默认看（14 条）：look → see → watch → stare → glance → glimpse → gaze → observe → notice → spot → peek → inspect → scan → witness，40 个语义场 chip；点「因为」9 条（because / since / as / for / because of / due to / owing to / thanks to / on account of）；输入「高兴」9 条、输入 look 定位看并高亮 look 行、无结果提示、清空回显；按英文词查：look 得看+高亮、big 得「大」+ 反义词 small、argue 跨 2 个语义场、子串建议；反义词对 61 组筛选；词条页 look 显示语义场整组+高亮、big 显示 big ↔ small、take 显示 0 语义场 1 反义对（take ↔ give）、按钮跳语义场；搜索 看 / because / look 直达；OE.fields 40 / field（名称、单词、子串）/ fieldOf / antonyms 1&61 / antonymPairs / stats；连接词 / 词根词族 / 介词反查 / 组卷 / 自测不回归 |
+| 无头 Chrome（v1.6 冒烟 48 项） | 17 视图；词汇「CEFR 分级」子标签：A1 1058 词（300 条上限提示）、搜 book 得 book/textbook/notebook 且显示 A1 n. + B1 v.、切 all 7,476 词、C2 661 词、搜 abundantly 得 C2 adv.、book 在 C2 无结果、重置；词条页 book 显示 CEFR A1 / B1、abolish 显示 B2/C2、take 有 CEFR 行；课标「国际分级 CEFR」：六级表 6 行、24 条考试对照、9 组学段参考、64 个语法点 6 张表、Starters / IELTS / TOEFL 新制 / 虚拟语气 / 倒装进阶、CC BY-SA 归属；OE.cefr(book) / abolish(B2/C2) / 空参 7476 / cefrLevels 6 / cefrExams 24 / cefrGrammar 64（A1 11）/ cefrStage 9 / stats；连接词 / 语义场 / 词根词族 / 介词反查 / 组卷 / 自测不回归 |
 | 固定 seed | 同码同卷、异码异卷 |
 
 ## 已知局限
@@ -189,6 +196,7 @@ OE.stats()                                   // 各类条数
 - 连接词用法 191 条 / 84 个连接词 × 25 类功能、易混对比 14 组为项目按通行语法书整理，例句与要点自撰；多词连词（如 so...that、hardly...when）未逐一穷举所有变体，欢迎补充。
 - 词根词缀为通行词源学（拉丁 / 希腊词根）归纳，43 组词族 420 词为项目按常见派生关系整理；同根词词义已分化（如 sentence、pretend）仍列在同一树下，仅作记忆辅助，非严格历史词源。
 - 语义场 40 组 / 326 条英文表达、反义对向词对 61 组为项目按通行词典与教材常见用法整理，侧重点差异与例句自撰，学段为项目推定；近义差异需结合语境，不构成绝对同义或绝对反义（部分为方向相对：lend/borrow、buy/sell）。
+- CEFR 词级来自 CEFR-J Wordlist 1.5/1.6（A1–B2）与 Octanove Vocabulary Profile C1/C2 1.0（C1–C2），只覆盖与分级词库匹配的 **7,476 词 / 8,595 条词性-等级记录**；其余 12,067 个分级词库词暂无 CEFR 词级（不代表低于 A1）。CEFR 官方不规定词表；词量为常见教学参考口径。语法点 64 条为项目教研整理（非官方 English Grammar Profile 逐条数据）；考试分数对照整理自主办方公开资料（2026-12），政策与换算以主办方最新公告为准；学段 / 国内考试对照为项目参考、非官方认定。`CEFR词表.json` 因改编 Octanove 数据按 CC BY-SA 4.0 分发，见 `数据源/CEFR词表-LICENSE.txt`。
 - 分级词库纯字母词仍有 3 个缺音标（`rdf` / `sy` / `pla`，无法可靠推导的缩写）、147 个缺词性；**已补的 617 条音标中 455 条为规则推导**（屈折 300 / 合成 79 / 派生 76），已抽查（books / hands / studies / specialized / cheaper / unquestionably 等），个别词重音或弱读可能与词典略有差异，欢迎纠错。
 - 单元栏来自项目整理（仅填了部分词），**未绑定具体教材版本**，请以学校教材为准。
 - 语法例句为项目自撰，供教学演示；时态 16 式含高中选修，初中以 8 式为主。
@@ -204,6 +212,7 @@ OE.stats()                                   // 各类条数
 
 ## 版本
 
+- **v1.6**（模块⑧ 国际语言能力分级）：课标视图新增「**国际分级 CEFR**」——A1–C2 六级能力 / 语法重点 / 参考词量；**24 条考试对照**（剑桥少儿、剑桥五级、雅思、托福新制 1–6 与旧制、托业、专四专八参考）；9 组学段参考；**64 个语法点**分级；词汇视图新增「**CEFR 分级**」子标签（**7,476 词 / 8,595 条词性-等级记录**，CEFR-J + Octanove，按词性标级、116 条双来源冲突并列）；词条页显示 CEFR 标记；`OE.cefr()` / `cefrLevels()` / `cefrExams()` / `cefrGrammar()` / `cefrStage()`。
 - **v1.5**（模块⑦ 同义词、近义词、反义词与语义场）：新标签「语义场」——**40 个中文概念语义场 / 326 条英文表达 / 61 组反义对向词对**；按中文概念反查整组英文表达与侧重点差异（看 14 / 说 17 / 走 13 / 钱 13 / 认为 11 / 减少 11 / 喜欢 10 / 给予 10 / 增加 10 / 因为 9 / 但是 9…），按英文词查所在语义场与反义词对，反义词对可检索；词条页新增语义场整组辨析（高亮当前词）+ 反义词对区块，顶部搜索直达；`OE.fields()` / `field()` / `fieldOf()` / `antonyms()` / `antonymPairs()`。
 - **v1.4**（模块⑥ 词根词缀与词族网络）：**43 个词根 / 43 组词族派生树（420 词）/ 71 条词缀大全（前缀 32 / 后缀 39）**；词法 · 构词新增「词根词族」「词缀大全」子标签：可按词根 chip / 单词 / 中文含义查词族，树形显示派生层级（如 act → active → actively / activity / inactive），点单词进词条页；词条页新增同词族树并高亮当前词、可跳到词根词族；顶部搜索直达；`OE.roots()` / `root()` / `family()` / `wordFamily()` / `affixes()`。
 - **v1.3**（模块⑤ 从句连接结构全集）：新标签「连接词」——**191 条用法 / 84 个连接词 × 25 类语法功能 / 14 组易混对比**；按连接词反查全部语法功能（that 9 条、as 8 条、whether 6 条、when 6 条、if 5 条…，并列出含该词的固定结构如 so...that / no matter / it is...that）；按语法功能看 25 类分组；易混对比 14 组；词条页聚合连接词用法并可跳转，顶部搜索可直达；`OE.link()` / `linkWords()` / `linkByFunc()` / `linkDiff()`。

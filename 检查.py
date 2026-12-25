@@ -237,7 +237,7 @@ chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（�
 chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v1.5', '分级词库 meta.ver = v1.5')
+chk(_sm.get('ver') == 'v1.6', '分级词库 meta.ver = v1.6')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
@@ -467,6 +467,49 @@ chk('fields(){' in html and 'field(q){' in html and 'fieldOf(w){' in html and 'a
 chk('semantic_fields' in html and 'field_words' in html and 'antonym_pairs' in html, 'OE.stats 暴露语义场统计')
 import os as _os
 chk(_os.path.exists(_os.path.join(HERE, '数据源', '语义场.py')), '数据源/语义场.py 存在')
+
+print('=== 4u. 国际语言能力分级（v1.6 模块⑧ 新增）===')
+_cw = D.get('cefr_words', {}); _cl = D.get('cefr_levels', []); _ce = D.get('cefr_exams', []); _cs = D.get('cefr_stage', []); _cg = D.get('cefr_grammar', [])
+chk(isinstance(_cw, dict) and len(_cw) == 7476, 'CEFR 词级 7,476 词（与分级词库匹配后的 CEFR-J + Octanove；实际 %d）' % len(_cw))
+_sw4 = {r[0] for r in _sw}
+chk(all(w in _sw4 for w in _cw), '7,476 个 CEFR 词全部在分级词库中')
+_cn = sum(len(v) for v in _cw.values())
+chk(_cn == 8595, '词性-等级记录 8,595 条（实际 %d）' % _cn)
+_ok_pos = {'n.', 'v.', 'adj.', 'adv.', 'pron.', 'prep.', 'det.', 'conj.', 'num.', 'modal', 'be', 'do', 'have', 'interj.', 'to-inf'}
+chk(all(isinstance(v, list) and v and all(isinstance(e, list) and len(e) == 2 and e[0] in _ok_pos and isinstance(e[1], str) and re.fullmatch(r'[ABC][12](/[ABC][12])*', e[1]) for e in v) for v in _cw.values()), '每条记录为 [词性, 等级（可多项并列）]，词性与等级合法')
+_le = Counter(); _conf = 0
+for _v in _cw.values():
+    for _e in _v:
+        _ls = _e[1].split('/')
+        if len(_ls) > 1: _conf += 1
+        for _l in _ls: _le[_l] += 1
+chk(_le['A1'] == 1162 and _le['A2'] == 1353 and _le['B1'] == 2281 and _le['B2'] == 2388 and _le['C1'] == 828 and _le['C2'] == 700, '按等级条目数：A1 1162 / A2 1353 / B1 2281 / B2 2388 / C1 828 / C2 700（%s）' % dict(_le))
+chk(_conf == 116, '116 条「词 + 词性」在两来源中等级不同并列（实际 %d）' % _conf)
+chk(D.get('cefr_counts', {}) == {'A1': 1058, 'A2': 1297, 'B1': 2189, 'B2': 2303, 'C1': 757, 'C2': 661}, '各等级词数（任意词性含该级）：A1 1058 / A2 1297 / B1 2189 / B2 2303 / C1 757 / C2 661')
+chk(_cw.get('book') == [['n.', 'A1'], ['v.', 'B1']] and _cw.get('take') == [['n.', 'B1'], ['v.', 'A1']], 'book（n. A1 / v. B1）、take（n. B1 / v. A1）按词性分级正确')
+chk(_cw.get('present') == [['n.', 'A1'], ['v.', 'B2'], ['adj.', 'B1']] and _cw.get('fine') == [['n.', 'B1'], ['v.', 'B2'], ['adj.', 'A1'], ['adv.', 'B2']], 'present / fine 多词性多等级正确')
+chk(_cw.get('abolish') == [['v.', 'B2/C2']] and _cw.get('abundantly') == [['adv.', 'C2']], '冲突项并列（abolish v. B2/C2）与 Octanove C1/C2 收录（abundantly C2）')
+chk(len(_cl) == 6 and all(len(r) == 6 and all(str(x).strip() for x in r) for r in _cl), 'CEFR 六级 6 行 × 6 列（级别 / 名称 / 能力 / 语法重点 / 参考词量 / 考试学段）')
+chk([r[0] for r in _cl] == ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'], 'CEFR 级别顺序 A1–C2')
+chk(len(_ce) == 24 and all(len(r) == 5 and all(str(x).strip() for x in r) for r in _ce), '考试 / 分数对照 24 条 × 5 列（名称 / 类别 / CEFR / 分数说明 / 来源）')
+_cec = Counter(r[1] for r in _ce)
+chk(_cec['剑桥少儿'] == 3 and _cec['剑桥通用五级'] == 5 and _cec['雅思'] == 4 and _cec['托福'] == 5 and _cec['托业'] == 5, '考试类别覆盖：剑桥少儿 3 / 剑桥五级 5 / 雅思 4 / 托福 5 / 托业 5（%s）' % dict(_cec))
+chk(any('Starters' in r[0] and r[2] == 'Pre-A1' for r in _ce) and any('Flyers' in r[0] and r[2] == 'A2' for r in _ce) and any('C2 Proficiency' in r[0] and r[2] == 'C2' for r in _ce), '剑桥少儿 Starters Pre-A1 / Flyers A2 与 CPE C2 对照存在')
+chk(any('IELTS' in r[0] and '5.5–6.5' in r[0] and r[2] == 'B2' for r in _ce) and any('IELTS' in r[0] and '8.5–9.0' in r[0] and r[2] == 'C2' for r in _ce), '雅思 5.5–6.5 → B2、8.5–9.0 → C2 对照存在')
+chk(any('新制 1–6' in r[0] and '2026-01-21' in r[4] for r in _ce) and any('旧制 114–120' in r[0] and r[2] == 'C2' for r in _ce), '托福 2026 新制 1–6 与旧制 114–120 对照存在')
+chk(len(_cs) == 9 and all(len(r) == 3 and all(str(x).strip() for x in r) for r in _cs), '学段 / 国内考试参考对照 9 组 × 3 列')
+chk(any('初中' in r[0] and 'A2 – B1' in r[1] for r in _cs) and any('高中' in r[0] and 'B1 – B2' in r[1] for r in _cs), '初中 A2–B1 / 高中 B1–B2 参考区间存在')
+chk(len(_cg) == 64 and all(len(r) == 4 and all(str(x).strip() for x in r) for r in _cg), 'CEFR 语法点 64 条 × 4 列（级别 / 语法点 / 要点 / 例句）')
+_cgc = Counter(r[0] for r in _cg)
+chk(_cgc == {'A1': 11, 'A2': 11, 'B1': 11, 'B2': 11, 'C1': 10, 'C2': 10}, '语法点按级分布：A1 11 / A2 11 / B1 11 / B2 11 / C1 10 / C2 10（%s）' % dict(_cgc))
+chk(any(r[0] == 'B2' and '虚拟语气' in r[1] for r in _cg) and any(r[0] == 'C1' and '倒装进阶' in r[1] for r in _cg) and any(r[0] == 'A1' and 'there be' in r[1] for r in _cg), '关键语法点分级存在（A1 there be / B2 虚拟语气 / C1 倒装进阶）')
+chk('CEFR 分级' in html and '#wf-cefr' in html and 'function cefrInfo' in html and 'function cefrCell' in html and 'function cefrWordLevels' in html, '词汇视图 CEFR 子标签（筛选 / 标记函数）存在')
+chk('国际分级 CEFR' in html and 'cefr-tag' in html and 'CEFR 语法点分级' in html and '学段 / 国内考试与 CEFR 参考对照' in html, '课标视图 CEFR 子页（能力表 / 考试对照 / 学段参考 / 语法点）存在')
+chk('CEFR（按词性）' in html and 'CEFR-TOKEN' not in html, '词条页显示 CEFR 按词性标记')
+chk('cefr(w){' in html and 'cefrLevels(){' in html and 'cefrExams(){' in html and 'cefrGrammar(level){' in html and 'cefrStage(){' in html, 'OE.cefr / cefrLevels / cefrExams / cefrGrammar / cefrStage 接口存在')
+chk('cefr_words' in html and 'cefr_entries' in html and 'cefr_grammar' in html and 'cefr_exams' in html, 'OE.stats 暴露 CEFR 统计')
+import os as _os
+chk(_os.path.exists(_os.path.join(HERE, '数据源', 'CEFR词表.json')) and _os.path.exists(_os.path.join(HERE, '数据源', '国际分级.py')) and _os.path.exists(_os.path.join(HERE, '数据源', 'CEFR词表-LICENSE.txt')), '数据源/CEFR词表.json、国际分级.py、CEFR词表-LICENSE.txt 存在')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']
