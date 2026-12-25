@@ -26,7 +26,7 @@ print('=== 1. 基本结构 ===')
 chk('meta' in D and D['meta']['ver'].startswith('v'), 'meta.ver 存在（%s）' % D.get('meta', {}).get('ver'))
 chk('OE' in html and 'window.OE' in html, 'window.OE 对外接口存在')
 chk('PAPER_TYPES' in html and 'buildPaper' in html, '组卷题型表与生成函数存在')
-for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','field','wordform','confuse','exam','quiz','paper']:
+for v in ['home','words','phrases','phon','grammar','lexis','colloc','xform','pidx','link','field','writing','wordform','confuse','exam','quiz','paper']:
     chk('data-v="%s"' % v in html and 'VIEWS.%s' % v in html, '视图 %s 存在' % v)
 
 print('=== 2. 语音 ===')
@@ -237,7 +237,7 @@ chk(sum(1 for r in _alpha if not r[2]) <= 150, '纯字母词缺词性 ≤150（�
 chk(sum(1 for r in _alpha if not r[1]) <= 3, '纯字母词缺音标 ≤3（v0.9 规则补齐后；实际 %d）' % sum(1 for r in _alpha if not r[1]))
 _tbw = [w for b in _tb for u in b['units'] for w in u[1]]
 chk(len(_tbw) == 10339 and all(w in {r[0] for r in _sw} for w in _tbw), '教材单元 10,339 词条全部可在分级词库中找到（实际 %d）' % len(_tbw))
-chk(_sm.get('ver') == 'v1.6', '分级词库 meta.ver = v1.6')
+chk(_sm.get('ver') == 'v1.7', '分级词库 meta.ver = v1.7')
 chk('read about on what' not in html, 'on what 的错误例句已修正')
 
 print('=== 4k. 一词多义 / 词条页（v0.8 新增）===')
@@ -510,6 +510,58 @@ chk('cefr(w){' in html and 'cefrLevels(){' in html and 'cefrExams(){' in html an
 chk('cefr_words' in html and 'cefr_entries' in html and 'cefr_grammar' in html and 'cefr_exams' in html, 'OE.stats 暴露 CEFR 统计')
 import os as _os
 chk(_os.path.exists(_os.path.join(HERE, '数据源', 'CEFR词表.json')) and _os.path.exists(_os.path.join(HERE, '数据源', '国际分级.py')) and _os.path.exists(_os.path.join(HERE, '数据源', 'CEFR词表-LICENSE.txt')), '数据源/CEFR词表.json、国际分级.py、CEFR词表-LICENSE.txt 存在')
+
+print('=== 4v. 写作与实际表达体系（v1.7 模块⑨ 新增）===')
+_wi = D.get('write_intents', []); _we = D.get('write_exprs', [])
+chk(len(_wi) == 12 and all(len(x) == 4 and all(str(y).strip() for y in x) for x in _wi), '表达意图 12 类 × 4 列（意图 / 类别 / 说明 / 写作提示）')
+_win = [x[0] for x in _wi]
+chk(_win == ['原因', '结果', '让步', '转折', '递进', '比较', '假设', '观点', '可能性', '赞同与反对', '建议与请求', '总结'], '12 类意图顺序：原因/结果/让步/转折/递进/比较/假设/观点/可能性/赞同与反对/建议与请求/总结')
+_wic = Counter(x[1] for x in _wi)
+chk(_wic == {'逻辑关系': 8, '观点态度': 4}, '意图类别：逻辑关系 8 / 观点态度 4（实际 %s）' % dict(_wic))
+chk(len(_we) == 214 and all(len(r) == 8 and all(str(x).strip() for x in r) for r in _we), '写作表达 214 条 × 8 列（意图 / 表达 / 类型 / 正式度 / 后接结构 / 说明 / 例句 / 学段）')
+chk(all(r[0] in _win for r in _we), '每条表达的意图都在 12 类之列')
+_wfc = Counter(r[3] for r in _we)
+chk(_wfc == {'中性': 136, '正式': 65, '口语': 13}, '正式度分布：中性 136 / 正式 65 / 口语 13（实际 %s）' % dict(_wfc))
+chk(all(r[3] in ('正式', '中性', '口语') for r in _we), '正式度只取 正式 / 中性 / 口语')
+_wlc = Counter(r[7] for r in _we)
+chk(_wlc == {'小学': 20, '初中': 78, '高中': 95, '拓展': 21}, '学段分布：小学 20 / 初中 78 / 高中 95 / 拓展 21（实际 %s）' % dict(_wlc))
+chk(all(r[7] in ('小学', '初中', '高中', '拓展') for r in _we), '语法表达学段合法')
+_wicnt = Counter(r[0] for r in _we)
+chk(_wicnt['建议与请求'] == 20 and _wicnt['观点'] == 19 and _wicnt['原因'] == 18 and _wicnt['总结'] == 17 and _wicnt['让步'] == 16 and _wicnt['转折'] == 16, '各意图条数：建议 20 / 观点 19 / 原因 18 / 总结 17 / 让步 16 / 转折 16')
+chk(min(_wicnt.values()) == 16 and max(_wicnt.values()) == 20, '每个意图 16–20 条（实际 %d–%d）' % (min(_wicnt.values()), max(_wicnt.values())))
+chk(all(any(r[0] == n for r in _we) for n in _win), '12 个意图每个至少有 1 条表达')
+_wsw4 = {r[0] for r in _sw}
+_wsingle = sorted({r[1] for r in _we if re.fullmatch(r"[A-Za-z][A-Za-z'\-]*", r[1])})
+chk(len(_wsingle) == 92 and all(w.lower() in _wsw4 for w in _wsingle), '92 个单词形表达全部在分级词库中（实际 %d 个 / 缺 %s）' % (len(_wsingle), [w for w in _wsingle if w.lower() not in _wsw4]))
+_wuniq = {r[1].lower() for r in _we}
+chk(len(_wuniq) == 210, '不同英文表达 210 个（4 个跨意图：however / while / even if / suggest；实际 %d）' % len(_wuniq))
+_wmulti = {}
+for r in _we: _wmulti.setdefault(r[1].lower(), set()).add(r[0])
+chk(all(_wmulti[x] == s for x, s in [('however', {'转折', '让步'}), ('while', {'转折', '让步'}), ('even if', {'让步', '假设'}), ('suggest', {'观点', '建议与请求'})]), '4 个跨意图表达归属正确（however 转折+让步 / while 转折+让步 / even if 让步+假设 / suggest 观点+建议）')
+chk(all(r[6].rstrip().endswith(('.', '!', '?')) for r in _we), '全部例句以句末标点结尾')
+def _we_forms(intent):
+    return {r[1] for r in _we if r[0] == intent}
+chk({'because', 'since', 'as', 'for', 'because of', 'due to', 'owing to', 'thanks to', 'on account of', 'in that', 'given that', 'result from', 'account for', 'contribute to', 'be responsible for', 'give rise to'} <= _we_forms('原因'), '「原因」含 because / since / as / for / because of / due to / owing to / thanks to / on account of / result from / account for 等 16 种')
+chk({'so', 'therefore', 'thus', 'hence', 'consequently', 'as a result', 'as a consequence', 'result in', 'lead to', 'bring about', 'so that', 'so...that', 'such...that', 'only to', 'too...to', 'as a result of'} <= _we_forms('结果'), '「结果」含 so / therefore / thus / hence / consequently / as a result / result in / lead to / so...that 等 16 种')
+chk({'although', 'though', 'even though', 'even if', 'while', 'despite', 'in spite of', 'despite the fact that', 'regardless of', 'no matter how', 'no matter what', 'whatever', 'however', 'notwithstanding', 'adj. + as + 主语 + 系动词'} <= _we_forms('让步'), '「让步」含 although / though / even though / despite / in spite of / regardless of / no matter how / whatever / however 等')
+chk({'but', 'however', 'yet', 'while', 'whereas', 'nevertheless', 'nonetheless', 'on the contrary', 'on the other hand', 'in contrast', 'by contrast', 'instead', 'rather', 'anyway', 'still', 'in fact'} <= _we_forms('转折'), '「转折」含 but / however / yet / whereas / nevertheless / on the contrary / instead / in fact 等 16 种')
+chk({'and', 'besides', 'moreover', 'furthermore', 'in addition', 'additionally', 'what is more', 'not only...but also', 'as well as', 'also', 'too', 'even', 'above all', 'in particular', 'especially', 'let alone', 'not to mention', 'to make matters worse'} <= _we_forms('递进'), '「递进」含 besides / moreover / furthermore / in addition / what is more / not only...but also / as well as / let alone 等 18 种')
+chk({'than', 'as...as', 'not as...as', 'the more...the more', 'compared with', 'compared to', 'in comparison with', 'by comparison', 'similarly', 'likewise', 'in the same way', 'just as', 'unlike', 'the same as', 'different from', 'prefer...to...'} <= _we_forms('比较'), '「比较」含 than / as...as / the more...the more / compared with / similarly / unlike 等')
+chk({'if', 'unless', 'in case', 'as long as', 'so long as', 'provided that', 'on condition that', 'suppose', 'assuming that', 'only if', 'if only', 'even if', 'otherwise', 'or else', 'but for', 'without', 'what if', 'were it not for'} <= _we_forms('假设'), '「假设」含 if / unless / in case / as long as / provided that / suppose / if only / otherwise / but for / what if 等')
+chk({'think', 'believe', 'consider', 'hold', 'argue', 'claim', 'suggest', 'in my opinion', 'in my view', 'as far as I am concerned', 'from my perspective', 'it seems that', 'according to', 'as for'} <= _we_forms('观点'), '「观点」含 think / believe / argue / claim / in my opinion / as far as I am concerned / it seems that / according to 等')
+chk({'may', 'might', 'could', 'must', 'can', 'perhaps', 'maybe', 'probably', 'likely', 'unlikely', 'certainly', 'definitely', 'surely', 'of course', 'there is no doubt that', 'seem to', 'tend to'} <= _we_forms('可能性'), '「可能性」含 may / might / could / must / perhaps / maybe / probably / likely / definitely / tend to 等')
+chk({'agree', 'disagree', 'approve', 'disapprove', 'support', 'oppose', 'object', 'favor', 'in favor of', 'against', "I couldn't agree more", 'exactly', "I'm afraid not", 'I see your point, but', 'I beg to differ', 'admittedly'} <= _we_forms('赞同与反对'), '「赞同与反对」含 agree / disagree / approve / oppose / object / in favor of / against / I couldn\'t agree more / I see your point, but 等')
+chk({'should', 'ought to', 'had better', 'why not', "why don't you", "let's", 'shall we', 'could you', 'would you mind', 'please', 'suggest', 'recommend', 'propose', 'advise', 'urge', 'request', 'demand', 'if I were you', "I'd like you to", 'would you like to'} <= _we_forms('建议与请求'), '「建议与请求」含 should / ought to / had better / why not / let\'s / could you / would you mind / suggest / recommend / advise / if I were you 等 20 种')
+chk({'in short', 'in brief', 'in conclusion', 'to sum up', 'to conclude', 'in summary', 'all in all', 'overall', 'on the whole', 'generally speaking', 'in general', 'in a word', 'briefly', 'finally', 'lastly', 'in the end', 'eventually'} <= _we_forms('总结'), '「总结」含 in short / in conclusion / to sum up / all in all / overall / on the whole / finally / eventually 等')
+chk('VIEWS.writing' in html and 'function renderWriting' in html and 'function ewTable' in html and 'function ewWordHits' in html and 'function ewIntentCard' in html and 'function ewIntentChips' in html, '写作表达视图与渲染函数存在')
+chk('data-ewi' in html and 'data-ewi2' in html and 'data-ewm' in html and 'data-ewf' in html and 'data-eww' in html and 'data-ewgo' in html, '写作表达：意图 chip / 表格意图 / 模式 / 正式度 / 常用词 / 跳转 交互属性存在')
+chk('按表达意图看' in html and '按英文表达查' in html and '按正式度看' in html and 'reg-tag' in html and '写作提示' in html, '三模式与正式度徽章、写作提示存在')
+chk('写作表达 · 可表' in html and '在写作表达里看' in html and '写作表达：' in html and 'data-eq' in html, '词条页写作表达区块与顶部搜索直达存在')
+chk('writeIntents(){' in html and 'writing(intent){' in html and 'writingOf(word){' in html and 'writingFormal(level){' in html, 'OE.writeIntents / writing / writingOf / writingFormal 接口存在')
+chk('write_intents' in html and 'write_exprs' in html, 'OE.stats 暴露写作表达统计')
+chk('STAGE_API.name(STAGE_API.ofWord(base))' in html and 'STAGE_API.name(STAGE_API.ofWord(b))' in html and 'STAGE_API.name(base[4])' not in html and 'stageName:STAGE_API.name(b[4])' not in html, '词条页 / OE.word 学段名按阶段 key 正确解析（修复 v1.7 发现的数字显示）')
+import os as _os
+chk(_os.path.exists(_os.path.join(HERE, '数据源', '写作表达.py')), '数据源/写作表达.py 存在')
 
 print('=== 5. 词汇 / 短语 ===')
 W = D['words']; P = D['phrases']

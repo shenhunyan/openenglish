@@ -1,5 +1,30 @@
 # 更新日志 · CHANGELOG
 
+## v1.7 · 2026-12-25 · 模块⑨ 写作与实际表达体系：12 类意图 / 214 条表达 / 8 列（类型·正式度·后接·说明·例句·学段）· 顺带修学段名显示
+
+**用户要求**：「十大模块一个个做吧」→ 模块⑨ 写作与实际表达体系（按表达意图组织，含关联表达、正式程度、后接结构、例句与场景，可中文意图反查英文表达）。
+
+**数据（新 `数据源/写作表达.py`）**
+- `INTENTS`：**12 类表达意图** × 4 列（意图 / 类别 / 说明 / 写作提示），类别 逻辑关系 8（原因 / 结果 / 让步 / 转折 / 递进 / 比较 / 假设 / 总结）+ 观点态度 4（观点 / 可能性 / 赞同与反对 / 建议与请求）；每类写作提示说明后接结构与易错点（如 because / because of、although 不与 but 连用、despite 不与 of 连用、suggest 不接 sb. to do、Would you mind + doing）。
+- `EXPRS`：**214 条英文表达** × 8 列 `[意图, 英文表达, 语法类型, 正式度, 后接结构, 中文说明 / 写法, 例句, 学段]`；每意图 16–20 条：原因 18 / 结果 18 / 让步 16 / 转折 16 / 递进 18 / 比较 18 / 假设 18 / 观点 19 / 可能性 18 / 赞同与反对 18 / 建议与请求 20 / 总结 17。
+  - 正式度：正式 65 / 中性 136 / 口语 13；学段：小学 20 / 初中 78 / 高中 95 / 拓展 21。
+  - 语法类型：介词短语 41 / 固定表达 23 / 动词 22 / 连接副词 19 / 副词 19 / 连词 17 / 连词短语 16 / 句型 16 / 动词短语 13 / 情态动词 9 / 从句引导词 7 / 介词 6 / 形容词 2 / 其他。
+  - **92 个单词形表达全部在 19,543 词的阶段词库中**（可点进词条页）；不同表达 210 个，4 个跨意图：`however`（转折 + 让步）、`while`（转折 + 让步）、`even if`（让步 + 假设）、`suggest`（观点 + 建议与请求）。
+  - 覆盖举例：原因 because / since / as / for / because of / due to / owing to / thanks to / on account of / in that / given that / considering / result from / stem from / account for / contribute to / be responsible for / give rise to；结果 so / therefore / thus / hence / consequently / as a result / as a consequence / accordingly / result in / lead to / bring about / end up / so that / so...that / such...that / only to / too...to / as a result of；让步 although / though / even though / even if / while / despite / in spite of / despite the fact that / regardless of / no matter how / no matter what / whatever / however / much as / notwithstanding / adj.+as+主语+系动词；转折 but / however / yet / while / whereas / nevertheless / nonetheless / on the contrary / on the other hand / in contrast / by contrast / instead / rather / anyway / still / in fact；递进 and / besides / moreover / furthermore / in addition / additionally / what is more / not only...but also / as well as / also / too / even / above all / in particular / especially / let alone / not to mention / to make matters worse；比较 than / as...as / not as...as / the more...the more / compared with / compared to / in comparison with / by comparison / similarly / likewise / in the same way / just as / unlike / the same as / different from / more and more / prefer...to... / as...as possible；假设 if / unless / in case / as long as / so long as / provided that / on condition that / suppose / assuming that / only if / if only / even if / otherwise / or else / but for / without / what if / were it not for；观点 think / believe / consider / hold / argue / claim / suggest / in my opinion / in my view / as far as I am concerned / from my perspective / it seems that / it appears that / it is said that / apparently / personally / when it comes to / according to / as for；可能性 may / might / could / must / can / perhaps / maybe / probably / likely / unlikely / certainly / definitely / surely / of course / there is no doubt that / seem to / tend to / in all likelihood；赞同与反对 agree / disagree / approve / disapprove / support / oppose / object / favor / in favor of / against / I couldn't agree more / exactly / I'm afraid not / I see your point, but / I beg to differ / admittedly / no wonder / that is true, but；建议与请求 should / ought to / had better / why not / why don't you / let's / shall we / could you / would you mind / please / suggest / recommend / propose / advise / urge / request / demand / if I were you / I'd like you to / would you like to；总结 in short / in brief / in conclusion / to sum up / to conclude / in summary / all in all / overall / on the whole / generally speaking / in general / in a word / briefly / finally / lastly / in the end / eventually。
+
+**页面（新标签「写作表达」，第 18 个顶层 tab，data-v="writing"）**
+- 三模式：**按表达意图看**（12 个意图 chip 带条数；意图卡 = 名称 / 类别 / 说明 / 写作提示；同意图表达表 = 英文表达 / 类型 / 正式度徽章 / 后接结构 / 说明 / 例句 / 学段；输入中文意图或英文表达自动定位并高亮当前行，匹配多个意图时给候选 chip 与「其他匹配意图」摘要）、**按英文表达查**（输入 however / because / suggest 等，反查所属意图；精确匹配在前、含该词的相关表达在后，并高亮）、**按正式度看**（正式 / 中性 / 口语三组 + 顶部正式度 chip 筛选）。
+- `.reg-tag` 三色正式度徽章（正式紫 / 中性蓝 / 口语橙）；`.wlink` 单词跳词条页。
+- **词条页**：单词语义上的单条表达（如 however / while / because / suggest）新增「写作表达 · 可表「…」· N 条」区块（整表 + 「在写作表达里看 →」按钮）；非表达单词不显示。
+- **顶部搜索**：搜 however / suggest 出「写作表达：however 可表 让步 / 转折」直达按英文表达查；搜 转折 / 总结 出「写作表达：转折（逻辑关系）16 条表达…」直达意图。
+- **OE**：新增 `writeIntents()` / `writing(intent)` / `writingOf(word)` / `writingFormal(level)`；`stats()` 加 write_intents / write_exprs。
+- **顺手修复**：词条页阶段标签与 `OE.word().base.stageName` 原把数字索引传给 `STAGE_API.name()`（显示成「8」等数字），改为 `STAGE_API.name(STAGE_API.ofWord(...))`（如 however → 高一 / 初一；look → 小学一年级）；`检查.py` 加防回归断言。
+
+**验证**
+- `检查.py` **432 项全过**（新增 4v 组 36 项：12 意图 × 4 列、意图顺序与类别 8+4、214 条 × 8 列、正式度 65/136/13、学段 20/78/95/21、各意图条数、92 个单词形表达全部在词库、210 个不同表达、4 个跨意图归属、例句标点、12 个意图重点表达逐个覆盖、模板 / 词条页 / 搜索 / OE 接口存在、阶段名修复断言；视图表加 writing；词库 ver v1.7）。
+- 无头 Chrome 冒烟 **77 项全过**：18 视图；写作表达默认 原因 18 条、12 chip、切 转折 16、输入 结果 18 / 建议 20 / however 匹配 2 个意图并高亮 / because 高亮 / 无结果；按英文表达查 however（2 精确：让步 + 转折）/ because（1+1 相关）/ suggest（2 意图）；按正式度看 3 组 214 条、筛 口语 13、重置；词条页 however / suggest / while 写作表达区块与跳意图、take 无区块；搜索 however / suggest / 转折 / 总结 直达；`OE.writeIntents()=12`、`OE.writing()=214`、`OE.writingOf('however')=2`、`OE.writingFormal('口语')=13`、`stats`；连接词 / 语义场 / CEFR / 词根词族 / 介词反查 / 组卷 / 自测不回归。
+- 截图核对写作表达两模式（意图表 + 英文表达查）；手册仍 **2 页 A4**；README / SOURCES / CHANGELOG / 手册 / 记忆已同步。
+
 ## v1.6 · 2026-12-25 · 模块⑧ 国际语言能力分级：CEFR A1–C2 · 词级 7,476 词/8,595 条 · 24 条考试对照 · 64 个语法点
 
 **用户要求**：「十大模块一个个做吧」→ 模块⑧ 国际语言能力分级（CEFR 等），要求核实来源与开放授权、落实到词义 / 词性而非整词粗略分级。
