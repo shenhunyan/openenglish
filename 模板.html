@@ -213,6 +213,22 @@
   .gb-opt.sel{border-color:var(--accent);background:#eef5f9}
   .gb-opt.ok{border-color:#2f7d4f;background:#e9f6ee;color:#1f5a3a}
   .gb-opt.no{border-color:#b5483f;background:#fbeeec;color:#8c2f28}
+  .lp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:10px}
+  .lp-card{border:1px solid var(--line);border-radius:12px;background:#fff;padding:8px 6px 6px;text-align:center;cursor:pointer;transition:box-shadow .15s,transform .15s}
+  .lp-card:hover{box-shadow:0 4px 14px rgba(60,45,20,.12);transform:translateY(-2px)}
+  .lp-ico{width:86px;height:86px;display:block;margin:0 auto}
+  .lp-en{font-weight:700;font-size:14px;margin-top:2px;color:#1c1b19;overflow-wrap:anywhere}
+  .lp-zh{font-size:12px;color:#5f5a50}
+  .lp-st{font-size:10.5px;color:#a8a091;margin-top:1px}
+  .pq-pic{margin:6px 0 0 16px}
+  .pq-pic .lp-ico{width:120px;height:120px;margin:0}
+  .pq-pic-row{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 0 16px}
+  .pq-pic-opt{border:1px solid var(--line);border-radius:10px;padding:4px 6px;text-align:center;background:#fff}
+  .pq-pic-opt .lp-ico{width:96px;height:96px;margin:0}
+  .pq-pic-a{font-size:12px;font-weight:700;color:#5f5a50}
+  .pq-pic-opt.sel{border-color:var(--accent);background:#eef5f9}
+  .pq-pic-opt.ok{border-color:#2f7d4f;background:#e9f6ee}
+  .pq-pic-opt.no{border-color:#b5483f;background:#fbeeec}
   .nav-float{position:fixed;right:16px;bottom:16px;z-index:70;display:none}
   .nav-back{border:1px solid #b9d0e0;background:#fff;color:#23485d;border-radius:20px;padding:7px 14px;font-size:12.5px;box-shadow:0 4px 16px rgba(30,60,80,.16);cursor:pointer;max-width:78vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nav-back:hover{background:#eef7fb;border-color:#8fb8d0}
@@ -403,6 +419,7 @@ VIEWS.home = function(){
     '<div class="hh-s">按任务进入。数据与页面分离，全部离线可用；查词、筛词、出练习卷、打印学生卷 / 教师卷都不需要联网。</div>' +
     '<div class="home-tasks">' +
       li('words', '查单词 / 筛词', '分级词库 ' + (DATA.stage_words || []).length + ' 词（学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）· 教材单元 ' + (DATA.textbook || []).length + ' 册 · 每词标考试级别（中高考/四六级/考研/托福雅思/GRE/专四专八）· 精选 ' + DATA.words.length + ' 词 · <b>CEFR 分级</b> ' + Object.keys(DATA.cefr_words || {}).length + ' 词（按词性标 A1–C2）') +
+      li('words', '图片识词卡', '学前 / 一二年级常见词 ' + ((DATA.low_pics || []).reduce((n, g) => n + g[2].length, 0)) + ' 张矢量图卡（交通工具 / 动物 / 蔬菜 / 水果 / 食物 / 身体 / 颜色 / 衣服 / 文具 / 居家 / 自然 / 家人职业）；看词配图、可出图片题') +
       li('word', '词条页', '点开任意一个词：一词多义（按学段分）· 搭配与短语 · 动词支配结构 · 小品词义项 · 不规则动词 · 易混辨析，一页聚合；已整理 ' + Object.keys(DATA.word_senses || {}).length + ' 个高频多义词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 条义项、' + (DATA.verb_patterns || []).length + ' 条动词结构') +
       li('phon', '语音 · 音标', '26 字母 · 48 音素 · 常见字母组合与拼读规则 · 易混音对比') +
       li('grammar', '语法体系', '句子成分 · 五种基本句型 · 句子结构 · 从句 16 类 · 特殊句式 · 倒装 · 虚拟语气 · 时态 16 式 · 被动 · 非谓语') +
@@ -436,11 +453,252 @@ VIEWS.home = function(){
 /* 词汇（v0.5：按学习阶段排序的分级词库 1.78 万词 + 343 精选） */
 /* ------------------------------------------------------------------ */
 let WFILT = {tab:'stage', stage:'all', pos:'all', exam:'all', cefr:'A1', q:'', book:'', unit:''};
-const WTABS = [['stage','分级词库'],['book','教材单元'],['exam','按考试级别'],['cefr','CEFR 分级'],['compact','精选 ' + DATA.words.length + ' 词']];
+const WTABS = [['stage','分级词库'],['book','教材单元'],['exam','按考试级别'],['cefr','CEFR 分级'],['compact','精选 ' + DATA.words.length + ' 词'],['pics','图片识词 ' + ((DATA.low_pics || []).reduce((n, g) => n + g[2].length, 0))]];
+
+/* ---------- 低龄图片识词卡（v1.14）：学前 / 一二年级常见词 + 矢量简笔画（随文件离线） ---------- */
+const ICONS = {
+  // ---------- 交通工具 ----------
+  car: `<path d="M14 46h68l6-14 10-6h20l12 12h6a6 6 0 0 1 6 6v6H14z" fill="#4a90d9"/><path d="M32 40l8-10h18l10 10z" fill="#cfe6f7"/><circle cx="30" cy="52" r="9" fill="#333"/><circle cx="30" cy="52" r="4" fill="#bbb"/><circle cx="78" cy="52" r="9" fill="#333"/><circle cx="78" cy="52" r="4" fill="#bbb"/>`,
+  bus: `<rect x="12" y="18" width="76" height="36" rx="5" fill="#f0a43a"/><rect x="18" y="24" width="16" height="12" rx="2" fill="#cfe6f7"/><rect x="38" y="24" width="16" height="12" rx="2" fill="#cfe6f7"/><rect x="58" y="24" width="16" height="12" rx="2" fill="#cfe6f7"/><circle cx="28" cy="56" r="8" fill="#333"/><circle cx="72" cy="56" r="8" fill="#333"/><circle cx="28" cy="56" r="3.5" fill="#bbb"/><circle cx="72" cy="56" r="3.5" fill="#bbb"/>`,
+  train: `<rect x="22" y="16" width="56" height="34" rx="6" fill="#c94b3a"/><rect x="28" y="22" width="18" height="12" rx="2" fill="#e9f4fb"/><rect x="52" y="22" width="18" height="12" rx="2" fill="#e9f4fb"/><rect x="18" y="50" width="64" height="6" rx="3" fill="#4a4a4a"/><path d="M30 56l-8 10M72 56l8 10" stroke="#4a4a4a" stroke-width="4" stroke-linecap="round"/><rect x="40" y="10" width="20" height="6" rx="2" fill="#333"/>`,
+  plane: `<path d="M8 42l24-4 12-22 8 2-2 20 28 6v8l-28 2-6 18h-8l2-18-18-2-6-8z" fill="#5aa0e0"/><circle cx="52" cy="36" r="4" fill="#e9f4fb"/>`,
+  ship: `<path d="M16 52h68l-10 16H26z" fill="#c94b3a"/><rect x="40" y="28" width="20" height="24" fill="#e9f4fb"/><rect x="46" y="18" width="4" height="12" fill="#4a4a4a"/><path d="M8 74c6-4 14-4 20 0s14 4 20 0 14-4 20 0 14 4 20 0" stroke="#4a90d9" stroke-width="3" fill="none"/>`,
+  boat: `<path d="M18 56h64l-8 14H26z" fill="#8a5a2b"/><path d="M50 20v34" stroke="#4a4a4a" stroke-width="3"/><path d="M50 22l24 30H50z" fill="#f5f5f5"/><path d="M50 26L30 52h20z" fill="#e9e9e9"/><path d="M8 76c6-4 14-4 20 0s14 4 20 0 14-4 20 0 14 4 20 0" stroke="#4a90d9" stroke-width="3" fill="none"/>`,
+  bike: `<circle cx="26" cy="56" r="16" fill="none" stroke="#333" stroke-width="4"/><circle cx="74" cy="56" r="16" fill="none" stroke="#333" stroke-width="4"/><path d="M26 56l14-26h20l14 26M40 30h18M50 30l-2 26h-22M66 30l8-6h8" fill="none" stroke="#c94b3a" stroke-width="4" stroke-linecap="round"/>`,
+  taxi: `<path d="M14 48h68l6-10 8-2v12H14z" fill="#f5c518"/><path d="M28 42l6-8h18l8 8z" fill="#cfe6f7"/><circle cx="30" cy="54" r="9" fill="#333"/><circle cx="78" cy="54" r="9" fill="#333"/><circle cx="30" cy="54" r="3.5" fill="#bbb"/><circle cx="78" cy="54" r="3.5" fill="#bbb"/><rect x="40" y="14" width="22" height="10" rx="3" fill="#333"/><text x="51" y="22" font-size="8" text-anchor="middle" fill="#f5c518" font-weight="700">TAXI</text>`,
+  policecar: `<path d="M14 46h68l6-12 8-2v12H14z" fill="#2c5fb0"/><path d="M28 40l1-8 8-6h16l10 14z" fill="#cfe6f7"/><circle cx="30" cy="54" r="9" fill="#333"/><circle cx="78" cy="54" r="9" fill="#333"/><circle cx="30" cy="54" r="3.5" fill="#bbb"/><circle cx="78" cy="54" r="3.5" fill="#bbb"/><rect x="38" y="12" width="9" height="8" rx="2" fill="#e0332f"/><rect x="47" y="12" width="9" height="8" rx="2" fill="#2f6fe0"/><rect x="44" y="44" width="12" height="5" fill="#fff"/>`,
+  fireengine: `<rect x="12" y="20" width="76" height="34" rx="5" fill="#e0332f"/><rect x="20" y="26" width="22" height="14" rx="2" fill="#cfe6f7"/><rect x="48" y="26" width="14" height="10" rx="2" fill="#f7d154"/><circle cx="30" cy="54" r="9" fill="#333"/><circle cx="78" cy="54" r="9" fill="#333"/><circle cx="30" cy="54" r="3.5" fill="#bbb"/><circle cx="78" cy="54" r="3.5" fill="#bbb"/><path d="M64 18l14-10M78 18l10-8" stroke="#c9c9c9" stroke-width="4" stroke-linecap="round"/><rect x="46" y="40" width="8" height="6" fill="#fff"/><rect x="60" y="40" width="8" height="6" fill="#fff"/>`,
+  ambulance: `<rect x="12" y="22" width="76" height="32" rx="5" fill="#fff" stroke="#bbb" stroke-width="2"/><path d="M28 38h14M35 31v14" stroke="#e0332f" stroke-width="5" stroke-linecap="round"/><rect x="52" y="26" width="22" height="12" rx="2" fill="#cfe6f7"/><circle cx="30" cy="54" r="9" fill="#333"/><circle cx="78" cy="54" r="9" fill="#333"/><circle cx="30" cy="54" r="3.5" fill="#bbb"/><circle cx="78" cy="54" r="3.5" fill="#bbb"/><rect x="64" y="14" width="9" height="8" rx="2" fill="#e0332f"/><rect x="73" y="14" width="9" height="8" rx="2" fill="#2f6fe0"/>`,
+  truck: `<rect x="10" y="20" width="44" height="34" rx="4" fill="#f0a43a"/><path d="M54 28h14l12 16v10H54z" fill="#4a90d9"/><rect x="58" y="32" width="14" height="10" fill="#cfe6f7"/><circle cx="26" cy="58" r="9" fill="#333"/><circle cx="26" cy="58" r="4" fill="#bbb"/><circle cx="72" cy="58" r="9" fill="#333"/><circle cx="72" cy="58" r="4" fill="#bbb"/>`,
+  jeep: `<path d="M14 46h68l6-12 6-2v14H14z" fill="#4a7d3a"/><path d="M26 40l4-8h20l8 8z" fill="#cfe6f7"/><circle cx="30" cy="54" r="10" fill="#333"/><circle cx="78" cy="54" r="10" fill="#333"/><circle cx="30" cy="54" r="4" fill="#bbb"/><circle cx="78" cy="54" r="4" fill="#bbb"/><rect x="44" y="26" width="4" height="14" fill="#2e5a26"/>`,
+  subway: `<rect x="24" y="12" width="52" height="46" rx="8" fill="#3d7fbf"/><rect x="30" y="18" width="16" height="14" rx="2" fill="#e9f4fb"/><rect x="54" y="18" width="16" height="14" rx="2" fill="#e9f4fb"/><circle cx="38" cy="46" r="4" fill="#f7d154"/><circle cx="62" cy="46" r="4" fill="#f7d154"/><path d="M32 58l-8 14M68 58l8 14" stroke="#4a4a4a" stroke-width="4" stroke-linecap="round"/><path d="M14 70h72" stroke="#bbb" stroke-width="3"/>`,
+  helicopter: `<ellipse cx="50" cy="42" rx="26" ry="14" fill="#4a90d9"/><path d="M74 42l18-6v16z" fill="#2e6fb3"/><rect x="30" y="36" width="20" height="12" rx="3" fill="#cfe6f7"/><path d="M50 22v-8" stroke="#333" stroke-width="4"/><path d="M22 14h56" stroke="#333" stroke-width="4" stroke-linecap="round"/><path d="M34 56l-6 14M46 56l6 14" stroke="#333" stroke-width="4" stroke-linecap="round"/><path d="M20 70h52" stroke="#bbb" stroke-width="3"/>`,
+  // ---------- 动物 ----------
+  cat: `<ellipse cx="50" cy="62" rx="22" ry="18" fill="#f0a43a"/><circle cx="50" cy="38" r="17" fill="#f0a43a"/><path d="M36 26l4-14 10 8zM64 26l-4-14-10 8z" fill="#f0a43a"/><circle cx="43" cy="36" r="3" fill="#333"/><circle cx="57" cy="36" r="3" fill="#333"/><path d="M50 42l-3 3h6z" fill="#e05a4a"/><path d="M50 45c0 3-3 4-5 4M50 45c0 3 3 4 5 4" stroke="#333" stroke-width="2" fill="none"/><path d="M30 50l-10 2M30 56l-9 5M70 50l10 2M70 56l9 5" stroke="#c98a2a" stroke-width="2" stroke-linecap="round"/><path d="M72 66c12 0 14-14 6-18" stroke="#f0a43a" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  dog: `<ellipse cx="50" cy="64" rx="22" ry="17" fill="#a9753f"/><circle cx="50" cy="40" r="17" fill="#a9753f"/><path d="M34 30c-8 0-10 16 0 18zM66 30c8 0 10 16 0 18z" fill="#6b4a25"/><circle cx="43" cy="39" r="3" fill="#333"/><circle cx="57" cy="39" r="3" fill="#333"/><ellipse cx="50" cy="47" rx="6" ry="4.5" fill="#f5e6d3"/><circle cx="50" cy="44" r="2.5" fill="#333"/><path d="M50 47v3M44 52c3 3 9 3 12 0" stroke="#333" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M72 62c12-2 12-12 4-14" stroke="#a9753f" stroke-width="6" fill="none" stroke-linecap="round"/>`,
+  bird: `<ellipse cx="46" cy="58" rx="24" ry="17" fill="#5aa0e0"/><circle cx="68" cy="40" r="13" fill="#5aa0e0"/><circle cx="73" cy="37" r="2.5" fill="#333"/><path d="M80 40l10 3-10 4z" fill="#f0a43a"/><path d="M34 50c10 4 20 6 26 10 0 8-8 14-16 12-12-2-16-12-10-22z" fill="#3f86c7"/><path d="M20 60l-12-2 8 10 6-4z" fill="#3f86c7"/><path d="M40 76l-3 8M50 76l3 8" stroke="#f0a43a" stroke-width="3" stroke-linecap="round"/><path d="M38 42c4-6 10-6 14 0" stroke="#3f86c7" stroke-width="3" fill="none"/>`,
+  fish: `<path d="M12 50c12-18 36-18 48 0-12 18-36 18-48 0z" fill="#f0a43a"/><path d="M58 50l22-14v28z" fill="#c97a2a"/><circle cx="26" cy="46" r="3.5" fill="#333"/><path d="M40 38c-4 8-4 16 2 22" stroke="#c97a2a" stroke-width="2.5" fill="none"/><path d="M30 72c8 4 18 4 26 0" stroke="#c97a2a" stroke-width="3" fill="none"/><circle cx="46" cy="26" r="4" fill="none" stroke="#5aa0e0" stroke-width="2"/><circle cx="56" cy="20" r="3" fill="none" stroke="#5aa0e0" stroke-width="2"/>`,
+  duck: `<ellipse cx="50" cy="62" rx="26" ry="16" fill="#f7d154"/><circle cx="70" cy="40" r="13" fill="#f7d154"/><circle cx="74" cy="37" r="2.5" fill="#333"/><path d="M82 40l10 2-10 5z" fill="#f0a43a"/><path d="M34 54c8 8 20 10 28 6" stroke="#d9b23a" stroke-width="2" fill="none"/><path d="M36 76l-4 8M60 76l4 8" stroke="#f0a43a" stroke-width="3" stroke-linecap="round"/><path d="M8 80h84" stroke="#5aa0e0" stroke-width="3"/>`,
+  hen: `<ellipse cx="48" cy="60" rx="26" ry="17" fill="#c96a3a"/><circle cx="68" cy="38" r="13" fill="#c96a3a"/><path d="M54 26c2-6 6-8 8-4 2-5 6-6 8-2 2-4 5-4 6 0" stroke="#e0332f" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M80 38l9 2-9 5z" fill="#f7d154"/><path d="M78 48c-2 4-4 6-8 6" stroke="#e0332f" stroke-width="3" fill="none"/><circle cx="72" cy="35" r="2.5" fill="#333"/><path d="M30 58c10 4 18 4 24 0" stroke="#a3552a" stroke-width="2" fill="none"/><path d="M40 76l-4 8M58 76l4 8" stroke="#f0a43a" stroke-width="3" stroke-linecap="round"/>`,
+  chicken: `<ellipse cx="48" cy="60" rx="24" ry="16" fill="#e8d9b0"/><circle cx="68" cy="40" r="12" fill="#e8d9b0"/><path d="M60 30c2-5 5-6 7-3 2-4 5-4 6 0" stroke="#e0332f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M78 40l8 2-8 4z" fill="#f0a43a"/><circle cx="72" cy="37" r="2.5" fill="#333"/><path d="M80 48c-2 3-3 4-6 4" stroke="#e0332f" stroke-width="3" fill="none"/><path d="M42 76l-4 8M56 76l4 8" stroke="#f0a43a" stroke-width="3" stroke-linecap="round"/>`,
+  pig: `<ellipse cx="50" cy="58" rx="28" ry="20" fill="#f2b5c4"/><circle cx="50" cy="44" r="18" fill="#f2b5c4"/><path d="M36 30l-4-12 12 6zM64 30l4-12-12 6z" fill="#e89bb0"/><ellipse cx="50" cy="50" rx="9" ry="6.5" fill="#e893ab"/><circle cx="46" cy="50" r="1.8" fill="#7a3a4a"/><circle cx="54" cy="50" r="1.8" fill="#7a3a4a"/><circle cx="42" cy="40" r="2.5" fill="#333"/><circle cx="58" cy="40" r="2.5" fill="#333"/><path d="M22 70l-6 6M26 74l-2 8M78 70l6 6M74 74l2 8" stroke="#e893ab" stroke-width="3" stroke-linecap="round"/>`,
+  cow: `<rect x="18" y="34" width="64" height="34" rx="14" fill="#f5f5f5"/><circle cx="50" cy="40" r="17" fill="#f5f5f5"/><path d="M36 28c-4-8-14-8-12 0 0 3 4 5 8 5M64 28c4-8 14-8 12 0 0 3-4 5-8 5" fill="#e8d9b0" stroke="#c9a97a" stroke-width="2"/><ellipse cx="50" cy="48" rx="10" ry="7" fill="#f2b5c4"/><circle cx="46" cy="48" r="1.8" fill="#7a3a4a"/><circle cx="54" cy="48" r="1.8" fill="#7a3a4a"/><circle cx="42" cy="39" r="2.5" fill="#333"/><circle cx="58" cy="39" r="2.5" fill="#333"/><circle cx="70" cy="44" r="6" fill="#333"/><circle cx="28" cy="56" r="6" fill="#333"/>`,
+  sheep: `<ellipse cx="50" cy="58" rx="28" ry="20" fill="#f5f0e0"/><circle cx="50" cy="44" r="18" fill="#f5f0e0"/><circle cx="30" cy="50" r="9" fill="#f5f0e0"/><circle cx="70" cy="50" r="9" fill="#f5f0e0"/><circle cx="50" cy="34" r="8" fill="#f5f0e0"/><ellipse cx="50" cy="50" rx="9" ry="7" fill="#d9c9a8"/><circle cx="46" cy="40" r="2.5" fill="#333"/><circle cx="54" cy="40" r="2.5" fill="#333"/><path d="M40 46c4 2 16 2 20 0" stroke="#333" stroke-width="2" fill="none"/><path d="M30 76v8M42 78v8M58 78v8M70 76v8" stroke="#c9b88f" stroke-width="3" stroke-linecap="round"/>`,
+  goat: `<ellipse cx="50" cy="58" rx="26" ry="18" fill="#e8e0cc"/><circle cx="66" cy="40" r="14" fill="#e8e0cc"/><path d="M60 26c2-10 10-14 12-18M70 28c4-8 12-10 16-12" stroke="#8a7a5a" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M78 44l8-4v10z" fill="#d9cfb8"/><circle cx="68" cy="38" r="2.5" fill="#333"/><path d="M30 50c6 2 12 2 16 0" stroke="#c9bfa6" stroke-width="2" fill="none"/><path d="M36 76v8M50 78v8M64 74v8" stroke="#8a7a5a" stroke-width="3" stroke-linecap="round"/>`,
+  horse: `<ellipse cx="48" cy="56" rx="28" ry="18" fill="#8a5a2b"/><circle cx="68" cy="34" r="13" fill="#8a5a2b"/><path d="M78 44l10 6-4 4-8-4z" fill="#6b4420"/><path d="M60 22l4-8 8 4-4 8z" fill="#6b4420"/><circle cx="70" cy="32" r="2.5" fill="#fff"/><circle cx="70" cy="32" r="1.5" fill="#333"/><path d="M58 34c4-2 10-2 14 0" stroke="#6b4420" stroke-width="3" fill="none"/><path d="M22 66l8 18M28 66l6 18M74 68l6 18M80 68l4 18" stroke="#6b4420" stroke-width="4" stroke-linecap="round"/><path d="M20 58l-10 6" stroke="#6b4420" stroke-width="4" stroke-linecap="round"/>`,
+  rabbit: `<ellipse cx="50" cy="64" rx="20" ry="18" fill="#f5f0e0"/><circle cx="50" cy="44" r="15" fill="#f5f0e0"/><ellipse cx="40" cy="24" rx="5" ry="14" fill="#f5f0e0" transform="rotate(-10 40 24)"/><ellipse cx="60" cy="24" rx="5" ry="14" fill="#f5f0e0" transform="rotate(10 60 24)"/><ellipse cx="40" cy="26" rx="2.5" ry="9" fill="#f2b5c4" transform="rotate(-10 40 26)"/><ellipse cx="60" cy="26" rx="2.5" ry="9" fill="#f2b5c4" transform="rotate(10 60 26)"/><circle cx="44" cy="42" r="2.5" fill="#333"/><circle cx="56" cy="42" r="2.5" fill="#333"/><path d="M46 50l4 3 4-3z" fill="#e893ab"/><circle cx="72" cy="70" r="6" fill="#f5f0e0"/><path d="M24 66l-6 4" stroke="#c9bfa6" stroke-width="4" stroke-linecap="round"/>`,
+  mouse: `<ellipse cx="50" cy="60" rx="24" ry="16" fill="#b0b0b0"/><circle cx="50" cy="44" r="14" fill="#b0b0b0"/><circle cx="36" cy="28" r="7" fill="#b0b0b0"/><circle cx="64" cy="28" r="7" fill="#b0b0b0"/><circle cx="36" cy="28" r="3.5" fill="#f2b5c4"/><circle cx="64" cy="28" r="3.5" fill="#f2b5c4"/><circle cx="44" cy="42" r="2.5" fill="#333"/><circle cx="56" cy="42" r="2.5" fill="#333"/><circle cx="50" cy="50" r="3" fill="#e05a4a"/><path d="M26 60l-12 4 14 2M22 66l-10 8 12 0" stroke="#b0b0b0" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  lion: `<circle cx="50" cy="48" r="30" fill="#d98a2a"/><circle cx="50" cy="48" r="20" fill="#f2b04a"/><circle cx="43" cy="44" r="3" fill="#333"/><circle cx="57" cy="44" r="3" fill="#333"/><path d="M50 50l-4 4h8z" fill="#8a4a1a"/><path d="M44 58c4 4 8 4 12 0" stroke="#333" stroke-width="2" fill="none"/><path d="M26 40c-6-6-10-4-10 2 4 2 6 4 8 6M74 40c6-6 10-4 10 2-4 2-6 4-8 6" stroke="#f2b04a" stroke-width="3" fill="none"/>`,
+  tiger: `<circle cx="50" cy="50" r="26" fill="#f0a43a"/><ellipse cx="50" cy="56" rx="16" ry="12" fill="#f5e6d3"/><path d="M36 26l-2-8 8 4zM64 26l2-8-8 4z" fill="#f0a43a"/><path d="M38 32l4 4M62 32l-4 4M42 26l2 4M58 26l-2 4M30 46l4 3M70 46l-4 3M32 58l5 1M68 58l-5 1" stroke="#333" stroke-width="3" stroke-linecap="round"/><circle cx="44" cy="46" r="3" fill="#333"/><circle cx="56" cy="46" r="3" fill="#333"/><path d="M50 52l-4 4h8z" fill="#e05a4a"/><path d="M44 60c4 3 8 3 12 0" stroke="#333" stroke-width="2" fill="none"/>`,
+  elephant: `<ellipse cx="48" cy="56" rx="28" ry="22" fill="#9aa3ad"/><circle cx="62" cy="44" r="18" fill="#9aa3ad"/><path d="M70 50c0 14-2 26-6 32" stroke="#9aa3ad" stroke-width="9" fill="none" stroke-linecap="round"/><path d="M26 42c-10-2-16 6-14 16 2 6 10 8 14 7" fill="#9aa3ad"/><circle cx="66" cy="40" r="3" fill="#333"/><path d="M56 60l-2 6M76 62l2 6" stroke="#f5f0e0" stroke-width="4" stroke-linecap="round"/><path d="M64 50c-2 6-4 10-8 12" stroke="#7a838c" stroke-width="2" fill="none"/><path d="M34 76v8M50 78v8M64 76v8" stroke="#7a838c" stroke-width="5" stroke-linecap="round"/>`,
+  monkey: `<circle cx="50" cy="50" r="24" fill="#a9753f"/><circle cx="50" cy="54" r="16" fill="#f5d9b8"/><circle cx="26" cy="42" r="8" fill="#a9753f"/><circle cx="74" cy="42" r="8" fill="#a9753f"/><circle cx="26" cy="42" r="4" fill="#f2b5c4"/><circle cx="74" cy="42" r="4" fill="#f2b5c4"/><circle cx="43" cy="46" r="3" fill="#333"/><circle cx="57" cy="46" r="3" fill="#333"/><path d="M42 60c4 6 12 6 16 0" stroke="#7a4a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+  panda: `<circle cx="50" cy="50" r="26" fill="#fff" stroke="#ddd" stroke-width="2"/><circle cx="30" cy="28" r="9" fill="#333"/><circle cx="70" cy="28" r="9" fill="#333"/><ellipse cx="38" cy="46" rx="8" ry="10" fill="#333" transform="rotate(-20 38 46)"/><ellipse cx="62" cy="46" rx="8" ry="10" fill="#333" transform="rotate(20 62 46)"/><circle cx="39" cy="46" r="3" fill="#fff"/><circle cx="61" cy="46" r="3" fill="#fff"/><ellipse cx="50" cy="58" rx="5" ry="3.5" fill="#333"/><path d="M44 66c4 3 8 3 12 0" stroke="#333" stroke-width="2" fill="none"/>`,
+  bear: `<circle cx="50" cy="52" r="24" fill="#8a5a2b"/><circle cx="30" cy="30" r="9" fill="#8a5a2b"/><circle cx="70" cy="30" r="9" fill="#8a5a2b"/><circle cx="30" cy="30" r="4.5" fill="#c99a6a"/><circle cx="70" cy="30" r="4.5" fill="#c99a6a"/><ellipse cx="50" cy="58" rx="11" ry="8" fill="#e8c9a0"/><circle cx="43" cy="48" r="3" fill="#333"/><circle cx="57" cy="48" r="3" fill="#333"/><ellipse cx="50" cy="55" rx="3.5" ry="2.5" fill="#333"/><path d="M46 62c2 3 6 3 8 0" stroke="#333" stroke-width="2" fill="none"/>`,
+  fox: `<path d="M18 30l14-16 10 14h16l10-14 14 16-8 20-8 10c-4 14-44 14-48 0l-8-10z" fill="#e8832a"/><path d="M32 26l4 12 6-2zM68 26l-4 12-6-2z" fill="#fff"/><path d="M24 40c6 16 14 20 16 30" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M76 40c-6 16-14 20-16 30" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round"/><circle cx="42" cy="48" r="3" fill="#333"/><circle cx="58" cy="48" r="3" fill="#333"/><path d="M50 56l-4 4h8z" fill="#333"/><path d="M44 64c4 3 8 3 12 0" stroke="#333" stroke-width="2" fill="none"/>`,
+  frog: `<ellipse cx="50" cy="62" rx="24" ry="18" fill="#6aa84f"/><circle cx="36" cy="42" r="13" fill="#fff" stroke="#6aa84f" stroke-width="3"/><circle cx="64" cy="42" r="13" fill="#fff" stroke="#6aa84f" stroke-width="3"/><circle cx="36" cy="42" r="6" fill="#333"/><circle cx="64" cy="42" r="6" fill="#333"/><path d="M42 60c4 4 12 4 16 0" stroke="#2e5a26" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M30 76c8 4 32 4 40 0" stroke="#2e5a26" stroke-width="3" fill="none"/>`,
+  snake: `<path d="M14 74c20 0 20-20 40-20s20-20 34-20c6 0 8 6 6 10" stroke="#6aa84f" stroke-width="12" fill="none" stroke-linecap="round"/><path d="M84 34c4-4 8-6 10-10M90 44c6 0 10-2 12-6" stroke="#6aa84f" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="88" cy="28" r="2.5" fill="#333"/><path d="M36 60c4-6 10-6 14 0" stroke="#2e5a26" stroke-width="3" fill="none"/><path d="M30 68c4 4 10 4 14 0" stroke="#f7d154" stroke-width="3" fill="none"/>`,
+  ant: `<ellipse cx="30" cy="52" rx="10" ry="8" fill="#333"/><ellipse cx="48" cy="50" rx="9" ry="7" fill="#333"/><circle cx="66" cy="46" r="8" fill="#333"/><path d="M74 42l12-8M74 50l14 4M72 38c-2-8 2-14 6-16" stroke="#333" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M40 58l-4 18M46 58l2 18M56 56l-2 20M62 54l4 20M56 56l6 18M62 54l2 20" stroke="#333" stroke-width="2.5" stroke-linecap="round"/><circle cx="30" cy="52" r="3" fill="#555"/>`,
+  bee: `<ellipse cx="52" cy="52" rx="20" ry="14" fill="#f7d154"/><path d="M40 40v24M52 38v28M64 42v22" stroke="#333" stroke-width="4"/><circle cx="34" cy="46" r="8" fill="#f7d154"/><circle cx="30" cy="44" r="2" fill="#333"/><path d="M30 56l-10 6M30 56l-6 10" stroke="#333" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="54" cy="28" rx="12" ry="7" fill="#cfe6f7" opacity=".8"/><ellipse cx="76" cy="30" rx="8" ry="5" fill="#cfe6f7" opacity=".8"/><path d="M56 64l2 4M76 60l2 4" stroke="#333" stroke-width="2.5" stroke-linecap="round"/>`,
+  spider: `<circle cx="50" cy="56" r="14" fill="#333"/><circle cx="50" cy="40" r="9" fill="#333"/><circle cx="46" cy="38" r="2" fill="#fff"/><circle cx="54" cy="38" r="2" fill="#fff"/><path d="M40 50L20 38M38 56l-24-4M38 62l-22 8M42 66l-14 14M60 50l20-12M62 56l24-4M62 62l22 8M58 66l14 14" stroke="#333" stroke-width="3" stroke-linecap="round"/>`,
+  giraffe: `<rect x="44" y="26" width="12" height="44" rx="5" fill="#f0c04a"/><ellipse cx="50" cy="70" rx="18" ry="10" fill="#f0c04a"/><circle cx="50" cy="22" r="11" fill="#f0c04a"/><path d="M46 12l-2-8M52 12l2-8" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/><circle cx="54" cy="20" r="2.5" fill="#333"/><ellipse cx="62" cy="24" rx="6" ry="4" fill="#e8b33a"/><circle cx="46" cy="44" r="3" fill="#8a5a2b"/><circle cx="54" cy="56" r="3.5" fill="#8a5a2b"/><circle cx="44" cy="62" r="2.5" fill="#8a5a2b"/><path d="M40 78v8M62 78v8" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>`,
+  zebra: `<ellipse cx="50" cy="56" rx="26" ry="16" fill="#fff" stroke="#333" stroke-width="3"/><ellipse cx="66" cy="40" rx="12" ry="14" fill="#fff" stroke="#333" stroke-width="3"/><path d="M40 46l4 16M50 42l4 20M60 62l4 8" stroke="#333" stroke-width="4"/><path d="M58 26l-2-8 6 2M66 26l2-8 4 6" stroke="#333" stroke-width="3" stroke-linecap="round"/><circle cx="70" cy="36" r="2.5" fill="#333"/><path d="M30 72v10M44 72v10M62 72v10M74 70v10" stroke="#333" stroke-width="4" stroke-linecap="round"/>`,
+  kangaroo: `<ellipse cx="52" cy="58" rx="20" ry="22" fill="#b07a44"/><ellipse cx="48" cy="68" rx="14" ry="13" fill="#f5e6d3"/><circle cx="60" cy="30" r="12" fill="#b07a44"/><path d="M52 20l-2-12 8 8zM68 20l4-12 2 10z" fill="#b07a44"/><circle cx="64" cy="28" r="2.5" fill="#333"/><path d="M68 34l10 2-10 4z" fill="#333"/><path d="M30 70l-10 12 8 0 4-8" fill="#b07a44"/><path d="M70 70c10-8 10-24 4-30" stroke="#b07a44" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M40 78l-4 12h8M60 78l4 12h-8" stroke="#f0a43a" stroke-width="4" stroke-linecap="round"/>`,
+  parrot: `<ellipse cx="46" cy="56" rx="18" ry="22" fill="#6aa84f"/><circle cx="56" cy="34" r="12" fill="#6aa84f"/><circle cx="60" cy="30" r="3" fill="#fff"/><circle cx="61" cy="30" r="1.5" fill="#333"/><path d="M66 34c6 0 10 4 8 10-2-4-6-6-8-6z" fill="#f7d154"/><path d="M40 70c-6 6-6 14 0 18 6-4 8-12 6-18z" fill="#f7d154"/><path d="M34 48c6 10 4 22-2 26-8-4-10-16-4-28z" fill="#4a8a3a"/><path d="M36 76l-8 6M44 78l-4 8" stroke="#f0a43a" stroke-width="3" stroke-linecap="round"/>`,
+  owl: `<ellipse cx="50" cy="52" rx="24" ry="26" fill="#8a6a4a"/><ellipse cx="50" cy="62" rx="14" ry="16" fill="#e8d9c0"/><circle cx="38" cy="44" r="11" fill="#fff"/><circle cx="62" cy="44" r="11" fill="#fff"/><circle cx="38" cy="44" r="5" fill="#333"/><circle cx="62" cy="44" r="5" fill="#333"/><circle cx="39" cy="43" r="1.5" fill="#fff"/><circle cx="63" cy="43" r="1.5" fill="#fff"/><path d="M50 50l-5 6h10z" fill="#f0a43a"/><path d="M36 24c4-6 10-6 14 0M50 24c4-6 10-6 14 0" stroke="#6b4a2b" stroke-width="3" fill="none"/><path d="M38 76l-6 8M50 78v8M62 76l6 8" stroke="#f0a43a" stroke-width="3" stroke-linecap="round"/>`,
+  turtle: `<ellipse cx="50" cy="54" rx="28" ry="18" fill="#6aa84f"/><circle cx="78" cy="48" r="9" fill="#8abf6a"/><circle cx="81" cy="46" r="2" fill="#333"/><path d="M30 48c8-8 24-8 32 0M30 60c8 8 24 8 32 0M46 40v28" stroke="#2e5a26" stroke-width="2.5" fill="none"/><path d="M28 70l-8 6M40 70l-4 8M64 70l4 8M74 68l8 4" stroke="#8abf6a" stroke-width="5" stroke-linecap="round"/>`,
+  crocodile: `<path d="M10 54h56c10 0 14-8 24-8 2 0 2 6 0 8H64c0 10-10 18-24 18-16 0-30-6-30-18z" fill="#6aa84f"/><circle cx="74" cy="50" r="2.5" fill="#333"/><path d="M16 66l-6 8M30 70l-4 8M48 70l2 8" stroke="#6aa84f" stroke-width="5" stroke-linecap="round"/><path d="M58 46c-4 6-4 14 2 20M66 46c-2 6-2 12 2 16M40 46c-4 6-4 14 2 20" stroke="#2e5a26" stroke-width="2.5" fill="none"/><path d="M84 50l8 0" stroke="#2e5a26" stroke-width="2"/>`,
+  squirrel: `<ellipse cx="46" cy="60" rx="18" ry="18" fill="#b07a44"/><circle cx="44" cy="36" r="14" fill="#b07a44"/><path d="M34 26l-4-12 10 6zM54 26l4-12-10 6z" fill="#b07a44"/><circle cx="38" cy="36" r="2.5" fill="#333"/><circle cx="50" cy="36" r="2.5" fill="#333"/><path d="M40 44l4 3 4-3z" fill="#e8c9a0"/><path d="M72 34c22-14 26 18 8 26-10 4-20 0-16-10 4-8 10-10 8-16z" fill="#c98a4a"/><path d="M44 74l-6 10h8M56 74l6 10h-8" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>`,
+  deer: `<ellipse cx="48" cy="58" rx="22" ry="16" fill="#c98a4a"/><ellipse cx="60" cy="40" rx="12" ry="13" fill="#c98a4a"/><path d="M54 28l-8-16 4 0 6 10M62 28l2-16 4 6-6 10" stroke="#8a5a2b" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="64" cy="38" r="2.5" fill="#333"/><ellipse cx="72" cy="46" rx="6" ry="4" fill="#f0d9b8"/><circle cx="73" cy="44" r="1.8" fill="#333"/><circle cx="40" cy="50" r="3" fill="#f0d9b8"/><circle cx="50" cy="54" r="3" fill="#f0d9b8"/><path d="M32 74v10M44 74v10M62 74v10" stroke="#8a5a2b" stroke-width="4" stroke-linecap="round"/>`,
+  wolf: `<ellipse cx="50" cy="54" rx="24" ry="20" fill="#9aa3ad"/><path d="M30 32l2-14 12 10h12l12-10 2 14-6 14H36z" fill="#9aa3ad"/><path d="M34 36l2 10 6-2zM66 36l-2 10-6-2z" fill="#e9eef2"/><ellipse cx="50" cy="56" rx="12" ry="10" fill="#e9eef2"/><circle cx="42" cy="44" r="3" fill="#333"/><circle cx="58" cy="44" r="3" fill="#333"/><ellipse cx="50" cy="54" rx="4" ry="3" fill="#333"/><path d="M44 60c4 4 8 4 12 0" stroke="#333" stroke-width="2" fill="none"/>`
+,
+  // ---------- 蔬菜 ----------
+  tomato: `<circle cx="50" cy="56" r="26" fill="#e0332f"/><path d="M50 30c-4-2-10-2-14 0 2 4 6 6 10 6-4 2-6 6-6 10 4-2 8-4 10-8 2 4 6 6 10 8 0-4-2-8-6-10 4 0 8-2 10-6-4-2-10-2-14 0z" fill="#3f8a3a"/><path d="M50 30v-8" stroke="#3f8a3a" stroke-width="4" stroke-linecap="round"/><path d="M36 50c2-6 8-10 14-10" stroke="#ff8a80" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  potato: `<ellipse cx="50" cy="54" rx="30" ry="22" fill="#d9a85a" transform="rotate(-8 50 54)"/><circle cx="36" cy="44" r="3" fill="#a87a3a"/><circle cx="56" cy="40" r="2.5" fill="#a87a3a"/><circle cx="46" cy="60" r="3" fill="#a87a3a"/><circle cx="66" cy="58" r="2.5" fill="#a87a3a"/><circle cx="30" cy="60" r="2" fill="#a87a3a"/><path d="M24 44c4-6 10-10 16-12" stroke="#f0c98a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  carrot: `<path d="M34 30h32l-14 54c-1 4-5 4-6 0z" fill="#f08a2a"/><path d="M40 40h22M42 52h18M44 62h14" stroke="#c96a1a" stroke-width="3" stroke-linecap="round"/><path d="M44 30c-6-10-12-16-18-18M50 30c0-12 0-18 2-24M56 30c6-10 12-16 18-18" stroke="#3f8a3a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  cabbage: `<circle cx="50" cy="54" r="28" fill="#8fbf4a"/><circle cx="50" cy="54" r="20" fill="#a9d46a"/><path d="M32 40c6 10 6 26 0 36M68 40c-6 10-6 26 0 36M44 28c4 14 4 40 12 52" stroke="#5a9a2a" stroke-width="3" fill="none"/><circle cx="50" cy="56" r="9" fill="#c9e89a"/>`,
+  pumpkin: `<ellipse cx="50" cy="56" rx="30" ry="24" fill="#f08a2a"/><ellipse cx="38" cy="56" rx="14" ry="22" fill="#f5a04a"/><ellipse cx="62" cy="56" rx="14" ry="22" fill="#e8781a"/><rect x="46" y="24" width="8" height="12" rx="3" fill="#5a7a2a"/><path d="M50 24c0-8 4-12 10-14" stroke="#5a7a2a" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  onion: `<path d="M50 28c10-6 26 2 26 26 0 16-12 26-26 26S24 70 24 54c0-24 16-32 26-26z" fill="#d9a85a"/><path d="M50 28c4 8 4 40 0 52M38 36c-4 12-4 32 4 44M62 36c4 12 4 32-4 44" stroke="#b8883a" stroke-width="2.5" fill="none"/><path d="M50 28c-4-8-8-12-12-14M50 28c2-10 4-14 8-18" stroke="#3f8a3a" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  cucumber: `<rect x="18" y="42" width="64" height="26" rx="13" fill="#5aa84a" transform="rotate(-18 50 55)"/><circle cx="26" cy="64" r="3" fill="#3f8a3a" transform="rotate(-18 50 55)"/><path d="M30 64l6-4" stroke="#c9e89a" stroke-width="3"/>`,
+  lettuce: `<path d="M28 60c-8-10-4-26 8-30-2-12 10-20 20-14 8-8 22-2 22 8 12 2 14 20 2 28 4 12-8 20-18 16-6 8-20 6-24-2-8 6-16 2-10-6z" fill="#8fbf4a"/><path d="M36 44c6 10 6 24 2 34M50 30c4 12 4 34 4 46M64 32c-4 12-4 30 0 42" stroke="#5a9a2a" stroke-width="3" fill="none"/>`,
+  spinach: `<path d="M50 76V38" stroke="#3f8a3a" stroke-width="5" stroke-linecap="round"/><path d="M50 44c-14-2-22-12-22-22 12 0 22 8 22 22zM50 44c14-2 22-12 22-22-12 0-22 8-22 22zM50 58c-12 0-20-8-22-18 12 0 20 6 22 18zM50 58c12 0 20-8 22-18-12 0-20 6-22 18z" fill="#6ab84a"/>`,
+  celery: `<path d="M30 76c4-20 6-40 4-54 8 2 10 12 10 24 2-14 4-26 12-28 2 10 0 26-4 40 6-10 10-20 18-24 2 12-4 26-12 36 8-2 14-4 20-6-4 8-12 12-20 12z" fill="#a9d46a" stroke="#5a9a2a" stroke-width="2"/>`,
+  pea: `<path d="M20 62c14-20 46-26 66-30-4 20-22 38-46 40-10 0-18-4-20-10z" fill="#6ab84a"/><circle cx="36" cy="62" r="7" fill="#a9d46a" stroke="#3f8a3a" stroke-width="2"/><circle cx="52" cy="56" r="7" fill="#a9d46a" stroke="#3f8a3a" stroke-width="2"/><circle cx="68" cy="48" r="7" fill="#a9d46a" stroke="#3f8a3a" stroke-width="2"/><path d="M86 32c4-8 4-14 2-20" stroke="#3f8a3a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  corn: `<ellipse cx="50" cy="54" rx="16" ry="28" fill="#f7c948"/><path d="M36 34h28M34 44h32M34 54h32M34 64h32M36 74h28M50 28v52" stroke="#d9a41a" stroke-width="2"/><path d="M34 54c-14-4-22-16-22-30 12 6 22 14 28 24zM66 54c14-4 22-16 22-30-12 6-22 14-28 24z" fill="#6ab84a"/>`,
+  pepper: `<path d="M40 32c-12 2-20 12-20 24 0 14 10 22 22 22 4 0 6-2 8-2s4 2 8 2c12 0 22-8 22-22 0-12-8-22-20-24z" fill="#3f8a3a"/><rect x="46" y="22" width="8" height="12" rx="3" fill="#5a7a2a"/><path d="M40 48c-2 8-2 18 2 24" stroke="#8fbf4a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  mushroom: `<path d="M22 48c2-16 14-26 28-26s26 10 28 26z" fill="#a0623a"/><rect x="42" y="48" width="16" height="26" rx="7" fill="#f5ecd9"/><circle cx="40" cy="36" r="4" fill="#f5ecd9"/><circle cx="58" cy="40" r="3.5" fill="#f5ecd9"/><circle cx="50" cy="30" r="3" fill="#f5ecd9"/>`,
+  // ---------- 水果 ----------
+  apple: `<path d="M50 30c10-8 24-6 28 8 6 16-4 34-18 36-4 0-6-2-10-2s-6 2-10 2c-14-2-24-20-18-36 4-14 18-16 28-8z" fill="#e0332f"/><path d="M50 30c0-8 2-14 8-18" stroke="#6b4a25" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M52 22c8-8 18-8 22-4-2 8-10 12-22 4z" fill="#3f8a3a"/><path d="M36 44c2-6 6-10 12-12" stroke="#ff8a80" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  banana: `<path d="M26 40c0 26 22 44 50 40 12-2 20-8 22-16-14 4-28 2-40-8-10-8-14-18-14-30z" fill="#f7d154"/><path d="M26 40c2 26 22 42 48 40" stroke="#d9a41a" stroke-width="3" fill="none"/><path d="M26 40l-6-8 8 2" stroke="#8a6a2a" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  pear: `<path d="M50 24c8 0 12 6 16 14 10 6 14 18 10 28-4 12-16 16-26 16s-22-4-26-16c-4-10 0-22 10-28 4-8 8-14 16-14z" fill="#c9d95a"/><path d="M50 24c0-8 2-12 8-16" stroke="#6b4a25" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M52 18c8-6 14-4 18 0-4 6-10 8-18 0z" fill="#3f8a3a"/><circle cx="42" cy="56" r="3" fill="#a9b84a"/><circle cx="58" cy="64" r="2.5" fill="#a9b84a"/>`,
+  lemon: `<ellipse cx="50" cy="54" rx="30" ry="22" fill="#f7d154" transform="rotate(-12 50 54)"/><path d="M20 60l8-12M80 48l-8 12" stroke="#e0b02a" stroke-width="3" fill="none"/><ellipse cx="44" cy="46" rx="10" ry="5" fill="#fff3b0" opacity=".7"/>`,
+  grape: `<path d="M50 28c0-8 4-12 10-14" stroke="#6b4a25" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M52 24c8-8 18-6 20 0-6 6-14 6-20 0z" fill="#3f8a3a"/><circle cx="40" cy="42" r="9" fill="#8a4a9a"/><circle cx="56" cy="38" r="9" fill="#9a5aaa"/><circle cx="50" cy="54" r="9" fill="#8a4a9a"/><circle cx="34" cy="58" r="9" fill="#9a5aaa"/><circle cx="64" cy="54" r="9" fill="#8a4a9a"/><circle cx="44" cy="70" r="9" fill="#9a5aaa"/><circle cx="58" cy="68" r="9" fill="#8a4a9a"/><circle cx="50" cy="80" r="7" fill="#9a5aaa"/>`,
+  watermelon: `<path d="M16 66c0-26 14-46 34-46s34 20 34 46z" fill="#3f8a3a"/><path d="M24 66c0-20 12-36 26-36s26 16 26 36z" fill="#f5f5f5"/><path d="M30 66c0-14 10-26 20-26s20 12 20 26z" fill="#e05a4a"/><circle cx="42" cy="54" r="2.5" fill="#333"/><circle cx="54" cy="50" r="2.5" fill="#333"/><circle cx="48" cy="62" r="2.5" fill="#333"/><circle cx="60" cy="60" r="2.5" fill="#333"/>`,
+  pineapple: `<ellipse cx="50" cy="58" rx="22" ry="28" fill="#f0c04a"/><path d="M32 44l36 12M30 56l40 12M34 68l32 8M40 36l20 44M56 36L40 80M68 46L36 72" stroke="#c99a2a" stroke-width="2"/><path d="M50 30c-8-2-14-10-14-18 8 2 12 8 14 18zM50 30c8-2 14-10 14-18-8 2-12 8-14 18zM50 30c0-12 2-20 0-26" fill="#3f8a3a" stroke="#3f8a3a" stroke-width="3"/>`,
+  mango: `<ellipse cx="50" cy="56" rx="28" ry="22" fill="#f5a03a" transform="rotate(-14 50 56)"/><path d="M50 34c0-8 2-12 8-16" stroke="#6b4a25" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M52 28c8-8 18-8 22-2-4 8-12 10-22 2z" fill="#3f8a3a"/><ellipse cx="42" cy="46" rx="10" ry="5" fill="#f7c97a" opacity=".7" transform="rotate(-14 42 46)"/>`,
+  strawberry: `<path d="M30 40c0-10 12-16 20-16s20 6 20 16c0 20-14 40-20 46-6-6-20-26-20-46z" fill="#e0332f"/><path d="M34 34c8-6 24-6 32 0-6 4-12 2-16 6-4-4-10-2-16-6z" fill="#3f8a3a"/><circle cx="42" cy="48" r="1.5" fill="#f7d154"/><circle cx="54" cy="44" r="1.5" fill="#f7d154"/><circle cx="50" cy="56" r="1.5" fill="#f7d154"/><circle cx="58" cy="58" r="1.5" fill="#f7d154"/><circle cx="44" cy="62" r="1.5" fill="#f7d154"/><circle cx="52" cy="70" r="1.5" fill="#f7d154"/>`,
+  peach: `<circle cx="50" cy="54" r="26" fill="#f5a0a0"/><path d="M50 30c-6 10-6 30 0 44" stroke="#d97a7a" stroke-width="3" fill="none"/><path d="M50 30c0-8 2-12 8-16" stroke="#6b4a25" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M52 24c10-8 20-8 24-2-4 8-14 12-24 2z" fill="#3f8a3a"/><path d="M36 44c2-6 8-10 12-12" stroke="#ffd0d0" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  cherry: `<path d="M50 22c-10 0-22 8-26 26M50 22c8 0 18 8 22 26" stroke="#6b4a25" stroke-width="3" fill="none"/><path d="M50 22c8-8 20-6 22 0-6 6-14 6-22 0z" fill="#3f8a3a"/><circle cx="26" cy="62" r="12" fill="#d02a3a"/><circle cx="72" cy="62" r="12" fill="#d02a3a"/><circle cx="22" cy="58" r="3" fill="#ff8a9a" opacity=".8"/><circle cx="68" cy="58" r="3" fill="#ff8a9a" opacity=".8"/>`,
+  coconut: `<circle cx="50" cy="56" r="28" fill="#8a5a2b"/><path d="M40 34c6-4 14-4 20 0" stroke="#c9a97a" stroke-width="3" fill="none"/><circle cx="44" cy="52" r="4" fill="#6b4420"/><circle cx="56" cy="52" r="4" fill="#6b4420"/><circle cx="50" cy="62" r="4" fill="#6b4420"/><path d="M28 70c14 10 30 10 44 0" stroke="#6b4420" stroke-width="3" fill="none"/>`,
+  kiwi: `<circle cx="50" cy="54" r="26" fill="#a9753f"/><circle cx="50" cy="54" r="21" fill="#8fbf4a"/><circle cx="50" cy="54" r="9" fill="#f5f0d0"/><circle cx="50" cy="40" r="1.8" fill="#333"/><circle cx="60" cy="44" r="1.8" fill="#333"/><circle cx="60" cy="64" r="1.8" fill="#333"/><circle cx="50" cy="68" r="1.8" fill="#333"/><circle cx="40" cy="64" r="1.8" fill="#333"/><circle cx="40" cy="44" r="1.8" fill="#333"/>`,
+  // ---------- 食物饮料 ----------
+  bread: `<path d="M18 52c-6-12 4-24 18-24h30c14 0 22 12 16 24 2 8 0 16-6 18H24c-6-2-8-10-6-18z" fill="#d9a05a"/><path d="M32 36v34M50 32v38M68 36v34" stroke="#b87a3a" stroke-width="3"/><path d="M26 52c4 -4 10 -4 14 0" stroke="#f0c98a" stroke-width="3" fill="none"/>`,
+  cake: `<path d="M20 58h60v18H20z" fill="#f5d9b8"/><path d="M20 46c10-8 20 6 30-2 10-8 20 6 30-2v16H20z" fill="#f5a0b8"/><path d="M20 46c10-8 20 6 30-2 10-8 20 6 30-2" stroke="#e87a9a" stroke-width="3" fill="none"/><rect x="46" y="28" width="8" height="18" fill="#f7d154"/><circle cx="50" cy="24" r="4" fill="#e0332f"/><path d="M50 20v-6" stroke="#3f8a3a" stroke-width="3"/>`,
+  egg: `<ellipse cx="50" cy="56" rx="26" ry="32" fill="#f5f0dc"/><ellipse cx="40" cy="44" rx="8" ry="12" fill="#fff" opacity=".8"/><path d="M30 62c8 8 32 8 40 0" stroke="#e0d9c0" stroke-width="3" fill="none"/>`,
+  rice: `<path d="M20 46h60l-6 26H26z" fill="#fff" stroke="#c9c9c9" stroke-width="2"/><path d="M24 52h52" stroke="#e05a4a" stroke-width="6"/><path d="M30 38c4-8 14-12 22-12 8 0 16 4 20 12-6 6-14 8-20 8-8 0-16-2-22-8z" fill="#f5f5f5"/><circle cx="40" cy="36" r="2" fill="#e0e0e0"/><circle cx="52" cy="32" r="2" fill="#e0e0e0"/><circle cx="62" cy="36" r="2" fill="#e0e0e0"/>`,
+  noodles: `<path d="M20 46h60l-6 26H26z" fill="#fff" stroke="#c9c9c9" stroke-width="2"/><path d="M24 52h52" stroke="#e0332f" stroke-width="6"/><path d="M30 40c6-8 14-10 20-10s14 2 20 10c-6 4-14 6-20 6s-14-2-20-6z" fill="#f7d154"/><path d="M36 34c4-6 10-8 14-8s10 2 14 8" stroke="#d9a41a" stroke-width="3" fill="none"/><path d="M64 26l14-14M60 22l12-12" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/>`,
+  milk: `<path d="M34 30h32l-4 12v34H38V42z" fill="#fff" stroke="#c9c9c9" stroke-width="2"/><path d="M34 30h32v10H34z" fill="#5aa0e0"/><rect x="38" y="48" width="24" height="16" fill="#cfe6f7"/><path d="M42 56h16" stroke="#5aa0e0" stroke-width="3"/>`,
+  juice: `<path d="M36 30h28l6 46H30z" fill="#f7a03a" opacity=".85"/><path d="M36 30h28v8H36z" fill="#fff"/><path d="M30 76h40" stroke="#e05a4a" stroke-width="4"/><path d="M56 30l6-16 6 0-8 16z" fill="#5aa0e0"/><circle cx="66" cy="18" r="5" fill="#e05a4a"/><path d="M44 44c2-4 6-6 10-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  water: `<path d="M50 24c-10 12-20 22-20 34 0 12 8 20 20 20s20-8 20-20c0-12-10-22-20-34z" fill="#5aa0e0"/><path d="M38 58c0-6 4-12 8-16" stroke="#cfe6f7" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  tea: `<path d="M28 40h44l-4 26c-2 8-10 12-18 12s-16-4-18-12z" fill="#f5f0e0" stroke="#c9c9c9" stroke-width="2"/><path d="M72 46c10 0 12 10 4 16l-4 2" stroke="#c9c9c9" stroke-width="3" fill="none"/><path d="M32 46h36" stroke="#c98a3a" stroke-width="5"/><path d="M42 34c0-6 4-8 6-12M52 34c0-6 4-8 6-12" stroke="#bbb" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  candy: `<rect x="35" y="40" width="30" height="26" rx="8" fill="#f2a0c0"/><path d="M35 46l-16-8v22zM65 46l16-8v22z" fill="#f7d154"/><path d="M44 40v26M56 40v26" stroke="#e06a9a" stroke-width="3"/>`,
+  icecream: `<path d="M26 46h48l-22 40c-1 2-3 2-4 0z" fill="#e8b46a"/><path d="M32 58l4 4M44 70l4 4" stroke="#c98a3a" stroke-width="3"/><circle cx="50" cy="34" r="14" fill="#f5a0b8"/><circle cx="40" cy="38" r="10" fill="#f5d9b8"/><circle cx="60" cy="38" r="10" fill="#a9d46a"/><path d="M46 22l4-8 4 8z" fill="#e05a4a"/>`,
+  hamburger: `<path d="M18 40c0-14 14-22 32-22s32 8 32 22z" fill="#d9a05a"/><circle cx="38" cy="30" r="1.5" fill="#f5e0b8"/><circle cx="50" cy="26" r="1.5" fill="#f5e0b8"/><circle cx="62" cy="30" r="1.5" fill="#f5e0b8"/><path d="M16 44c10-4 20 4 34 0 12-4 24 4 34 0v6c-10 4-22-4-34 0-14 4-24-4-34 0z" fill="#6aa84f"/><rect x="16" y="50" width="68" height="8" rx="4" fill="#8a4a2b"/><path d="M18 62h64c0 10-6 14-14 14H32c-8 0-14-4-14-14z" fill="#d9a05a"/>`,
+  hotdog: `<path d="M14 66c8-22 30-34 56-34 10 0 18 4 22 10-6 6-20 8-34 10-14 2-26 6-36 16z" fill="#e8b46a"/><path d="M20 62c10-16 30-24 50-24 6 0 12 2 16 6-8 2-20 2-32 6-12 4-22 10-30 18z" fill="#c95a3a"/><path d="M28 58c16-12 32-16 48-14" stroke="#f7d154" stroke-width="4" fill="none"/>`,
+  sausage: `<rect x="14" y="46" width="72" height="16" rx="8" fill="#c95a3a" transform="rotate(-14 50 54)"/><path d="M28 54l6 4M44 48l6 4M60 42l6 4" stroke="#e8835a" stroke-width="3" transform="rotate(-14 50 54)"/><path d="M84 48l8-4M82 54l8 4" stroke="#8a3a1a" stroke-width="3" stroke-linecap="round"/>`,
+  dumpling: `<path d="M16 60c0-14 14-24 34-24s34 10 34 24c0 8-12 12-34 12S16 68 16 60z" fill="#f5f0e0" stroke="#d9d0b0" stroke-width="2"/><path d="M30 44l4 8M42 38l2 10M54 38l0 10M66 42l-2 10M74 48l-4 8" stroke="#d9d0b0" stroke-width="3"/><path d="M26 62c10 4 38 4 46 0" stroke="#e0d9c0" stroke-width="2" fill="none"/>`,
+  soup: `<path d="M24 44h52c0 16-8 28-26 28S24 60 24 44z" fill="#f5f0e0" stroke="#c9c9c9" stroke-width="2"/><path d="M30 46h40" stroke="#e05a4a" stroke-width="4"/><path d="M40 38c0-6 4-8 6-12M52 38c0-6 4-8 6-12" stroke="#bbb" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M36 74h30" stroke="#c9c9c9" stroke-width="3"/>`,
+  sandwich: `<path d="M16 44l34-22 34 22z" fill="#f0d9a8"/><path d="M16 44h68v8H16z" fill="#6aa84f"/><rect x="18" y="50" width="64" height="8" fill="#f5a0b8"/><path d="M18 58h64l-4 14H22z" fill="#f0d9a8"/><path d="M30 34l4-4M50 28l0-6M68 34l-4-4" stroke="#e0c08a" stroke-width="3"/>`,
+  chocolate: `<rect x="22" y="28" width="56" height="46" rx="4" fill="#6b3a1a"/><path d="M50 28v46M32 28v46M68 28v46M22 42h56M22 56h56" stroke="#3f1f0a" stroke-width="2"/><path d="M26 32h8v6h-8zM54 46h8v6h-8z" fill="#8a5a2b"/><path d="M22 28l-6-8 6 8z" fill="#c9c9c9"/>`,
+  // ---------- 身体 ----------
+  head: `<circle cx="50" cy="50" r="24" fill="#f5d9b8"/><path d="M26 46c0-16 12-26 24-26s24 10 24 26c-6-8-14-10-24-10s-18 2-24 10z" fill="#5a3a1a"/><circle cx="42" cy="50" r="2.5" fill="#333"/><circle cx="58" cy="50" r="2.5" fill="#333"/><path d="M44 64c4 3 8 3 12 0" stroke="#8a4a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M50 52v6" stroke="#c99a7a" stroke-width="2"/>`,
+  face: `<circle cx="50" cy="50" r="26" fill="#f5d9b8"/><path d="M24 44c2-14 12-22 26-22s24 8 26 22c-8-4-16-6-26-6s-18 2-26 6z" fill="#5a3a1a"/><circle cx="40" cy="46" r="3.5" fill="#333"/><circle cx="60" cy="46" r="3.5" fill="#333"/><circle cx="41" cy="45" r="1" fill="#fff"/><circle cx="61" cy="45" r="1" fill="#fff"/><path d="M50 52l-3 4h6z" fill="#e0a78a"/><path d="M40 64c4 4 16 4 20 0" stroke="#c96a5a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="32" cy="58" r="4" fill="#f2b5c4" opacity=".7"/><circle cx="68" cy="58" r="4" fill="#f2b5c4" opacity=".7"/>`,
+  eye: `<path d="M16 50c10-14 24-20 34-20s24 6 34 20c-10 14-24 20-34 20s-24-6-34-20z" fill="#fff" stroke="#333" stroke-width="3"/><circle cx="50" cy="50" r="13" fill="#5aa0e0"/><circle cx="50" cy="50" r="6" fill="#333"/><circle cx="45" cy="45" r="2.5" fill="#fff"/>`,
+  ear: `<path d="M56 22c-14-4-26 6-26 22 0 12 8 16 10 24 2 8 8 12 16 10 8-2 12-10 10-18" fill="#f5d9b8" stroke="#c99a7a" stroke-width="3"/><path d="M46 34c-6 2-10 8-10 14 0 6 4 8 6 12" stroke="#c99a7a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M52 40c-4 2-6 6-6 10" stroke="#c99a7a" stroke-width="2.5" fill="none" stroke-linecap="round"/>`,
+  nose: `<path d="M50 24c-2 14-4 24-10 32-4 4-2 12 6 12h10c8 0 10-8 6-12-6-8-8-18-10-32z" fill="#f5d9b8" stroke="#c99a7a" stroke-width="3"/><path d="M44 62c-3-2-6 0-6 4M56 62c3-2 6 0 6 4" stroke="#c99a7a" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  mouth: `<path d="M18 46c10 0 14 6 32 6s22-6 32-6c0 14-12 26-32 26S18 60 18 46z" fill="#e05a5a"/><path d="M22 48c8 0 12 4 28 4s20-4 28-4" stroke="#fff" stroke-width="5" fill="none"/><path d="M40 44c2-4 6-6 10-6s8 2 10 6" stroke="#e05a5a" stroke-width="4" fill="none"/>`,
+  hair: `<path d="M22 56c0-22 12-34 28-34s28 12 28 34c0 6-6 6-8 0-2-10-8-18-20-18s-18 8-20 18c-2 6-8 6-8 0z" fill="#5a3a1a"/><path d="M28 52c4-12 14-16 22-16s18 4 22 16" stroke="#3f2a10" stroke-width="3" fill="none"/><path d="M30 56c-4 8-2 16 2 22M70 56c4 8 2 16-2 22" stroke="#5a3a1a" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+  hand: `<path d="M32 56V26c0-4 8-4 8 0v20M40 46V22c0-4 8-4 8 0v24M48 46V22c0-4 8-4 8 0v24M56 44V28c0-4 8-4 8 0v28c0 14-8 24-20 24-12 0-24-6-24-20V40c0-4 6-4 6 0v10z" fill="#f5d9b8" stroke="#c99a7a" stroke-width="3"/><path d="M30 58c-6-2-12 2-10 10l4 10c4 8 12 12 20 12" fill="#f5d9b8" stroke="#c99a7a" stroke-width="3"/>`,
+  arm: `<path d="M30 24c0-6 10-6 10 0l4 20 28 6c6 2 6 10 0 12l-30 8c-8 2-16-2-18-10z" fill="#f5d9b8" stroke="#c99a7a" stroke-width="3"/><path d="M64 50c6 0 10 4 10 8" stroke="#c99a7a" stroke-width="3" fill="none"/>`,
+  leg: `<path d="M34 16h32c2 14 0 26-6 38l-4 30c-2 6-10 6-12 0l-6-26c-6-14-8-28-4-42z" fill="#f5d9b8" stroke="#c99a7a" stroke-width="3"/><path d="M38 84c8 0 16-2 24-6" stroke="#c99a7a" stroke-width="3" fill="none"/><path d="M36 40c8 4 22 4 30 0" stroke="#c99a7a" stroke-width="2.5" fill="none"/>`,
+  foot: `<path d="M28 30c0-8 8-12 16-10 6 2 8 8 14 12 6 4 16 6 22 12 6 8 4 18-6 20-12 2-24-2-34-4-8-2-12-10-12-30z" fill="#f5d9b8" stroke="#c99a7a" stroke-width="3"/><circle cx="36" cy="32" r="2" fill="#c99a7a"/><circle cx="44" cy="30" r="2" fill="#c99a7a"/><circle cx="52" cy="32" r="2" fill="#c99a7a"/><path d="M30 58c14 4 28 6 40 2" stroke="#c99a7a" stroke-width="2.5" fill="none"/>`,
+  tooth: `<path d="M30 26c0-6 8-10 20-10s20 4 20 10c2 10-2 20-4 30-2 10-2 18-8 18-4 0-4-10-8-10s-4 10-8 10c-6 0-6-8-8-18-2-10-6-20-4-30z" fill="#fff" stroke="#c9c9c9" stroke-width="3"/><path d="M36 40c2 4 2 8 2 12" stroke="#e0e0e0" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  // ---------- 颜色形状 ----------
+  red: `<circle cx="50" cy="50" r="28" fill="#e0332f"/><circle cx="40" cy="40" r="8" fill="#ff8a80" opacity=".7"/>`,
+  blue: `<circle cx="50" cy="50" r="28" fill="#4a90d9"/><circle cx="40" cy="40" r="8" fill="#a9d0f5" opacity=".7"/>`,
+  green: `<circle cx="50" cy="50" r="28" fill="#4faa4a"/><circle cx="40" cy="40" r="8" fill="#a9e89a" opacity=".7"/>`,
+  yellow: `<circle cx="50" cy="50" r="28" fill="#f7d154"/><circle cx="40" cy="40" r="8" fill="#fff3b0" opacity=".8"/>`,
+  black: `<circle cx="50" cy="50" r="28" fill="#2b2b2b"/><circle cx="40" cy="40" r="8" fill="#666" opacity=".7"/>`,
+  white: `<circle cx="50" cy="50" r="28" fill="#fff" stroke="#bbb" stroke-width="3"/><circle cx="40" cy="40" r="8" fill="#e8e8e8"/>`,
+  col_orange: `<circle cx="50" cy="50" r="28" fill="#f08a2a"/><circle cx="40" cy="40" r="8" fill="#f7c97a" opacity=".7"/>`,
+  pink: `<circle cx="50" cy="50" r="28" fill="#f2a0c0"/><circle cx="40" cy="40" r="8" fill="#ffd0e0" opacity=".7"/>`,
+  purple: `<circle cx="50" cy="50" r="28" fill="#8a4a9a"/><circle cx="40" cy="40" r="8" fill="#c99ad9" opacity=".7"/>`,
+  brown: `<circle cx="50" cy="50" r="28" fill="#8a5a2b"/><circle cx="40" cy="40" r="8" fill="#c99a6a" opacity=".7"/>`,
+  grey: `<circle cx="50" cy="50" r="28" fill="#9aa0a6"/><circle cx="40" cy="40" r="8" fill="#c9ced3" opacity=".7"/>`,
+  circle: `<circle cx="50" cy="50" r="28" fill="#5aa0e0"/><circle cx="50" cy="50" r="12" fill="#a9d0f5"/>`,
+  square: `<rect x="22" y="22" width="56" height="56" rx="4" fill="#f08a2a"/><rect x="36" y="36" width="28" height="28" rx="2" fill="#f7c97a"/>`,
+  heart: `<path d="M50 80C22 62 12 48 16 34 20 20 40 18 50 34 60 18 80 20 84 34 88 48 78 62 50 80z" fill="#e0332f"/><path d="M32 36c2-6 8-8 12-6" stroke="#ff8a80" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  triangle: `<path d="M50 18L84 78H16z" fill="#4faa4a"/><path d="M50 36L66 66H34z" fill="#a9e89a"/>`,
+  rainbow: `<path d="M14 72a36 36 0 0 1 72 0" fill="none" stroke="#e0332f" stroke-width="6"/><path d="M20 72a30 30 0 0 1 60 0" fill="none" stroke="#f08a2a" stroke-width="6"/><path d="M26 72a24 24 0 0 1 48 0" fill="none" stroke="#f7d154" stroke-width="6"/><path d="M32 72a18 18 0 0 1 36 0" fill="none" stroke="#4faa4a" stroke-width="6"/><path d="M38 72a12 12 0 0 1 24 0" fill="none" stroke="#4a90d9" stroke-width="6"/><path d="M44 72a6 6 0 0 1 12 0" fill="none" stroke="#8a4a9a" stroke-width="6"/>`,
+  // ---------- 衣服 ----------
+  shirt: `<path d="M34 20l-16 10 8 14 10-4v38h28V40l10 4 8-14-16-10c-4 6-10 8-16 8s-12-2-16-8z" fill="#cfe6f7" stroke="#8fb8d9" stroke-width="2"/><circle cx="44" cy="36" r="2" fill="#5aa0e0"/><circle cx="56" cy="36" r="2" fill="#5aa0e0"/><circle cx="50" cy="46" r="2" fill="#5aa0e0"/><circle cx="44" cy="56" r="2" fill="#5aa0e0"/><circle cx="56" cy="56" r="2" fill="#5aa0e0"/><path d="M50 28v48" stroke="#8fb8d9" stroke-width="2"/>`,
+  dress: `<path d="M40 18l-6 8 6 8-16 46h52L60 34l6-8-6-8c-4 4-16 4-20 0z" fill="#f5a0c0"/><path d="M34 34h32" stroke="#e06a9a" stroke-width="4"/><circle cx="42" cy="50" r="2.5" fill="#fff"/><circle cx="54" cy="60" r="2.5" fill="#fff"/><circle cx="48" cy="72" r="2.5" fill="#fff"/>`,
+  hat: `<path d="M14 58c10-16 26-22 46-20 14 2 24 8 28 20-22 12-54 14-74 0z" fill="#f5d9b8" stroke="#d9c9a8" stroke-width="2"/><path d="M34 40c0-14 8-22 18-22s18 8 18 22c-12 6-24 6-36 0z" fill="#f5a04a" stroke="#d9a41a" stroke-width="2"/><path d="M36 38c12 6 24 6 34 0" stroke="#d9a41a" stroke-width="4"/>`,
+  cap: `<path d="M20 56c0-16 12-26 30-26s30 10 30 26z" fill="#e0332f"/><path d="M50 30v26" stroke="#b0221f" stroke-width="2"/><path d="M20 56h36c14 0 24 4 30 12-14 4-34 6-50 0-10-2-16-6-16-12z" fill="#c92a27"/><circle cx="50" cy="28" r="4" fill="#f7d154"/>`,
+  coat: `<path d="M36 18l-18 12 6 16 8-2v36h36V44l8 2 6-16-18-12c-4 6-10 8-14 8s-10-2-14-8z" fill="#8a5a2b"/><path d="M50 30v50M38 40l12 10M62 40l-12 10" stroke="#6b4420" stroke-width="2.5"/><circle cx="44" cy="56" r="2" fill="#f7d154"/><circle cx="44" cy="66" r="2" fill="#f7d154"/><circle cx="56" cy="56" r="2" fill="#f7d154"/><circle cx="56" cy="66" r="2" fill="#f7d154"/>`,
+  skirt: `<path d="M32 26h36l10 44H22z" fill="#5a9a4a"/><path d="M30 54h40" stroke="#3f7a2a" stroke-width="3"/><path d="M34 30l-2 8M44 30l-2 8M56 30l-2 8M66 30l-2 8" stroke="#3f7a2a" stroke-width="2"/>`,
+  shorts: `<path d="M28 26h44l6 34-18 6-10-16-10 16-18-6z" fill="#4a90d9"/><path d="M50 26v20" stroke="#3570b0" stroke-width="3"/><rect x="28" y="26" width="44" height="6" fill="#3570b0"/>`,
+  trousers: `<path d="M28 18h44l4 62H58l-8-40-8 40H24z" fill="#5a6a8a"/><path d="M50 18v40" stroke="#3f4a6a" stroke-width="3"/><rect x="28" y="18" width="44" height="6" fill="#3f4a6a"/>`,
+  jeans: `<path d="M28 18h44l4 62H58l-8-40-8 40H24z" fill="#4a7fc0"/><path d="M50 18v40M30 26h10M60 26h10" stroke="#2e5a9a" stroke-width="3"/><path d="M30 40c4 2 8 2 12 0M70 40c-4 2-8 2-12 0" stroke="#f7d154" stroke-width="2" fill="none"/>`,
+  sweater: `<path d="M34 20l-16 10 6 18 10-4v38h32V44l10 4 6-18-16-10c-4 6-10 8-16 8s-12-2-16-8z" fill="#c94b3a"/><path d="M32 42h36M32 52h36M32 62h36M32 72h36" stroke="#f5f0e0" stroke-width="3"/><path d="M30 86h40" stroke="#8a3a2a" stroke-width="6" stroke-linecap="round"/>`,
+  jacket: `<path d="M36 18l-18 12 6 16 8-2v36h36V44l8 2 6-16-18-12c-4 6-10 8-14 8s-10-2-14-8z" fill="#3f7a4a"/><path d="M50 30v50" stroke="#2e5a36" stroke-width="3"/><path d="M38 34c4 6 6 10 12 10v6c-6 0-10-4-14-8z" fill="#2e5a36"/>`,
+  shoes: `<path d="M16 62c0-10 6-16 16-16 8 0 10 6 16 10 8 6 20 6 30 10 6 4 6 14-2 16H22c-6 0-8-6-6-10z" fill="#e0332f"/><path d="M18 60c6 6 14 8 24 8 10 0 22 2 32 8" stroke="#fff" stroke-width="4" fill="none"/><path d="M30 46l16 10" stroke="#fff" stroke-width="3"/><path d="M22 76h60" stroke="#333" stroke-width="4"/>`,
+  socks: `<path d="M34 18h22v34c0 8 8 12 16 16 10 4 10 18 0 20-14 4-26-4-32-16-4-8-6-14-6-20z" fill="#f5a0c0"/><path d="M34 26h22" stroke="#fff" stroke-width="5"/><path d="M40 40h10M40 50h10" stroke="#fff" stroke-width="3"/>`,
+  glasses: `<circle cx="34" cy="50" r="15" fill="#cfe6f7" fill-opacity=".5" stroke="#333" stroke-width="4"/><circle cx="66" cy="50" r="15" fill="#cfe6f7" fill-opacity=".5" stroke="#333" stroke-width="4"/><path d="M49 48c2-2 4-2 6 0M19 46l-8-4M81 46l8-4" stroke="#333" stroke-width="4" fill="none" stroke-linecap="round"/>`,
+  scarf: `<path d="M28 30c10-8 34-8 44 0 4 4 4 8 0 12-12 6-32 6-44 0-4-4-4-8 0-12z" fill="#e05a4a"/><path d="M28 42l4 34c2 4 8 4 10 0l2-28z" fill="#c94a3a"/><path d="M62 42l-4 34c-2 4-8 4-10 0l-2-28z" fill="#c94a3a"/><path d="M32 76h10M58 76h10" stroke="#f7d154" stroke-width="4"/>`,
+  gloves: `<path d="M34 30V20c0-4 6-4 6 0v8V14c0-4 6-4 6 0v12V14c0-4 6-4 6 0v12V20c0-4 6-4 6 0v14c8 6 8 16 6 24-2 12-8 22-16 22s-16-10-18-22c-2-8 0-20 4-28z" fill="#f08a2a"/><path d="M34 56c8 4 22 4 30 0" stroke="#c96a1a" stroke-width="3"/>`,
+  umbrella: `<path d="M14 48c4-20 22-32 36-32s32 12 36 32c-8-4-14-8-18-8-4 0-6 4-18 4s-14-4-18-4c-4 0-10 4-18 8z" fill="#4a90d9"/><path d="M50 16v-8" stroke="#333" stroke-width="4"/><path d="M50 48v26c0 8-12 8-12 0" stroke="#8a5a2b" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M32 20v20M68 20v20" stroke="#a9d0f5" stroke-width="2"/>`,
+  // ---------- 文具学校 ----------
+  book: `<path d="M22 22c10-4 20-4 28 4v52c-8-8-18-8-28-4z" fill="#5aa0e0" stroke="#3f80c0" stroke-width="2"/><path d="M78 22c-10-4-20-4-28 4v52c8-8 18-8 28-4z" fill="#4a90d9" stroke="#3f80c0" stroke-width="2"/><path d="M50 26v52" stroke="#fff" stroke-width="3"/><path d="M28 34h16M28 44h16M56 34h16M56 44h16" stroke="#e9f4fb" stroke-width="2"/>`,
+  bag: `<path d="M28 34h44l6 40H22z" fill="#f08a2a"/><path d="M38 34c0-12 24-12 24 0" stroke="#c96a1a" stroke-width="5" fill="none"/><path d="M36 48h28v14H36z" fill="#f7c97a"/><path d="M50 48V34" stroke="#c96a1a" stroke-width="2"/>`,
+  ruler: `<rect x="14" y="42" width="72" height="18" rx="3" fill="#f7d154" transform="rotate(-12 50 51)"/><path d="M24 48v6M34 44v6M44 40v6M54 36v6M64 32v6M74 30v6" stroke="#c9a41a" stroke-width="2" transform="rotate(-12 50 51)"/>`,
+  pencil: `<path d="M22 78l6-18L64 24l12 12-36 36z" fill="#f7d154"/><path d="M64 24l14-8 8 8-10 12z" fill="#f5a0a0"/><path d="M22 78l6-18 12 12z" fill="#f5d9b8"/><path d="M26 74l3-2" stroke="#333" stroke-width="2"/>`,
+  pen: `<rect x="20" y="44" width="52" height="12" rx="4" fill="#4a90d9" transform="rotate(-20 46 50)"/><path d="M70 34l14 14-16 10-10-12z" fill="#333" transform="rotate(-20 46 50)"/><path d="M22 46l-12 14 12-4z" fill="#f7d154" transform="rotate(-20 46 50)"/>`,
+  eraser: `<rect x="26" y="34" width="48" height="30" rx="6" fill="#f5a0c0" transform="rotate(-10 50 50)"/><path d="M34 36L74 42l-4 12-40-6z" fill="#cfe6f7"/><path d="M40 50l12 2" stroke="#e06a9a" stroke-width="2"/>`,
+  crayon: `<path d="M32 22l12-8 12 8v50c0 6-6 10-12 10s-12-4-12-10z" fill="#e0332f"/><rect x="32" y="42" width="24" height="12" fill="#333" transform="rotate(0 44 48)"/><path d="M36 34h16" stroke="#ff8a80" stroke-width="3"/>`,
+  blackboard: `<rect x="12" y="18" width="76" height="46" rx="4" fill="#3f6a4a" stroke="#8a5a2b" stroke-width="5"/><path d="M26 32c4-4 8 0 12-2 4-2 8 0 12-4M40 50c6-6 12-2 18-8M50 36c4-4 10-2 14-6" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><rect x="34" y="66" width="32" height="5" rx="2" fill="#8a5a2b"/><rect x="64" y="64" width="14" height="6" rx="2" fill="#fff"/>`,
+  desk: `<rect x="14" y="34" width="72" height="12" rx="3" fill="#c98a4a"/><path d="M22 46v32M78 46v32" stroke="#a8703a" stroke-width="6" stroke-linecap="round"/><rect x="34" y="46" width="32" height="16" fill="#d9a05a" stroke="#a8703a" stroke-width="2"/><circle cx="50" cy="54" r="2" fill="#8a5a2b"/>`,
+  chair: `<rect x="30" y="16" width="40" height="30" rx="6" fill="#c98a4a"/><rect x="24" y="46" width="52" height="10" rx="3" fill="#d9a05a"/><path d="M30 56v28M70 56v28" stroke="#a8703a" stroke-width="6" stroke-linecap="round"/><path d="M42 60h16" stroke="#a8703a" stroke-width="4"/>`,
+  window: `<rect x="18" y="18" width="64" height="60" rx="3" fill="#cfe6f7" stroke="#8a5a2b" stroke-width="6"/><path d="M50 18v60M18 48h64" stroke="#8a5a2b" stroke-width="5"/><path d="M26 30l10-6M58 66l10-6" stroke="#fff" stroke-width="3" stroke-linecap="round"/>`,
+  door: `<rect x="28" y="14" width="44" height="70" rx="3" fill="#c98a4a" stroke="#8a5a2b" stroke-width="6"/><rect x="34" y="22" width="32" height="20" rx="2" fill="#e8c98a"/><circle cx="62" cy="54" r="3.5" fill="#f7d154"/>`,
+  pencilcase: `<rect x="14" y="42" width="72" height="28" rx="8" fill="#5aa0e0"/><path d="M14 52h72" stroke="#3f80c0" stroke-width="4"/><rect x="40" y="38" width="20" height="8" rx="3" fill="#f7d154"/><path d="M28 60h10M62 60h10" stroke="#cfe6f7" stroke-width="3" stroke-linecap="round"/>`,
+  bookshop: `<rect x="16" y="34" width="68" height="48" fill="#f5ecd9" stroke="#8a5a2b" stroke-width="3"/><path d="M10 34l12-16h56l12 16z" fill="#e05a4a"/><rect x="26" y="44" width="4" height="22" fill="#e0332f"/><rect x="34" y="40" width="4" height="26" fill="#4a90d9"/><rect x="42" y="46" width="4" height="20" fill="#4faa4a"/><rect x="56" y="44" width="20" height="26" rx="2" fill="#cfe6f7" stroke="#8a5a2b" stroke-width="2"/><rect x="32" y="68" width="16" height="14" fill="#8a5a2b"/>`,
+  school: `<rect x="14" y="44" width="72" height="40" fill="#f5ecd9" stroke="#c9a97a" stroke-width="2"/><path d="M10 44l40-26 40 26z" fill="#e05a4a"/><rect x="42" y="60" width="16" height="24" fill="#8a5a2b"/><rect x="22" y="52" width="14" height="12" fill="#cfe6f7" stroke="#8a5a2b" stroke-width="2"/><rect x="64" y="52" width="14" height="12" fill="#cfe6f7" stroke="#8a5a2b" stroke-width="2"/><rect x="46" y="12" width="8" height="16" fill="#c9a97a"/><path d="M54 14h14l-4 6 4 6H54z" fill="#e0332f"/>`,
+  // ---------- 居家 ----------
+  house: `<path d="M10 48L50 16l40 32H10z" fill="#e05a4a"/><rect x="20" y="48" width="60" height="34" fill="#f5ecd9" stroke="#c9a97a" stroke-width="2"/><rect x="42" y="58" width="16" height="24" fill="#8a5a2b"/><rect x="26" y="56" width="12" height="12" fill="#cfe6f7" stroke="#8a5a2b" stroke-width="2"/><rect x="62" y="56" width="12" height="12" fill="#cfe6f7" stroke="#8a5a2b" stroke-width="2"/><rect x="64" y="18" width="8" height="14" fill="#c9a97a"/>`,
+  bed: `<rect x="14" y="40" width="72" height="20" rx="4" fill="#f5ecd9" stroke="#c9a97a" stroke-width="2"/><rect x="18" y="34" width="22" height="12" rx="5" fill="#fff" stroke="#c9c9c9" stroke-width="2"/><path d="M44 40h40v14H44z" fill="#5aa0e0"/><path d="M14 60v16M86 60v16" stroke="#8a5a2b" stroke-width="6" stroke-linecap="round"/><path d="M14 30h10v14H14z" fill="#c98a4a"/>`,
+  table: `<rect x="14" y="38" width="72" height="10" rx="3" fill="#c98a4a"/><path d="M22 48v30M78 48v30" stroke="#a8703a" stroke-width="6" stroke-linecap="round"/><path d="M22 68h56" stroke="#a8703a" stroke-width="4"/>`,
+  clock: `<circle cx="50" cy="50" r="28" fill="#fff" stroke="#8a5a2b" stroke-width="5"/><path d="M50 50V30M50 50l14 10" stroke="#333" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="50" r="3" fill="#333"/><path d="M50 26v4M74 50h-4M50 74v-4M26 50h4" stroke="#8a5a2b" stroke-width="2"/>`,
+  key: `<circle cx="30" cy="40" r="14" fill="none" stroke="#f0c04a" stroke-width="7"/><path d="M40 50l34 34M62 72l10-10M54 64l8-8" stroke="#f0c04a" stroke-width="7" stroke-linecap="round"/>`,
+  cup: `<path d="M26 34h44v34c0 8-10 12-22 12S26 76 26 68z" fill="#f5f0e0" stroke="#c9c9c9" stroke-width="2"/><path d="M70 42c12 0 14 18 4 24" stroke="#c9c9c9" stroke-width="4" fill="none"/><path d="M30 40h36" stroke="#8a5a2b" stroke-width="4"/><path d="M40 26c0-6 4-8 6-12M52 26c0-6 4-8 6-12" stroke="#bbb" stroke-width="3" fill="none" stroke-linecap="round"/>`,
+  bottle: `<path d="M42 16h16v10l6 8v44c0 4-6 6-14 6s-14-2-14-6V34l6-8z" fill="#cfe6f7" stroke="#8fb8d9" stroke-width="2"/><rect x="40" y="40" width="20" height="20" rx="2" fill="#5aa0e0"/><path d="M40 22h20" stroke="#4a90d9" stroke-width="4"/>`,
+  box: `<path d="M16 40l34-16 34 16v36l-34 10-34-10z" fill="#d9a05a" stroke="#a8703a" stroke-width="2"/><path d="M16 40l34 10 34-10M50 50v36" stroke="#a8703a" stroke-width="3"/><path d="M34 32l34 10" stroke="#f5ecd9" stroke-width="3"/>`,
+  kite: `<path d="M50 12l26 24-26 36-26-36z" fill="#f7d154" stroke="#e0a02a" stroke-width="2"/><path d="M50 12v44M24 36h52" stroke="#e0a02a" stroke-width="2"/><path d="M50 72c0 14 10 10 4 22" stroke="#e05a4a" stroke-width="2" fill="none"/><path d="M52 80l6-4-4 8 6 4" stroke="#4a90d9" stroke-width="2" fill="none"/>`,
+  ball: `<circle cx="50" cy="50" r="28" fill="#f7d154"/><path d="M50 22v56M22 50h56" stroke="#fff" stroke-width="4"/><path d="M30 30c10 10 12 30 4 40M70 30c-10 10-12 30-4 40" stroke="#fff" stroke-width="4" fill="none"/><circle cx="50" cy="50" r="6" fill="#333"/>`,
+  doll: `<circle cx="50" cy="32" r="14" fill="#f5d9b8"/><path d="M30 44c6-6 34-6 40 0l-4 26H34z" fill="#f5a0c0"/><circle cx="44" cy="30" r="2.5" fill="#333"/><circle cx="56" cy="30" r="2.5" fill="#333"/><path d="M45 38c3 3 7 3 10 0" stroke="#c96a5a" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M28 50c-8 4-10 14-6 20M72 50c8 4 10 14 6 20" stroke="#f5d9b8" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M40 70v14M60 70v14" stroke="#f5a0c0" stroke-width="6" stroke-linecap="round"/>`,
+  toy: `<rect x="18" y="46" width="64" height="30" rx="6" fill="#4a90d9"/><rect x="26" y="30" width="22" height="18" rx="4" fill="#f7d154"/><circle cx="30" cy="78" r="8" fill="#333"/><circle cx="70" cy="78" r="8" fill="#333"/><circle cx="30" cy="78" r="3" fill="#bbb"/><circle cx="70" cy="78" r="3" fill="#bbb"/><path d="M60 46v10" stroke="#fff" stroke-width="3"/>`,
+  // ---------- 自然 ----------
+  sun: `<circle cx="50" cy="50" r="20" fill="#f7d154"/><path d="M50 12v10M50 78v10M12 50h10M78 50h10M23 23l7 7M70 70l7 7M77 23l-7 7M30 70l-7 7" stroke="#f0a43a" stroke-width="5" stroke-linecap="round"/><circle cx="42" cy="42" r="6" fill="#fff3b0" opacity=".8"/>`,
+  moon: `<path d="M64 18a34 34 0 1 0 18 50 28 28 0 0 1-18-50z" fill="#f7d154"/><circle cx="38" cy="46" r="4" fill="#e0b02a"/><circle cx="48" cy="62" r="3" fill="#e0b02a"/><path d="M26 20l2 4 4 2-4 2-2 4-2-4-4-2 4-2z" fill="#f0a43a"/>`,
+  star: `<path d="M50 12l11 24 26 3-19 18 5 26-23-13-23 13 5-26L13 39l26-3z" fill="#f7d154" stroke="#e0a02a" stroke-width="2"/>`,
+  cloud: `<path d="M24 68c-12 0-14-14-4-18 0-16 20-22 30-12 10-14 32-8 30 10 14 0 14 20 0 20z" fill="#fff" stroke="#c9c9c9" stroke-width="3"/><path d="M36 72l-2 8M50 72l-2 8M64 72l-2 8" stroke="#5aa0e0" stroke-width="4" stroke-linecap="round"/>`,
+  rain: `<path d="M24 54c-10 0-12-12-2-16 0-14 18-18 26-8 10-12 28-6 26 8 12 0 12 16 0 16z" fill="#cfe6f7" stroke="#8fb8d9" stroke-width="3"/><path d="M32 62l-4 12M50 62l-4 12M68 62l-4 12" stroke="#4a90d9" stroke-width="5" stroke-linecap="round"/>`,
+  snow: `<path d="M50 14v72M22 28l56 44M78 28L22 72" stroke="#5aa0e0" stroke-width="4" stroke-linecap="round"/><path d="M50 22l-6 6M50 22l6 6M50 78l-6-6M50 78l6-6M32 36l-8-2M66 66l8 2M68 36l8-2M34 66l-8 2" stroke="#5aa0e0" stroke-width="3" stroke-linecap="round"/><circle cx="50" cy="50" r="6" fill="#cfe6f7" stroke="#5aa0e0" stroke-width="2"/>`,
+  tree: `<rect x="46" y="58" width="8" height="24" fill="#8a5a2b"/><circle cx="50" cy="40" r="22" fill="#5aa84a"/><circle cx="30" cy="52" r="14" fill="#4f9a3a"/><circle cx="70" cy="52" r="14" fill="#4f9a3a"/><circle cx="50" cy="26" r="14" fill="#6ab84a"/>`,
+  flower: `<path d="M50 56v24" stroke="#3f8a3a" stroke-width="4" stroke-linecap="round"/><path d="M50 68c-12 0-18-8-20-14 12 0 18 6 20 14zM50 68c12 0 18-8 20-14-12 0-18 6-20 14z" fill="#5aa84a"/><circle cx="50" cy="34" r="9" fill="#f7d154"/><ellipse cx="50" cy="20" rx="7" ry="9" fill="#f5a0c0"/><ellipse cx="50" cy="48" rx="7" ry="9" fill="#f5a0c0"/><ellipse cx="36" cy="34" rx="9" ry="7" fill="#f5a0c0"/><ellipse cx="64" cy="34" rx="9" ry="7" fill="#f5a0c0"/><ellipse cx="40" cy="24" rx="8" ry="6" fill="#f7b8d0" transform="rotate(-40 40 24)"/><ellipse cx="60" cy="44" rx="8" ry="6" fill="#f7b8d0" transform="rotate(-40 60 44)"/>`,
+  grass: `<path d="M14 80c2-14 6-24 12-30 0 10 2 20 4 30zM28 80c2-12 4-22 8-28 2 10 4 18 6 28zM40 80c2-16 4-26 10-34 2 12 4 22 6 34zM58 80c0-12 4-20 10-26 0 10 0 18 2 26zM72 80c2-12 6-20 12-26-2 10-4 18-4 26z" fill="#5aa84a"/><path d="M6 82h88" stroke="#3f8a3a" stroke-width="4" stroke-linecap="round"/>`,
+  hill: `<path d="M6 78L34 40c4-4 10-4 14 0l10 14 8-10c4-4 10-4 14 0l14 34z" fill="#6ab84a"/><path d="M38 44l8 16-8 6-8-8z" fill="#a9e89a"/><circle cx="70" cy="24" r="8" fill="#f7d154"/>`,
+  lake: `<path d="M10 62c10-10 22 2 34-6s26-10 40 0v18c-12 8-26 8-38 2-12-6-24-2-36-2z" fill="#5aa0e0"/><path d="M22 62c4-4 10-4 14 0M50 56c4-4 10-4 14 0" stroke="#cfe6f7" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M16 36l6-10M30 40l4-10M42 38l2-10" stroke="#5aa84a" stroke-width="4" stroke-linecap="round"/>`,
+  sea: `<path d="M6 56c8-8 16-8 24 0s16 8 24 0 16-8 24 0 14 6 20 0v26H6z" fill="#4a90d9"/><path d="M14 68c6-6 12-6 18 0M46 68c6-6 12-6 18 0" stroke="#cfe6f7" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M66 26l10 14h-20z" fill="#fff"/><path d="M70 22v18" stroke="#8a5a2b" stroke-width="3"/><circle cx="26" cy="22" r="7" fill="#f7d154"/>`,
+  bamboo: `<rect x="44" y="14" width="10" height="70" rx="3" fill="#6ab84a"/><path d="M44 30h10M44 46h10M44 62h10" stroke="#3f8a3a" stroke-width="3"/><path d="M54 34c10-4 16-10 18-18-10 2-16 8-18 18zM44 50c-10-4-16-10-18-18 10 2 16 8 18 18zM54 64c10-4 16-10 18-18-10 2-16 8-18 18z" fill="#5aa84a"/>`,
+  snowman: `<circle cx="50" cy="64" r="20" fill="#fff" stroke="#bbb" stroke-width="2"/><circle cx="50" cy="36" r="14" fill="#fff" stroke="#bbb" stroke-width="2"/><circle cx="45" cy="34" r="2.5" fill="#333"/><circle cx="55" cy="34" r="2.5" fill="#333"/><path d="M50 38l10 4-10 3z" fill="#f08a2a"/><path d="M42 46c4 4 12 4 16 0" stroke="#333" stroke-width="2" fill="none"/><path d="M38 66l6 6M62 66l-6 6" stroke="#333" stroke-width="3" stroke-linecap="round"/><rect x="42" y="18" width="16" height="10" rx="2" fill="#333"/><rect x="40" y="26" width="20" height="4" fill="#e0332f"/><path d="M34 56c-8-4-14-8-18-14M66 56c8-4 14-8 18-14" stroke="#8a5a2b" stroke-width="3" stroke-linecap="round"/>`,
+  // ---------- 家人 · 职业 ----------
+  dad: `<circle cx="50" cy="30" r="16" fill="#f5d9b8"/><path d="M34 28c0-12 6-18 16-18s16 6 16 18c-4-6-8-8-16-8s-12 2-16 8z" fill="#3f2a1a"/><circle cx="44" cy="32" r="2.5" fill="#333"/><circle cx="56" cy="32" r="2.5" fill="#333"/><path d="M44 40c4 3 8 3 12 0" stroke="#8a4a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M28 50c8-6 36-6 44 0l-4 34H32z" fill="#4a90d9"/><path d="M50 50v34" stroke="#3570b0" stroke-width="2"/><path d="M40 44l8 10 8-10z" fill="#fff"/>`,
+  mum: `<circle cx="50" cy="30" r="16" fill="#f5d9b8"/><path d="M32 30c0-14 8-20 18-20s18 6 18 20c-4 2-4 10-4 16 2 8-8 4-14 4s-16 4-14-4c0-6 0-14-4-16z" fill="#6b3a1a"/><circle cx="44" cy="32" r="2.5" fill="#333"/><circle cx="56" cy="32" r="2.5" fill="#333"/><path d="M44 40c4 3 8 3 12 0" stroke="#c96a5a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M34 50c6-4 26-4 32 0l8 30H26z" fill="#f5a0c0"/><path d="M50 46v34" stroke="#e06a9a" stroke-width="2"/>`,
+  brother: `<circle cx="50" cy="32" r="15" fill="#f5d9b8"/><path d="M36 28c0-10 6-16 14-16s14 6 14 16c-4-4-8-6-14-6s-10 2-14 6z" fill="#3f2a1a"/><circle cx="44" cy="34" r="2.5" fill="#333"/><circle cx="56" cy="34" r="2.5" fill="#333"/><path d="M44 42c4 3 8 3 12 0" stroke="#8a4a3a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M30 52c6-4 34-4 40 0l-4 30H34z" fill="#4faa4a"/><path d="M44 60h12" stroke="#fff" stroke-width="4"/>`,
+  sister: `<circle cx="50" cy="32" r="15" fill="#f5d9b8"/><path d="M34 30c0-12 6-18 16-18s16 6 16 18c-4 4-6 10-6 18 2-10-4-14-10-14s-12 4-10 14c0-8-2-14-6-18z" fill="#6b3a1a"/><circle cx="44" cy="34" r="2.5" fill="#333"/><circle cx="56" cy="34" r="2.5" fill="#333"/><path d="M44 42c4 3 8 3 12 0" stroke="#c96a5a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M34 52c6-4 26-4 32 0l6 30H28z" fill="#f7d154"/><path d="M42 60c4 4 12 4 16 0" stroke="#e0a02a" stroke-width="2" fill="none"/>`,
+  grandpa: `<circle cx="50" cy="30" r="16" fill="#f5d9b8"/><path d="M34 28c0-6 4-10 8-12 0 4 0 6 2 8 4-4 8-6 12-6s8 2 10 6v4c-4-4-8-6-16-6s-12 2-16 6z" fill="#c9c9c9"/><path d="M36 44c6 12 22 12 28 0-4 10-24 10-28 0z" fill="#fff" stroke="#bbb" stroke-width="1.5"/><circle cx="44" cy="30" r="2.5" fill="#333"/><circle cx="56" cy="30" r="2.5" fill="#333"/><path d="M30 52c6-4 34-4 40 0l-4 30H34z" fill="#8a8a8a"/><path d="M50 52v30M46 56h8" stroke="#6b6b6b" stroke-width="2"/>`,
+  grandma: `<circle cx="50" cy="30" r="16" fill="#f5d9b8"/><path d="M32 28c0-10 6-18 18-18s18 8 18 18c-4 4-6 10-6 14 2-8-4-12-12-12s-14 4-12 12c0-4-2-10-6-14z" fill="#c9c9c9"/><circle cx="34" cy="30" r="5" fill="#c9c9c9"/><circle cx="66" cy="30" r="5" fill="#c9c9c9"/><circle cx="44" cy="32" r="2.5" fill="#333"/><circle cx="56" cy="32" r="2.5" fill="#333"/><path d="M44 40c4 3 8 3 12 0" stroke="#c96a5a" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M34 52c6-4 26-4 32 0l6 30H28z" fill="#e0a0c0"/><path d="M40 60c4 4 16 4 20 0" stroke="#fff" stroke-width="2" fill="none"/>`,
+  teacher: `<rect x="22" y="16" width="56" height="34" rx="3" fill="#3f6a4a" stroke="#8a5a2b" stroke-width="4"/><path d="M32 28c4-4 10-2 16-4 6-2 10 0 14-4" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="50" cy="58" r="12" fill="#f5d9b8"/><path d="M38 56c0-8 6-12 12-12s12 4 12 12c-4-4-8-4-12-4s-8 0-12 4z" fill="#3f2a1a"/><circle cx="46" cy="58" r="2" fill="#333"/><circle cx="54" cy="58" r="2" fill="#333"/><path d="M46 63c2 2 6 2 8 0" stroke="#8a4a3a" stroke-width="2" fill="none"/><path d="M32 86c2-8 8-12 18-12s16 4 18 12z" fill="#5aa0e0"/><path d="M58 70l10-14" stroke="#f7d154" stroke-width="4" stroke-linecap="round"/>`,
+  doctor: `<circle cx="50" cy="34" r="14" fill="#f5d9b8"/><rect x="35" y="16" width="30" height="8" rx="3" fill="#fff" stroke="#bbb" stroke-width="2"/><path d="M42 22h16v6c0 6-4 10-8 10s-8-4-8-10z" fill="#cfe6f7" opacity=".7"/><circle cx="45" cy="36" r="2.5" fill="#333"/><circle cx="55" cy="36" r="2.5" fill="#333"/><path d="M45 42c3 2 7 2 10 0" stroke="#8a4a3a" stroke-width="2" fill="none"/><path d="M26 86c0-16 10-24 24-24s24 8 24 24z" fill="#fff" stroke="#bbb" stroke-width="2"/><path d="M50 66v14M43 72h14" stroke="#e0332f" stroke-width="4"/><path d="M62 64l8-16 4 2-8 16z" fill="#8a8a8a"/>`,
+  nurse: `<circle cx="50" cy="34" r="14" fill="#f5d9b8"/><path d="M36 24c2-10 10-14 14-14s12 4 14 14c-4-2-8-4-14-4s-10 2-14 4z" fill="#f5a0c0"/><path d="M38 22l8-8 4 4-8 8zM62 22l-8-8-4 4 8 8z" fill="#fff"/><circle cx="45" cy="36" r="2.5" fill="#333"/><circle cx="55" cy="36" r="2.5" fill="#333"/><path d="M45 42c3 2 7 2 10 0" stroke="#c96a5a" stroke-width="2" fill="none"/><path d="M26 86c0-16 10-24 24-24s24 8 24 24z" fill="#fff" stroke="#bbb" stroke-width="2"/><path d="M40 72h20" stroke="#f5a0c0" stroke-width="5"/>`,
+  police: `<circle cx="50" cy="32" r="14" fill="#f5d9b8"/><rect x="34" y="14" width="32" height="10" rx="3" fill="#2c5fb0"/><path d="M50 16l2 4h4l-3 3 1 4-4-2-4 2 1-4-3-3h4z" fill="#f7d154"/><circle cx="44" cy="34" r="2.5" fill="#333"/><circle cx="56" cy="34" r="2.5" fill="#333"/><path d="M46 40c2 2 6 2 8 0" stroke="#8a4a3a" stroke-width="2" fill="none"/><path d="M26 86c0-16 10-24 24-24s24 8 24 24z" fill="#2c5fb0"/><path d="M38 68l-4-16 16 10 16-10-4 16z" fill="#f7d154"/><circle cx="50" cy="76" r="3" fill="#f7d154"/>`,
+  farmer: `<circle cx="50" cy="36" r="14" fill="#f5d9b8"/><path d="M28 30c6-14 20-22 30-20 8 2 12 8 14 18-8-4-16-6-26-4-8 2-14 4-18 6z" fill="#e8c97a"/><path d="M34 28c6-6 16-10 26-8 6 2 10 6 12 10" stroke="#c9a94a" stroke-width="3" fill="none"/><circle cx="44" cy="38" r="2.5" fill="#333"/><circle cx="56" cy="38" r="2.5" fill="#333"/><path d="M46 44c2 2 6 2 8 0" stroke="#8a4a3a" stroke-width="2" fill="none"/><path d="M26 86c0-16 10-24 24-24s24 8 24 24z" fill="#4faa4a"/><path d="M50 62v24" stroke="#3f8a3a" stroke-width="2"/><rect x="58" y="60" width="6" height="40" fill="#8a5a2b"/><path d="M64 64c8-6 14-8 20-6-6 6-12 10-20 12z" fill="#6ab84a"/>`,
+  driver: `<circle cx="50" cy="30" r="14" fill="#f5d9b8"/><path d="M36 26c0-8 6-14 14-14s14 6 14 14c-4-2-8-4-14-4s-10 2-14 4z" fill="#4a4a4a"/><path d="M24 26h14v6H24c-2 0-2-6 0-6zM62 26h14c2 0 2 6 0 6H62z" fill="#4a4a4a"/><circle cx="45" cy="32" r="2.5" fill="#333"/><circle cx="55" cy="32" r="2.5" fill="#333"/><path d="M45 38c3 2 7 2 10 0" stroke="#8a4a3a" stroke-width="2" fill="none"/><path d="M24 86c0-16 10-24 26-24s26 8 26 24z" fill="#c94b3a"/><circle cx="50" cy="40" r="17" fill="none" stroke="#fff" stroke-width="3" transform="rotate(0 50 50)"/><circle cx="50" cy="40" r="17" fill="none" stroke="#333" stroke-width="3"/><circle cx="50" cy="40" r="17" fill="#cfe6f7" fill-opacity=".35"/>`,
+  cook: `<circle cx="50" cy="34" r="14" fill="#f5d9b8"/><path d="M34 22c0-8 8-12 16-12s16 4 16 12c0 4-4 6-6 4-2 2-6 2-10 2s-8 0-10-2c-2 2-6 0-6-4z" fill="#fff" stroke="#bbb" stroke-width="2"/><circle cx="44" cy="36" r="2.5" fill="#333"/><circle cx="56" cy="36" r="2.5" fill="#333"/><path d="M45 42c4 3 6 3 10 0" stroke="#8a4a3a" stroke-width="2" fill="none"/><path d="M26 86c0-16 10-24 24-24s24 8 24 24z" fill="#fff" stroke="#bbb" stroke-width="2"/><path d="M38 68h24v10c0 4-4 6-12 6s-12-2-12-6z" fill="#f5f0e0" stroke="#bbb" stroke-width="2"/><path d="M62 72c6 0 6 8 0 8" stroke="#bbb" stroke-width="3" fill="none"/>`
+};
+
+function lowPicGroups(){ return DATA.low_pics || []; }
+function lowPicIcon(k){ return ICONS[k] || ''; }
+function lowPicSvg(k, cls){ return '<svg class="lp-ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true">' + lowPicIcon(k) + '</svg>'; }
+function lowPicFind(word){
+  const w = String(word || '').trim().toLowerCase();
+  for(const g of lowPicGroups()) for(const it of g[2]){ if(it[0].toLowerCase() === w || it[1] === word) return {g:g, it:it, word:it[0], zh:it[1], stage:it[2], icon:it[3], ex:it[4]}; }
+  return null;
+}
+let LP_FILT = {group:'all', stage:'all', q:''};
+VIEWS.pics = function(){
+  const groups = lowPicGroups();
+  const rows = [];
+  groups.forEach(g => g[2].forEach(it => rows.push({g:g[0], gn:g[1], en:it[0], zh:it[1], st:it[2], icon:it[3], ex:it[4]})));
+  const q = (LP_FILT.q || '').trim().toLowerCase();
+  const list = rows.filter(r => (LP_FILT.group === 'all' || r.g === LP_FILT.group) && (LP_FILT.stage === 'all' || r.st === LP_FILT.stage) && (!q || (r.en + ' ' + r.zh).toLowerCase().indexOf(q) >= 0));
+  const gChip = [['all', '全部 ' + rows.length]].concat(groups.map(g => [g[0], g[1] + ' ' + g[2].length]));
+  const stChip = [['all', '全部学段'], ['学前', '学前'], ['小学一年级', '小学一年级'], ['小学二年级', '小学二年级']];
+  let h = '<div class="subtab">' + gChip.map(([k, n]) => '<button data-pfgroup="' + k + '"' + (LP_FILT.group === k ? ' class="on"' : '') + '>' + esc(n) + '</button>').join('') + '</div>';
+  h += '<div class="fbar"><span>学段</span>' + stChip.map(([k, n]) => '<button class="tbu' + (LP_FILT.stage === k ? ' on' : '') + '" data-pfstage="' + k + '">' + esc(n) + '</button>').join('') +
+    '<input id="lp-q" placeholder="搜单词或中文，如 apple / 消防车 / carrot" value="' + esc(LP_FILT.q || '') + '" style="width:260px"><span id="lp-cnt" class="cnt">共 ' + list.length + ' 张</span>' +
+    '<button class="qbtn gh" id="lp-batch" style="margin-left:6px">批量出图片题</button></div>';
+  if(!list.length) return h + '<div class="card">没有符合条件的图片词。</div>';
+  h += '<div class="lp-grid">' + list.map(r => '<div class="lp-card" data-wd="' + esc(r.en) + '" title="点看词条">' + lowPicSvg(r.icon) +
+    '<div class="lp-en">' + esc(r.en) + '</div><div class="lp-zh">' + esc(r.zh) + '</div><div class="lp-st">' + esc(r.st) + '</div></div>').join('') + '</div>';
+  h += '<div class="vnote" style="margin-top:10px">图片为项目自绘的 <b>矢量简笔画</b>（离线随文件分发，非照片）；按 <b>交通工具 / 小动物 / 蔬菜 / 水果 / 食物饮料 / 身体 / 颜色形状 / 衣服 / 文具学校 / 居家 / 自然 / 家人职业</b> 分组，共 ' + rows.length + ' 个低龄常见词。点卡片看词条；用「图片题」可出「看图选单词 / 看单词选图片」练习。</div>';
+  return h;
+};
 VIEWS.words = function(){
   const st = STAGE_API.list || [];
   const examOpts = EXAM_API.keys.map((k, i) => '<option value="' + k + '"' + (WFILT.exam===k?' selected':'') + '>' + EXAM_NAMES[i] + '</option>').join('');
   let h = '<div class="subtab">' + WTABS.map(([k,n]) => '<button data-wtab="' + k + '"' + (WFILT.tab===k?' class="on"':'') + '>' + n + '</button>').join('') + '</div>';
+  if(WFILT.tab === 'pics') return h + VIEWS.pics();
   if(WFILT.tab === 'book'){
     const books = DATA.textbook || [];
     const cur = books.find(b => b.id === WFILT.book) || books[0] || null;
@@ -2025,7 +2283,9 @@ const PAPER_TYPES = {
   collocfill:{n:'搭配补全',     w:3, g:'搭配'},
   sentxform:{n:'句型转换',     w:4, g:'句法'},
   sensemean:{n:'一词多义辨析', w:3, g:'词汇'},
-  third:    {n:'第三人称单数', w:3, g:'词法'}
+  third:    {n:'第三人称单数', w:3, g:'词法'},
+  picmean:  {n:'看图选词',     w:3, g:'词汇'},
+  picmatch: {n:'看词选图',     w:3, g:'词汇'}
 };
 const PAPER_GROUPS = ['词汇', '短语', '词法', '句法', '语法', '搭配'];
 const PAPER_KEY = 'oe_paper_v1';
@@ -2061,7 +2321,7 @@ const PAPER_PRESETS = [
   ['xwz', '希望之星（中学组参考）', 'exam', {exams:['gk'], g:['高中']}, '演讲类竞赛无统一词表，按高考词表 + 高中语法作词汇参考；以赛事通知为准']
 ];
 function paperDefaults(){
-  return {scopeV:2, g:['小学','初中','高中'], scopeType:'stage', stage:'j1', bstage:'', exam:'gk', cefr:'B1', book:((DATA.textbook || [])[0] || {}).id || '', unit:'', comp:'pet', n:10, title:'英语基础知识练习', seed:'', types:{meaning:true, cnmatch:true, verb:true, confuse:true}, word:'', batchN:3};
+  return {scopeV:2, g:['小学','初中','高中'], scopeType:'stage', stage:'j1', bstage:'', exam:'gk', cefr:'B1', book:((DATA.textbook || [])[0] || {}).id || '', unit:'', comp:'pet', n:10, title:'英语基础知识练习', seed:'', types:{meaning:true, cnmatch:true, verb:true, confuse:true}, word:'', batchN:3, picStage:'auto', picGroup:'all'};
 }
 let PAPER_CFG = paperDefaults();
 try { const sv = JSON.parse(localStorage.getItem(PAPER_KEY) || 'null'); if(sv){ PAPER_CFG = Object.assign(paperDefaults(), sv); if(!sv.scopeV || sv.scopeV < 2){ PAPER_CFG.scopeV = 2; if(PAPER_CFG.scopeType === 'all') PAPER_CFG.scopeType = 'stage'; } } } catch(e){}
@@ -2283,6 +2543,24 @@ function buildPaper(cfg){
           if(seenQ.has(cand.q)) continue;
           if(excludeSet.has(cand.q)){ excluded++; cfg._excl++; continue; }
           if(cand.g && excludeGSet.has(cand.g)){ excluded++; cfg._excl++; continue; }
+          if(cand._pic){
+            // 图片题：不进入 buildOpts
+            seenQ.add(cand.q);
+            if(cand.tid && SHARED.has(cand.tid) && cand.word) seenW.set(cand.word, cand.tid);
+            if(cand.g) seenG.add(cand.g);
+            if(cand._pic === 'match'){
+              const pool = [cand._imgOpts[0]].concat(cand._picDist || []);
+              const sh = shuffleArr(pool.slice(0, Math.min(4, pool.length)));
+              return {q: cand.q, opts: null, imgOpts: sh, a: sh.indexOf(cand._imgOpts[0]), ans: cand.ans, type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || '', pic: 'match', imgRes: cand._imgOpts };
+            }
+            // 看图选词：4 个英文选项，干扰项来自其他图片词
+            const A = String(cand.ans);
+            const opts = [A]; const seenO = new Set([A]);
+            for(const d of shuffleArr(cand.dist || [])){ if(opts.length >= 4) break; if(d && !seenO.has(d)){ seenO.add(d); opts.push(d); } }
+            if(opts.length < 4) return null;
+            const sh = shuffleArr(opts);
+            return {q: cand.q, opts: sh, a: sh.indexOf(A), ans: String(cand.ans), type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || '', pic: 'mean', img: cand._img };
+          }
           const o = buildOpts(cand.ans, cand.dist);
           if(!o){ noOpt++; continue; }
           seenQ.add(cand.q);
@@ -2457,6 +2735,40 @@ function buildPaper(cfg){
       return {q: '“' + r[0] + '”的第三人称单数形式是？', ans: a, dist: dist,
               tip: r[0] + ' → ' + a + '（' + (r[3] || '').slice(0, 24) + '）', word: r[0], tid: 'third', g: 't:' + r[0]};
     });
+    // 图片识词（v1.14）：看图选词 / 看词选图；仅在所选范围含低龄学段（学前 / 小学一年级 / 二年级）或有教材时出现
+    const picScopeOk = (cfg.picAllowed !== false) && (function(){
+      const st = (cfg.scopeType === 'stage' && cfg.stage) ? cfg.stage : '';
+      if(st) return st === 'pre' || st === 'p1' || st === 'p2' || st === 'p3' || st === 'p4' || st === 'p5' || st === 'p6';
+      if(cfg.scopeType === 'book') return true;
+      return cfg.scopeType === 'all' ? !!(cfg.g || []).some(x => x === '小学') : false;
+    })();
+    const picRows = [];
+    const picStFilter = (cfg.picStage && cfg.picStage !== 'auto') ? cfg.picStage : ((cfg.scopeType === 'stage' && (cfg.stage === 'pre' || cfg.stage === 'p1' || cfg.stage === 'p2')) ? (cfg.stage === 'pre' ? '学前' : (cfg.stage === 'p1' ? '小学一年级' : '小学二年级')) : 'all');
+    (DATA.low_pics || []).forEach(g => g[2].forEach(it => {
+      if(!picScopeOk) return;
+      if(picStFilter !== 'all' && it[2] !== picStFilter) return;
+      if((cfg.picGroup || 'all') !== 'all' && g[0] !== cfg.picGroup) return;
+      picRows.push({en:it[0], zh:it[1], st:it[2], icon:it[3], ex:it[4], g:g[0], gn:g[1]});
+    }));
+    if(cfg._picStage && !picRows.length){ /* fallback: ignore stage filter */ }
+    const picDist = (r, get) => shuffleArr(picRows.filter(x => x.en !== r.en && get(x) !== get(r))).slice(0, 9).map(get);
+    const picShuffledMean = shuffleArr(picRows), picShuffledMatch = shuffleArr(picRows);
+    gens.picmean = take(picShuffledMean, r => {
+      if(!r.icon || !ICONS[r.icon]) return null;
+      const d = shuffleArr(picRows.filter(x => x.en !== r.en)).slice(0, 10).map(x => x.en);
+      d.unshift('__NOPE__');
+      return {q: '【看图选词】的图对应哪个单词？', _pic: 'mean', _img: r.icon, ans: r.en,
+              dist: d,
+              tip: r.en + ' · ' + r.zh + '（' + r.st + '）' + (r.ex ? '　例：' + r.ex : ''), word: r.en, tid: 'picmean', g: 'pic:' + r.en};
+    });
+    gens.picmatch = take(picShuffledMatch, r => {
+      if(!r.icon || !ICONS[r.icon]) return null;
+      const dist = picDist(r, x => x.icon);
+      if(dist.length < 3) return null;
+      return {q: '【看词选图】“' + r.en + '（' + r.zh + '）” 选对应的图：', _pic: 'match', _imgOpts: [r.icon], ans: r.icon,
+              dist: dist, _picDist: dist,
+              tip: r.en + ' · ' + r.zh + '（' + r.st + '）', word: r.en, tid: 'picmatch', g: 'pic:' + r.en};
+    });
     // 题量分配
     const weights = {}; enabled.forEach(k => weights[k] = PAPER_TYPES[k].w || 1);
     const totalW = enabled.reduce((s, k) => s + weights[k], 0);
@@ -2489,8 +2801,9 @@ function paperToText(items, opts){
   const key = !!opts.key;
   let s = (opts.title || '英语练习') + '\n' + (opts.scope ? '范围：' + opts.scope + '\n' : '') + '姓名：________ 班级：________ 得分：________\n\n';
   (items || []).forEach((it, i) => {
-    s += (i + 1) + '. ' + it.q + '\n';
+    s += (i + 1) + '. ' + it.q + (it.pic ? ' [图片题，需在网页查看]' : '') + '\n';
     if(it.opts && it.opts.length) s += '   ' + it.opts.map((o, j) => 'ABCD'[j] + '. ' + o).join('   ') + '\n';
+    else if(it.pic === 'match') s += '   ' + (it.imgOpts || []).map((_, j) => 'ABCD'[j]).join('   ') + '（选图）\n';
     else s += '   答：________________\n';
     if(key) s += '   【参考答案】' + (it.opts && it.a >= 0 ? 'ABCD'[it.a] + '. ' : '') + it.ans + (it.tip ? '　（' + it.tip + '）' : '') + '\n';
     s += '\n';
@@ -2503,9 +2816,13 @@ function paperToHtml(items, cfg, withKey){
     '<div class="ps-meta">姓名：____________　班级：____________　得分：________</div>' +
     '<div class="ps-sub">' + (cfg && cfg.scopeLabel ? '范围：' + esc(cfg.scopeLabel) + '　·　' : '') + (cfg && cfg.seed ? '组卷码：' + esc(String(cfg.seed).slice(0, 12)) + '　·　' : '') + (withKey ? '教师卷（含答案）' : '学生卷') + '</div></div>';
   (items || []).forEach((it, i) => {
-    h += '<div class="pq"><div class="pq-q"><b>' + (i + 1) + '.</b> ' + esc(it.q) + '</div>' +
+    let extra = '';
+    if(it.pic === 'mean') extra = '<div class="pq-pic">' + lowPicSvg(it.img) + '</div>';
+    else if(it.pic === 'match' && it.imgOpts) extra = '<div class="pq-pic-row">' + it.imgOpts.map((ic, j) => '<div class="pq-pic-opt"><div class="pq-pic-a">' + 'ABCD'[j] + '</div>' + lowPicSvg(ic) + '</div>').join('') + '</div>';
+    const ansTxt = it.pic === 'match' ? (it.imgOpts ? 'ABCD'[it.a] + '（图）' + it.ans : it.ans) : it.ans;
+    h += '<div class="pq"><div class="pq-q"><b>' + (i + 1) + '.</b> ' + esc(it.q) + '</div>' + extra +
       (it.opts ? '<div class="pq-o">' + it.opts.map((o, j) => '<span>' + 'ABCD'[j] + '. ' + esc(o) + '</span>').join('') + '</div>' : '') +
-      (withKey ? '<div class="pq-k">答案：' + (it.opts && it.a >= 0 ? 'ABCD'[it.a] + '. ' : '') + esc(it.ans) + (it.tip ? '　' + esc(it.tip) : '') + '</div>' : '') + '</div>';
+      (withKey ? '<div class="pq-k">答案：' + (it.opts && it.a >= 0 ? 'ABCD'[it.a] + '. ' : '') + esc(ansTxt) + (it.tip ? '　' + esc(it.tip) : '') + '</div>' : '') + '</div>';
   });
   h += '<div class="ps-foot">' + (withKey ? '教师卷 · ' : '学生卷 · ') + '共 ' + (items || []).length + ' 题 · 开放英语知识库（Open English）生成</div></div>';
   return h;
@@ -2517,6 +2834,21 @@ function paperToHtml(items, cfg, withKey){
 function paperSeenHint(cfg){
   const seen = paperScopeSeen(cfg); const size = paperPoolSize(cfg);
   return '当前范围已出过 ' + seen.size + ' 题（词池 ' + size + ' 词）；再出卷会自动避开这些题。';
+}
+function openPicPaper(){
+  PAPER_CFG = Object.assign(paperDefaults(), {
+    scopeType: 'stage', stage: 'pre', n: 10, title: '看图识字 · 图片练习', seed: '',
+    types: {picmean: true, picmatch: true}, batchMode: 'num', batchN: 1, picStage: ((LP_FILT && LP_FILT.stage) || 'all'), picGroup: (LP_FILT && LP_FILT.group) || 'all'
+  });
+  try { localStorage.setItem(PAPER_KEY, JSON.stringify(PAPER_CFG)); } catch(err){}
+  window.__paper = buildPaper(PAPER_CFG);
+  window.__paperCfg = JSON.parse(JSON.stringify(PAPER_CFG));
+  window.__paperCfg.cfg = JSON.parse(JSON.stringify(PAPER_CFG));
+  window.__paperCfg.type = 'paper';
+  window.__paperCfg.record = JSON.parse(JSON.stringify(PAPER_CFG));
+  window.__batch = null;
+  learnLogAddPaper(window.__paper);
+  curV = 'paper'; render(); window.scrollTo({top:0});
 }
 function paperBatchWizard(){
   paperReadScope();
@@ -2535,6 +2867,8 @@ function paperBatchWizard(){
   if(!Object.keys(PAPER_CFG.types).length){ PAPER_CFG.types = {meaning:true}; }
   PAPER_CFG.title = ($('#p-title').value || '').trim() || '英语基础知识练习';
   PAPER_CFG.seed = ($('#p-seed').value || '').trim();
+  if(PAPER_CFG.picStage === undefined) PAPER_CFG.picStage = 'auto';
+  if(PAPER_CFG.picGroup === undefined) PAPER_CFG.picGroup = 'all';
   const baseSeed = PAPER_CFG.seed || String(Math.floor(Math.random() * 1e9));
   PAPER_CFG.seed = baseSeed;
   if($('#p-seed')) $('#p-seed').value = baseSeed;
@@ -2624,6 +2958,15 @@ VIEWS.paper = function(){
     '<label>组卷码（同码可复现）<input id="p-seed" type="text" placeholder="留空则随机" value="' + esc(PAPER_CFG.seed || '') + '"></label>' +
     '<label>题量（1–40）<input id="p-n" type="number" min="1" max="40" value="' + n + '"></label>' +
     '</div>';
+  const hasPicType = (PAPER_CFG.types && (PAPER_CFG.types.picmean || PAPER_CFG.types.picmatch));
+  if(hasPicType){
+    const pg = ['all','vehicle','animal','veg','fruit','food','body','color','cloth','school','home','nature','family'];
+    const pgn = {all:'全部图片', vehicle:'交通工具', animal:'小动物', veg:'蔬菜', fruit:'水果', food:'食物饮料', body:'身体', color:'颜色形状', cloth:'衣服', school:'文具学校', home:'居家', nature:'自然', family:'家人职业'};
+    h += '<div class="no-print" style="font-size:12.5px;color:#5f5a50;margin:2px 0 6px"><b>图片范围</b>：' +
+      '<select id="p-picgroup" style="font-family:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;margin:0 8px 0 4px">' + pg.map(k => '<option value="' + k + '"' + ((PAPER_CFG.picGroup || 'all') === k ? ' selected' : '') + '>' + pgn[k] + '</option>').join('') + '</select>' +
+      '<select id="p-picstage" style="font-family:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px">' + [['auto','跟随范围'],['all','全部学段'],['学前','学前'],['小学一年级','小学一年级'],['小学二年级','小学二年级']].map(([k, n]) => '<option value="' + k + '"' + ((PAPER_CFG.picStage || 'auto') === k ? ' selected' : '') + '>' + n + '</option>').join('') + '</select>' +
+      '<span style="margin-left:8px;color:#8a8578">图片题只出现在低龄范围（学前 / 一二年级 / 小学教材 / 综合小学）</span></div>';
+  }
   h += '<div style="font-size:12.5px;color:#5f5a50;margin:2px 0 6px"><b>组卷范围</b>：点选来源 ↓，再在下方指定到具体年级 / 教材册次 / 单元</div>' +
     '<div class="subtab" id="p-scope">' + PAPER_SCOPES.map(([k, nm]) => '<button type="button" data-pscope="' + k + '" title="' + esc(PAPER_SCOPE_TITLES[k] || '') + '"' + (stype === k ? ' class="on"' : '') + '>' + esc(nm) + '</button>').join('') + '</div>';
   // 范围条件区
@@ -2740,7 +3083,10 @@ function guessHtml(items, st){
   (items || []).forEach((it, i) => {
     const opts = it.opts || [];
     const ans = st.answers || {};
-    h += '<div class="pq gb-q" data-gqi="' + i + '"><div class="pq-q"><b>' + (i + 1) + '.</b> ' + esc(it.q) + '</div>' +
+    let imgBlock = '';
+    if(it.pic === 'mean') imgBlock = '<div class="pq-pic">' + lowPicSvg(it.img) + '</div>';
+    else if(it.pic === 'match' && it.imgOpts) imgBlock = '<div class="pq-pic-row">' + it.imgOpts.map((ic, j) => '<div class="pq-pic-opt gb-pic' + (ans[i] === j ? ' sel' : '') + (graded ? (j === it.a ? ' ok' : (ans[i] === j ? ' no' : '')) : '') + '" data-gopt="' + j + '"><div class="pq-pic-a">' + 'ABCD'[j] + '</div>' + lowPicSvg(ic) + '</div>').join('') + '</div>';
+    h += '<div class="pq gb-q" data-gqi="' + i + '"><div class="pq-q"><b>' + (i + 1) + '.</b> ' + esc(it.q) + '</div>' + imgBlock +
       (opts.length ? '<div class="pq-o gb-o">' + opts.map((o, j) => {
         const sel = ans[i] === j; let cls = '.gb-opt';
         if(sel) cls += ' sel';
@@ -2750,7 +3096,7 @@ function guessHtml(items, st){
         }
         return '<button type="button" class="gb-opt' + (sel ? ' sel' : '') + (graded && j === it.a ? ' ok' : '') + (graded && sel && j !== it.a ? ' no' : '') + '" data-gopt="' + j + '">' + 'ABCD'[j] + '. ' + esc(o) + '</button>';
       }).join('') + '</div>' : '') +
-      (graded ? '<div class="pq-k gb-k">' + (ans[i] === it.a ? '✓ 正确' : '✗ 你的答案：' + (ans[i] != null ? ('ABCD'[ans[i]] + '. ' + esc(opts[ans[i]] || '')) : '未作答') + '；正确答案：' + esc('ABCD'[it.a] != null ? 'ABCD'[it.a] + '. ' + it.ans : it.ans)) + (it.tip ? '　' + esc(it.tip) : '') + '</div>' : '') +
+      (graded ? '<div class="pq-k gb-k">' + (ans[i] === it.a ? '✓ 正确' : '✗ 你的答案：' + (ans[i] != null ? ('ABCD'[ans[i]] + '. ' + esc(opts.length ? (opts[ans[i]] || '') : '图 ' + 'ABCD'[ans[i]])) : '未作答') + '；正确答案：' + (it.pic === 'match' ? ('图 ' + 'ABCD'[it.a]) : ('ABCD'[it.a] != null ? 'ABCD'[it.a] + '. ' + it.ans : it.ans))) + (it.tip ? '　' + esc(it.tip) : '') + '</div>' : '') +
       '</div>';
   });
   h += '<div class="ps-foot">在线作答 · 共 ' + (items || []).length + ' 题 · 开放英语知识库（Open English）生成</div></div>';
@@ -2774,7 +3120,7 @@ function guessBind(){
     let c = 0; const wrongs = [];
     items.forEach((it, i) => {
       if(st.answers[i] === it.a) c++;
-      else wrongs.push({ts:Date.now(), q:it.q, type:(PAPER_TYPES[it.tid] ? it.tid : '组卷'), tid:it.tid || '', g:it.g || '', ans:it.ans, opts:it.opts ? it.opts.slice() : [], a:it.a, your:(st.answers[i] != null && it.opts && it.opts[st.answers[i]] != null) ? it.opts[st.answers[i]] : '未作答', tip:it.tip || ''});
+      else wrongs.push({ts:Date.now(), q:it.q, type:(PAPER_TYPES[it.tid] ? it.tid : '组卷'), tid:it.tid || '', g:it.g || '', ans:it.ans, opts:it.opts ? it.opts.slice() : [], a:it.a, pic:it.pic || '', img:it.img || '', imgOpts:it.imgOpts ? it.imgOpts.slice() : undefined, your:(st.answers[i] != null && ((it.opts && it.opts[st.answers[i]] != null) || (it.imgOpts && it.imgOpts[st.answers[i]] != null))) ? (it.opts ? it.opts[st.answers[i]] : '图 ' + 'ABCD'[st.answers[i]]) : '未作答', tip:it.tip || ''});
     });
     if(wrongs.length){
       const seen = new Set(); const merged = [];
@@ -2818,6 +3164,8 @@ function makeWrongPaper(){
     if(x.g && seenG2.has(x.g)) return;
     const it = {q:x.q, ans:x.ans, tip:x.tip || '', g:x.g || '', tid:x.tid || '', type:x.type || '', verb: (String(x.ans || '').indexOf('—') >= 0 ? 'b' : 'a'), word: (x.type === 'verb' || x.type === 'third') && x.q ? (String(x.q).match(/“([^”]+)”/) || [])[1] || '' : '', wrongSrc:true};
     if(x.opts && x.opts.length >= 2){ it.opts = x.opts.slice(); it.a = (x.a != null && x.a >= 0 && x.a < x.opts.length) ? x.a : Math.max(0, x.opts.indexOf(x.ans)); }
+    if(x.imgOpts && x.imgOpts.length){ it.pic = 'match'; it.imgOpts = x.imgOpts.slice(); it.a = (x.a != null && x.a >= 0 && x.a < x.imgOpts.length) ? x.a : 0; it.ans = x.imgOpts[it.a]; }
+    else if(x.pic === 'mean' && x.img) it.pic = 'mean';
     seenQ.add(it.q); if(it.g) seenG2.add(it.g); items.push(it);
   });
   if(items.length < want || !items.some(z => z.opts && z.opts.length)){
@@ -2883,7 +3231,7 @@ function learnLogAddPaper(items, done){
   if(done && done.types) rec.types = Object.keys(done.types).map(k => PAPER_TYPES[k] ? PAPER_TYPES[k].n : k);
   if(done && done.batch) rec.batch = done.batch;
   if(done && done.excluded != null) rec.excluded = done.excluded;
-  rec.items = (items || []).map(q => ({q:q.q, tid:q.tid || '', g:q.g || '', word:q.word || '', type:q.type || '', ans:q.ans || '', opts:q.opts ? q.opts.slice() : [], a:q.a}));
+  rec.items = (items || []).map(q => ({q:q.q, tid:q.tid || '', g:q.g || '', word:q.word || '', type:q.type || '', ans:q.ans || '', opts:q.opts ? q.opts.slice() : [], a:q.a, pic:q.pic || '', img:q.img || '', imgOpts:q.imgOpts ? q.imgOpts.slice() : undefined}));
   LEARN.papers.unshift(rec);
   if(LEARN.papers.length > 20) LEARN.papers.length = 20;
   learnLogSave();
@@ -2894,7 +3242,7 @@ function learnLogAddQuiz(){
   const wrongs = []; let correct = 0;
   qs.forEach((q, i) => {
     if(ans[i] === q.a) correct++;
-    else wrongs.push({ts:Date.now(), q:q.q, type:q.type, tid:q.tid || '', g:q.g || '', ans:q.ans, opts:q.opts ? q.opts.slice() : [], a:q.a, your:(ans[i] != null && q.opts && q.opts[ans[i]] != null) ? q.opts[ans[i]] : '未作答', tip:q.tip || ''});
+    else wrongs.push({ts:Date.now(), q:q.q, type:q.type, tid:q.tid || '', g:q.g || '', ans:q.ans, opts:q.opts ? q.opts.slice() : [], a:q.a, pic:q.pic || '', img:q.img || '', imgOpts:q.imgOpts ? q.imgOpts.slice() : undefined, your:(ans[i] != null && q.opts && q.opts[ans[i]] != null) ? q.opts[ans[i]] : '未作答', tip:q.tip || ''});
   });
   LEARN.quizzes.unshift({ts:Date.now(), total:total, correct:correct, wrong:total - correct, title:(window.__quizTitle || '自测'), seed:(QUIZ && QUIZ.paperDone && QUIZ.paperDone.seed) || ''});
   if(LEARN.quizzes.length > 20) LEARN.quizzes.length = 20;
@@ -3380,6 +3728,12 @@ function bindView(){
   if(curV === 'words'){
     renderWords();
     document.querySelectorAll('[data-wtab]').forEach(b => b.onclick = () => { WFILT.tab = b.dataset.wtab; WFILT.unit = ''; render(); });
+    if(WFILT.tab === 'pics'){
+      document.querySelectorAll('[data-pfgroup]').forEach(b => b.onclick = () => { LP_FILT.group = b.dataset.pfgroup; render(); });
+      document.querySelectorAll('[data-pfstage]').forEach(b => b.onclick = () => { LP_FILT.stage = b.dataset.pfstage; render(); });
+      const pq = $('#lp-q'); if(pq) pq.oninput = e => { LP_FILT.q = e.target.value; render(); const el2 = $('#lp-q'); if(el2){ el2.focus(); el2.setSelectionRange(el2.value.length, el2.value.length); } };
+      const pb = $('#lp-batch'); if(pb) pb.onclick = () => { openPicPaper(); };
+    }
     const lv = $('#wf-lv'); if(lv) lv.onchange = e => { WFILT.stage = e.target.value; renderWords(); syncLastNav(); };
     const ex = $('#wf-exam'); if(ex) ex.onchange = e => { WFILT.exam = e.target.value; renderWords(); syncLastNav(); };
     const pos = $('#wf-pos'); if(pos) pos.onchange = e => { WFILT.pos = e.target.value; renderWords(); syncLastNav(); };
@@ -3393,7 +3747,7 @@ function bindView(){
     renderPhrases();
     $('#pf-lv').onchange = e => { PFILT.lv = e.target.value; renderPhrases(); };
     $('#pf-cat').onchange = e => { PFILT.cat = e.target.value; renderPhrases(); };
-    $('#pf-q').oninput = e => { PFILT.q = e.target.value; renderPhrases(); };
+    $('#pf-q').oninput = e => { LP_FILT.q = e.target.value; renderPhrases(); };
     $('#pf-note').onchange = e => { PFILT.note = e.target.checked; renderPhrases(); };
   }
   if(curV === 'word'){
@@ -3508,6 +3862,8 @@ function bindView(){
         if(!Object.keys(PAPER_CFG.types).length){ PAPER_CFG.types = {meaning:true}; }
         PAPER_CFG.title = ($('#p-title').value || '').trim() || '英语基础知识练习';
         PAPER_CFG.seed = ($('#p-seed').value || '').trim();
+        if(PAPER_CFG.picStage === undefined) PAPER_CFG.picStage = 'auto';
+        if(PAPER_CFG.picGroup === undefined) PAPER_CFG.picGroup = 'all';
         const seen = paperScopeSeen(PAPER_CFG);
         PAPER_CFG.exclude = Array.from(seen);
         PAPER_CFG.excludeG = Array.from(paperScopeSeenG(PAPER_CFG));
@@ -3529,6 +3885,9 @@ function bindView(){
       };
       const bgo = $('#p-batch-go');
       if(bgo) bgo.onclick = paperBatchWizard;
+      const pgs = $('#p-picgroup'), pss = $('#p-picstage');
+      if(pgs) pgs.onchange = () => { PAPER_CFG.picGroup = pgs.value; };
+      if(pss) pss.onchange = () => { PAPER_CFG.picStage = pss.value; };
       const cs = $('#p-cover-scope'), ct = $('#p-cover-types');
       if(cs) cs.onchange = () => { PAPER_CFG.coverKey = cs.value; renderPaperCover(); };
       if(ct) ct.onchange = () => { PAPER_CFG.coverTypes = ct.value; renderPaperCover(); };
@@ -3797,7 +4156,7 @@ window.OE = {
   word(w){ const k = String(w || '').trim().toLowerCase(); const b = coIndex().find(k); return {word:k, base: b ? {word:b[0], ipa:b[1], pos:b[2], zh:b[3], stage:STAGE_API.ofWord(b), stageName:STAGE_API.name(STAGE_API.ofWord(b)), frq:b[5], exams:EXAM_API.list(b[6] || 0).map(x => x.n)} : null, senses:((DATA.word_senses || {})[k] || []).map(r => ({pos:r[0], zh:r[1], ex:r[2], cn:r[3], level:r[4]})), colloc:collocLookup(k).rows.map(x => ({k:x.k, zh:x.zh, lv:x.lv, cat:x.cat, ex:x.ex || ''})), patterns:(DATA.verb_patterns || []).filter(r => r[1] === k || String(r[1]).indexOf(k + ' ') === 0).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})), particle:(DATA.particle_senses || []).filter(r => r[0] === k).map(r => ({sense:r[1], note:r[2], ex:r[3], level:r[4]}))}; },
   senses(w){ return w ? ((DATA.word_senses || {})[w] || []) : (DATA.word_senses || {}); },
   patterns(type){ return (DATA.verb_patterns || []).filter(r => !type || r[0] === type).map(r => ({type:r[0], verb:r[1], zh:r[2], ex:r[3], level:r[4]})); },
-  stats(){ return {write_intents: (DATA.write_intents || []).length, write_exprs: (DATA.write_exprs || []).length, cefr_words: Object.keys(DATA.cefr_words || {}).length, cefr_entries: (DATA.meta && DATA.meta.cefr_entries) || 8595, cefr_levels: (DATA.cefr_levels || []).length, cefr_exams: (DATA.cefr_exams || []).length, cefr_grammar: (DATA.cefr_grammar || []).length, semantic_fields: (DATA.fields || []).length, field_words: (DATA.field_words || []).length, antonym_pairs: (DATA.antonyms || []).length, roots: (DATA.roots || []).length, affixes: (DATA.affixes || []).length, families: (DATA.families || []).length, family_nodes: (DATA.families || []).reduce((n, f) => n + famTreeWords(f[4]).length, 0), link_words: new Set((DATA.links || []).map(r => r[0])).size, links: (DATA.links || []).length, link_funcs: (DATA.link_funcs || []).length, link_diff: (DATA.link_diff || []).length, words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, phoneme_audio: Object.keys(DATA.phoneme_audio || {}).length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
+  stats(){ return {low_pics: (DATA.low_pics || []).reduce((n, g) => n + g[2].length, 0), low_pic_groups: (DATA.low_pics || []).length, write_intents: (DATA.write_intents || []).length, write_exprs: (DATA.write_exprs || []).length, cefr_words: Object.keys(DATA.cefr_words || {}).length, cefr_entries: (DATA.meta && DATA.meta.cefr_entries) || 8595, cefr_levels: (DATA.cefr_levels || []).length, cefr_exams: (DATA.cefr_exams || []).length, cefr_grammar: (DATA.cefr_grammar || []).length, semantic_fields: (DATA.fields || []).length, field_words: (DATA.field_words || []).length, antonym_pairs: (DATA.antonyms || []).length, roots: (DATA.roots || []).length, affixes: (DATA.affixes || []).length, families: (DATA.families || []).length, family_nodes: (DATA.families || []).reduce((n, f) => n + famTreeWords(f[4]).length, 0), link_words: new Set((DATA.links || []).map(r => r[0])).size, links: (DATA.links || []).length, link_funcs: (DATA.link_funcs || []).length, link_diff: (DATA.link_diff || []).length, words: DATA.words.length, phrases: DATA.phrases.length, phrase_notes: DATA.phrase_notes.length, verb_colloc: DATA.verb_colloc.length, adj_colloc: DATA.adj_colloc.length, noun_colloc: DATA.noun_colloc.length, clause_prep: DATA.clause_prep.length, colloc_diff: DATA.colloc_diff.length, phonemes: DATA.phonemes.length, phoneme_audio: Object.keys(DATA.phoneme_audio || {}).length, letters: DATA.letters.length, tenses: DATA.tenses.length, verbs: DATA.verbs.length, confuse: DATA.confuse.length, clauses: DATA.clauses.length, patterns: DATA.patterns.length, sent_parts: DATA.sent_parts.length, basic_patterns: DATA.basic_patterns.length, sent_struct: DATA.sent_struct.length, sent_func: DATA.sent_func.length, inversion: DATA.inversion.length, subjunctive: DATA.subjunctive.length, types: Object.keys(PAPER_TYPES).length, stage_words: (DATA.stage_words || []).length, textbook_books: (DATA.textbook || []).length, exams: (DATA.exams || []).length, sense_words: Object.keys(DATA.word_senses || {}).length, senses: Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0), verb_patterns: (DATA.verb_patterns || []).length}; },
   grammar(kind){ const map = {clauses: DATA.clauses, patterns: DATA.patterns, sent_parts: DATA.sent_parts, basic_patterns: DATA.basic_patterns, sent_struct: DATA.sent_struct, sent_func: DATA.sent_func, inversion: DATA.inversion, subjunctive: DATA.subjunctive, tenses: DATA.tenses, modals: DATA.modals}; return map[kind] || []; }
 };
 

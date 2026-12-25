@@ -633,6 +633,15 @@ chk('function paperCoverage(' in html and 'function covGrammarUniverse' in html 
 chk('p-batchmode' in html and '覆盖全部知识点' in html and 'id="p-cover-scope"' in html and 'id="p-cover-types"' in html and '整本教材（全部单元' in html and 'id="p-cover"' in html, 'v1.13：组卷台「按份数 / 覆盖全部知识点」模式与覆盖范围 / 覆盖知识点下拉')
 chk("if(type === 'book' && cfg.unit === 'ALL')" in html or "cfg.unit === 'ALL'" in html, 'v1.13：整册（全部单元）范围值支持')
 chk('function scopeUnitKeys' in html and 'function paperScopeSeenKeyG' in html and 'function coverScopeKeyGet' in html and 'batchSeenQ' in html and 'batchSeenG' in html, 'v1.13：整册覆盖按单元拆分 / 本批跨单元去重')
+chk('low_pics' in D and len(D['low_pics']) == 12 and sum(len(g[2]) for g in D['low_pics']) == 198, 'v1.14：低龄图片识词卡 12 组 198 词')
+_lp = [it for g in D['low_pics'] for it in g[2]]
+chk(all(len(it) == 5 and it[3] for it in _lp), 'v1.14：低龄图片词每条含 英文/中文/学段/图标/例句')
+_swset = {r[0].lower() for r in D['stage_words']}
+chk(all((it[0].lower() in _swset) for it in _lp if it[0].lower() not in ('police car', 'fire engine', 'hot dog')), 'v1.14：低龄图片词（除 2-3 个短语）均在分级词库中')
+chk('const ICONS = {' in html and 'function lowPicSvg' in html and 'VIEWS.pics' in html and "['pics','图片识词 " in html and 'lp-card' in html, 'v1.14：矢量图标集 + 图片识词卡视图存在')
+chk('picmean' in html and 'picmatch' in html and '【看图选词】' in html and '【看词选图】' in html and 'imgOpts' in html, 'v1.14：图片题型「看图选词 / 看词选图」接入组卷')
+chk('id="p-picgroup"' in html and 'id="p-picstage"' in html and '图片范围' in html and 'openPicPaper' in html, 'v1.14：组卷台图片范围选择 + 图片识词页批量出图片题')
+chk('pq-pic' in html and 'pq-pic-row' in html and 'gb-pic' in html, 'v1.14：卷面与在线作答渲染图片题')
 # 数据口径核验（与 paperScope 同口径）
 _sw8 = D['stage_words']
 chk(sum(1 for r in _sw8 if r[4] == 8) == 483 and sum(1 for r in _sw8 if (r[6] & 1)) == 1962 and sum(1 for r in _sw8 if (r[6] & 2)) == 3737, '学段初一 483 词 / 中考词表 1962 / 高考词表 3737')
