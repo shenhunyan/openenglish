@@ -615,6 +615,8 @@ chk('非剑桥官方词表' in html and '非主办方官方词表' in html and '
 chk('范围：' in html and '可出题量不足' in html and '词汇类题型从该词池抽题；语法 / 短语 / 句型等按学段题库筛选' in html, '试卷显示范围、题量不足提示与范围口径说明存在')
 chk('paperScope(cfg){' in html and 'paperPresets(){' in html, 'OE.paperScope / OE.paperPresets 接口存在')
 chk('learnLogAddPaper(items);' in html and 'window.__paperCfg' in html and 'scope: pc.scopeLabel' in html, '组卷记录保存范围标签与原设置（__paperCfg）')
+chk('PAPER_SCOPE_TITLES' in html and 'data-pscope' in html and 'function paperBookList' in html and 'function paperBookStageOptions' in html and 'id="p-bstage"' in html and '① 年级筛选' in html and '② 教材册次' in html and '③ 单元' in html, 'v1.10：组卷范围改为常显来源按钮 + 年级筛选/教材册次/单元三级级联')
+chk("scopeV:2" in html and "scopeType:'stage', stage:'j1'" in html and "if(PAPER_CFG.scopeType === 'all') PAPER_CFG.scopeType = 'stage'" in html, 'v1.10：默认范围为「年级 / 学段」，旧 localStorage 的 all 自动迁移')
 # 数据口径核验（与 paperScope 同口径）
 _sw8 = D['stage_words']
 chk(sum(1 for r in _sw8 if r[4] == 8) == 483 and sum(1 for r in _sw8 if (r[6] & 1)) == 1962 and sum(1 for r in _sw8 if (r[6] & 2)) == 3737, '学段初一 483 词 / 中考词表 1962 / 高考词表 3737')

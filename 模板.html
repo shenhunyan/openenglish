@@ -2019,14 +2019,23 @@ const PAPER_TYPES = {
 const PAPER_GROUPS = ['词汇', '短语', '词法', '句法', '语法', '搭配'];
 const PAPER_KEY = 'oe_paper_v1';
 const PAPER_SCOPES = [
-  ['all', '综合 · 精选 343 词（按下方旧学段）'],
-  ['stage', '按年级 / 学段（21 个阶段）'],
-  ['book', '按教材册次与单元（40 册）'],
-  ['exam', '按考试词表（中考 / 高考 / 四六级…）'],
-  ['cefr', '按 CEFR 国际分级（累计）'],
-  ['comp', '竞赛 · 考级参考范围'],
-  ['allStage', '全部阶段（19,543 词）']
+  ['stage', '年级 / 学段'],
+  ['book', '教材册次 / 单元'],
+  ['exam', '考试词表'],
+  ['cefr', 'CEFR 分级'],
+  ['comp', '竞赛 / 考级'],
+  ['all', '综合精选'],
+  ['allStage', '全部阶段']
 ];
+const PAPER_SCOPE_TITLES = {
+  stage: '按年级 / 学段（21 个阶段）：学前 → 小学一～六年级 → 小升初预备 → 初一二三 → 初高衔接 → 高一～高三 → 四级/六级 → 考研 → 专四/专八 → 拓展',
+  book: '按教材册次与单元（40 册）：可先按年级筛选册次，再精确到某一个单元',
+  exam: '按考试词表（中考 / 高考 / 四六级…）：10 类考试词表',
+  cefr: '按 CEFR 国际分级（累计）：A1 → C2',
+  comp: '竞赛 · 考级参考范围：KET/PET/FCE/CAE/CPE、NEPTS、NECCS、外研社杯、希望之星（非官方词表）',
+  all: '综合精选：旧版 343 精选词，按小学 / 初中 / 高中勾选',
+  allStage: '全部阶段（19,543 词）'
+};
 // 竞赛 / 考级参考：按公开考试词表或 CEFR 词池近似，不是主办方官方词表
 const PAPER_PRESETS = [
   ['ket', '剑桥 KET（A2 及以下）', 'cefr', {level:'A2'}, '按 CEFR ≤ A2 词池 + 小学学段语法；非剑桥官方词表'],
@@ -2041,12 +2050,13 @@ const PAPER_PRESETS = [
   ['xwz', '希望之星（中学组参考）', 'exam', {exams:['gk'], g:['高中']}, '演讲类竞赛无统一词表，按高考词表 + 高中语法作词汇参考；以赛事通知为准']
 ];
 function paperDefaults(){
-  return {g:['小学','初中','高中'], scopeType:'all', stage:'j1', exam:'gk', cefr:'B1', book:((DATA.textbook || [])[0] || {}).id || '', unit:'', comp:'pet', n:10, title:'英语基础知识练习', seed:'', types:{meaning:true, cnmatch:true, verb:true, confuse:true}, word:''};
+  return {scopeV:2, g:['小学','初中','高中'], scopeType:'stage', stage:'j1', bstage:'', exam:'gk', cefr:'B1', book:((DATA.textbook || [])[0] || {}).id || '', unit:'', comp:'pet', n:10, title:'英语基础知识练习', seed:'', types:{meaning:true, cnmatch:true, verb:true, confuse:true}, word:''};
 }
 let PAPER_CFG = paperDefaults();
-try { const sv = JSON.parse(localStorage.getItem(PAPER_KEY) || 'null'); if(sv) PAPER_CFG = Object.assign(paperDefaults(), sv); } catch(e){}
-if(!PAPER_CFG.scopeType) PAPER_CFG.scopeType = (PAPER_CFG.stage && PAPER_CFG.stage !== 'all') ? 'stage' : (PAPER_CFG.book ? 'book' : (PAPER_CFG.exam ? 'exam' : (PAPER_CFG.cefr ? 'cefr' : 'all')));
-if(PAPER_SCOPES.every(x => x[0] !== PAPER_CFG.scopeType)) PAPER_CFG.scopeType = 'all';
+try { const sv = JSON.parse(localStorage.getItem(PAPER_KEY) || 'null'); if(sv){ PAPER_CFG = Object.assign(paperDefaults(), sv); if(!sv.scopeV || sv.scopeV < 2){ PAPER_CFG.scopeV = 2; if(PAPER_CFG.scopeType === 'all') PAPER_CFG.scopeType = 'stage'; } } } catch(e){}
+PAPER_CFG.scopeV = 2;
+if(!PAPER_CFG.scopeType) PAPER_CFG.scopeType = 'stage';
+if(PAPER_SCOPES.every(x => x[0] !== PAPER_CFG.scopeType)) PAPER_CFG.scopeType = 'stage';
 
 let PAPER_SW_IDX = null, PAPER_CEFR_MIN = null, PAPER_STAGE_CNT = null, PAPER_EXAM_CNT = null;
 function paperStageRowIndex(){
@@ -2078,11 +2088,12 @@ function paperScope(cfg){
     const rows = (DATA.stage_words || []).filter(r => r[4] === si);
     pool = rows.map(r => paperPoolRow(r, '分级词库'));
     gset = paperGsetFromStageIdx(si);
-    label = '学段：' + STAGE_API.name(cfg.stage) + ' · ' + pool.length + ' 词';
+    label = '年级 / 学段：' + STAGE_API.name(cfg.stage) + ' · ' + pool.length + ' 词';
   } else if(type === 'book'){
-    const book = (DATA.textbook || []).find(b => b.id === cfg.book) || (DATA.textbook || [])[0];
+    const bks = paperBookList(cfg.bstage || '');
+    const book = bks.find(b => b.id === cfg.book) || bks[0] || (DATA.textbook || [])[0];
     if(book){
-      const wantUnit = cfg.unit || '';
+      const wantUnit = (cfg.unit && (book.units || []).some(u => u[0] === cfg.unit)) ? cfg.unit : '';
       const words = [];
       (book.units || []).forEach(u => { if(!wantUnit || u[0] === wantUnit) (u[1] || []).forEach(w => words.push(w)); });
       const idx = paperStageRowIndex();
@@ -2154,6 +2165,20 @@ function paperCefrCounts(){
   Object.keys(mm).forEach(w => { for(let i = mm[w]; i < out.length; i++) out[i]++; });
   return out;
 }
+function paperBookList(bstage){
+  const all = DATA.textbook || [];
+  return bstage ? all.filter(b => b.stage === bstage) : all;
+}
+function paperBookStageOptions(sel){
+  const all = DATA.textbook || []; const cnt = {};
+  all.forEach(b => { cnt[b.stage] = (cnt[b.stage] || 0) + 1; });
+  let o = '<option value=""' + (!sel ? ' selected' : '') + '>全部年级（' + all.length + ' 册）</option>';
+  (STAGE_API.list || []).forEach(st => { if(cnt[st.k]) o += '<option value="' + st.k + '"' + (sel === st.k ? ' selected' : '') + '>' + esc(st.n) + '（' + cnt[st.k] + ' 册）</option>'; });
+  return o;
+}
+function paperBookOptions(bstage, selId){
+  return paperBookList(bstage).map(b => '<option value="' + esc(b.id) + '"' + (selId === b.id ? ' selected' : '') + '>' + esc(b.name) + ' · ' + esc(STAGE_API.name(b.stage)) + '</option>').join('');
+}
 function paperUnitOptions(bookId, sel){
   const book = (DATA.textbook || []).find(b => b.id === bookId) || (DATA.textbook || [])[0];
   if(!book) return '<option value="">整册</option>';
@@ -2171,7 +2196,6 @@ function syncPaperScopeInfo(){
 }
 function paperReadScope(){
   const sv = id => { const el = $('#' + id); return el ? el.value : null; };
-  const scSel = $('#p-scope'); if(scSel) PAPER_CFG.scopeType = scSel.value;
   const a = sv('p-stage'); if(a) PAPER_CFG.stage = a;
   const b = sv('p-book'); if(b) PAPER_CFG.book = b;
   const c = sv('p-unit'); if(c !== null) PAPER_CFG.unit = c;
@@ -2446,22 +2470,29 @@ function paperToHtml(items, cfg, withKey){
 /* ------------------------------------------------------------------ */
 VIEWS.paper = function(){
   const n = PAPER_CFG.n || 10;
-  const stype = PAPER_CFG.scopeType || 'all';
+  let stype = PAPER_CFG.scopeType || 'stage';
+  if(PAPER_SCOPES.every(x => x[0] !== stype)) stype = 'stage';
   const stageCnt = paperStageCounts(), examCnt = paperExamCounts(), cefrCnt = paperCefrCounts();
   const sc0 = paperScope(PAPER_CFG);
   let h = '<div class="no-print"><div class="pgrid2">' +
     '<label>卷面标题<input id="p-title" type="text" value="' + esc(PAPER_CFG.title || '英语基础知识练习') + '"></label>' +
     '<label>组卷码（同码可复现）<input id="p-seed" type="text" placeholder="留空则随机" value="' + esc(PAPER_CFG.seed || '') + '"></label>' +
     '<label>题量（1–40）<input id="p-n" type="number" min="1" max="40" value="' + n + '"></label>' +
-    '<label>组卷范围<select id="p-scope">' + PAPER_SCOPES.map(([k, nm]) => '<option value="' + k + '"' + (stype === k ? ' selected' : '') + '>' + esc(nm) + '</option>').join('') + '</select></label>' +
     '</div>';
+  h += '<div style="font-size:12.5px;color:#5f5a50;margin:2px 0 6px"><b>组卷范围</b>：点选来源 ↓，再在下方指定到具体年级 / 教材册次 / 单元</div>' +
+    '<div class="subtab" id="p-scope">' + PAPER_SCOPES.map(([k, nm]) => '<button type="button" data-pscope="' + k + '" title="' + esc(PAPER_SCOPE_TITLES[k] || '') + '"' + (stype === k ? ' class="on"' : '') + '>' + esc(nm) + '</button>').join('') + '</div>';
   // 范围条件区
   if(stype === 'stage'){
-    h += '<div class="pgrid2"><label>年级 / 学段<select id="p-stage">' + (STAGE_API.list || []).map(x => '<option value="' + x.k + '"' + ((PAPER_CFG.stage || 'j1') === x.k ? ' selected' : '') + '>' + esc(x.n) + '（' + (stageCnt[x.i] || 0) + ' 词）</option>').join('') + '</select></label></div>';
+    h += '<div class="pgrid2"><label>年级 / 学段（21 个阶段，学前 → 拓展）<select id="p-stage">' + (STAGE_API.list || []).map(x => '<option value="' + x.k + '"' + ((PAPER_CFG.stage || 'j1') === x.k ? ' selected' : '') + '>' + esc(x.n) + '（' + (stageCnt[x.i] || 0) + ' 词）</option>').join('') + '</select></label></div>';
   } else if(stype === 'book'){
-    const bk = PAPER_CFG.book || ((DATA.textbook || [])[0] || {}).id || '';
-    h += '<div class="pgrid2"><label>教材册次<select id="p-book">' + (DATA.textbook || []).map(b => '<option value="' + esc(b.id) + '"' + (bk === b.id ? ' selected' : '') + '>' + esc(b.name) + ' · ' + esc(STAGE_API.name(b.stage)) + '</option>').join('') + '</select></label>' +
-      '<label>单元<select id="p-unit">' + paperUnitOptions(bk, PAPER_CFG.unit || '') + '</select></label></div>';
+    const bstage = PAPER_CFG.bstage || '';
+    const books = paperBookList(bstage);
+    let bk = PAPER_CFG.book || '';
+    if(!books.some(b => b.id === bk)) bk = (books[0] || {}).id || '';
+    h += '<div class="pgrid2">' +
+      '<label>① 年级筛选<select id="p-bstage">' + paperBookStageOptions(bstage) + '</select></label>' +
+      '<label>② 教材册次<select id="p-book">' + paperBookOptions(bstage, bk) + '</select></label>' +
+      '<label>③ 单元<select id="p-unit">' + paperUnitOptions(bk, PAPER_CFG.unit || '') + '</select></label></div>';
   } else if(stype === 'exam'){
     h += '<div class="pgrid2"><label>考试词表<select id="p-exam">' + EXAM_KEYS.map((k, i) => '<option value="' + k + '"' + ((PAPER_CFG.exam || 'gk') === k ? ' selected' : '') + '>' + esc(EXAM_NAMES[i]) + '（' + (examCnt[i] || 0) + ' 词）</option>').join('') + '</select></label></div>';
   } else if(stype === 'cefr'){
@@ -2657,7 +2688,7 @@ const VNOTE = {
   exam: () => '<b>课标 · 竞赛 · 考级</b>：义教课标 2022 分级词汇、<b>国际分级 CEFR A1–C2</b>（能力描述 / 语法重点 / 参考词量 / ' + (DATA.cefr_exams || []).length + ' 条考试对照 / ' + (DATA.cefr_grammar || []).length + ' 个语法点 / 学段参考）、高中必修/选必词汇量、语法项目表、中考 / 高考题型、教材版本，以及 ' + (DATA.exams || []).length + ' 项国内外英语竞赛与考试（剑桥五级 KET/PET/FCE、雅思、托福、小托福、PETS、四六级、TEM、考研、CATTI、NEPTS、外研社杯、21 世纪杯、NECCS、希望之星…）与 8 级学段对照阶梯。',
   quiz: () => '<b>自测</b>：随机 10 题，点选项即判，显示答案与解析。',
   me: () => '<b>学习记录</b>：本地临时记录（localStorage，不上传）：最近查过的词（最多 40 个）· 组卷记录（卷名 / 范围 / 题量 / 组卷码 / 题型，可按原设置重新生成）· 自测得分 · 错题本（按题去重，最多 60 道）；支持导出 / 导入 JSON 备份与清空。清浏览器数据会丢失。',
-  paper: () => '<b>组卷台</b>：' + Object.keys(PAPER_TYPES).length + ' 种题型（' + PAPER_GROUPS.join(' / ') + '），按权重分配题量；<b>组卷范围</b>可选 综合精选 / 21 个年级学段 / 教材册次与单元（40 册）/ 10 类考试词表 / CEFR 累计 / 竞赛考级参考（KET·PET·FCE·CAE·CPE、NEPTS、NECCS 等，非官方词表）/ 全部阶段；学生卷 / 教师卷切换，复制文本 / 含答案，A4 打印或存 PDF；同一组卷码可复现同一份卷。'
+  paper: () => '<b>组卷台</b>：' + Object.keys(PAPER_TYPES).length + ' 种题型（' + PAPER_GROUPS.join(' / ') + '），按权重分配题量；<b>组卷范围</b>点选来源：年级 / 学段（21 个阶段，精确到小学三年级、初二…）/ 教材册次 / 单元（40 册，可先按年级筛册次再选到单元）/ 10 类考试词表 / CEFR 累计 / 竞赛考级参考（KET·PET·FCE·CAE·CPE、NEPTS、NECCS 等，非官方词表）/ 综合精选 / 全部阶段；学生卷 / 教师卷切换，复制文本 / 含答案，A4 打印或存 PDF；同一组卷码可复现同一份卷。'
 };
 /* ------------------------------------------------------------------ */
 /* 返回导航（v1.9）：内置历史栈，保留每次离开时的状态与滚动位置 */
@@ -2868,19 +2899,40 @@ function bindView(){
   if(curV === 'exam'){ renderExam(); document.querySelectorAll('[data-exm]').forEach(b => b.onclick = () => { EX_MODE = b.dataset.exm; render(); }); }
   if(curV === 'paper'){
     const sync = () => { try { localStorage.setItem(PAPER_KEY, JSON.stringify(PAPER_CFG)); } catch(err){} syncPaperScopeInfo(); };
-    const scSel = $('#p-scope');
-    if(scSel) scSel.onchange = e => {
-      PAPER_CFG.scopeType = e.target.value;
-      if(PAPER_CFG.scopeType === 'stage' && STAGE_IDX[PAPER_CFG.stage] == null) PAPER_CFG.stage = 'j1';
-      if(PAPER_CFG.scopeType === 'book'){ if(!PAPER_CFG.book) PAPER_CFG.book = ((DATA.textbook || [])[0] || {}).id || ''; PAPER_CFG.unit = PAPER_CFG.unit || ''; }
-      if(PAPER_CFG.scopeType === 'exam' && EXAM_KEYS.indexOf(PAPER_CFG.exam) < 0) PAPER_CFG.exam = 'gk';
-      if(PAPER_CFG.scopeType === 'cefr' && CEFR_ORDER.indexOf(PAPER_CFG.cefr) < 0) PAPER_CFG.cefr = 'B1';
-      if(PAPER_CFG.scopeType === 'comp' && !PAPER_PRESETS.some(x => x[0] === PAPER_CFG.comp)) PAPER_CFG.comp = 'pet';
+    const pickScope = (type) => {
+      if(PAPER_SCOPES.every(x => x[0] !== type)) type = 'stage';
+      PAPER_CFG.scopeType = type; PAPER_CFG.scopeV = 2;
+      if(type === 'stage' && STAGE_IDX[PAPER_CFG.stage] == null) PAPER_CFG.stage = 'j1';
+      if(type === 'book'){
+        const books = paperBookList(PAPER_CFG.bstage || '');
+        if(!books.some(b => b.id === PAPER_CFG.book)) PAPER_CFG.book = (books[0] || {}).id || '';
+        PAPER_CFG.unit = PAPER_CFG.unit || '';
+      }
+      if(type === 'exam' && EXAM_KEYS.indexOf(PAPER_CFG.exam) < 0) PAPER_CFG.exam = 'gk';
+      if(type === 'cefr' && CEFR_ORDER.indexOf(PAPER_CFG.cefr) < 0) PAPER_CFG.cefr = 'B1';
+      if(type === 'comp' && !PAPER_PRESETS.some(x => x[0] === PAPER_CFG.comp)) PAPER_CFG.comp = 'pet';
       try { localStorage.setItem(PAPER_KEY, JSON.stringify(PAPER_CFG)); } catch(err){}
       render(); window.scrollTo({top:0});
     };
+    document.querySelectorAll('[data-pscope]').forEach(b => b.onclick = () => pickScope(b.dataset.pscope));
     const stSel = $('#p-stage'); if(stSel) stSel.onchange = e => { PAPER_CFG.stage = e.target.value; sync(); };
-    const bkSel = $('#p-book'); if(bkSel) bkSel.onchange = e => { PAPER_CFG.book = e.target.value; PAPER_CFG.unit = ''; const us = $('#p-unit'); if(us) us.innerHTML = paperUnitOptions(PAPER_CFG.book, ''); sync(); };
+    const bsSel = $('#p-bstage');
+    if(bsSel) bsSel.onchange = e => {
+      PAPER_CFG.bstage = e.target.value;
+      const books = paperBookList(PAPER_CFG.bstage);
+      if(!books.some(b => b.id === PAPER_CFG.book)) PAPER_CFG.book = (books[0] || {}).id || '';
+      PAPER_CFG.unit = '';
+      const bk = $('#p-book'); if(bk){ bk.innerHTML = paperBookOptions(PAPER_CFG.bstage, PAPER_CFG.book); bk.value = PAPER_CFG.book; }
+      const us = $('#p-unit'); if(us) us.innerHTML = paperUnitOptions(PAPER_CFG.book, '');
+      sync();
+    };
+    const bkSel = $('#p-book'); if(bkSel) bkSel.onchange = e => {
+      PAPER_CFG.book = e.target.value; PAPER_CFG.unit = '';
+      const b = (DATA.textbook || []).find(x => x.id === PAPER_CFG.book);
+      if(b && b.stage){ PAPER_CFG.bstage = b.stage; const bs = $('#p-bstage'); if(bs) bs.value = b.stage; }
+      const us = $('#p-unit'); if(us) us.innerHTML = paperUnitOptions(PAPER_CFG.book, '');
+      sync();
+    };
     const unSel = $('#p-unit'); if(unSel) unSel.onchange = e => { PAPER_CFG.unit = e.target.value; sync(); };
     const exSel = $('#p-exam'); if(exSel) exSel.onchange = e => { PAPER_CFG.exam = e.target.value; sync(); };
     const cfSel = $('#p-cefr'); if(cfSel) cfSel.onchange = e => { PAPER_CFG.cefr = e.target.value; sync(); };
