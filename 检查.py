@@ -620,7 +620,15 @@ chk("scopeV:2" in html and "scopeType:'stage', stage:'j1'" in html and "if(PAPER
 chk("third:    {n:'第三人称单数'" in html and 'const thirdOf = w =>' in html and 'gens.third' in html and '第三人称单数形式是' in html, 'v1.11：组卷台新增「第三人称单数」题型（词法组），词池内动词自动变三单')
 chk('correct:correct, wrong:total - correct, title:' in html and 'qtitleCfg' in html and 'window.__quizCfg' in html, 'v1.11：自测沿用上一份卷的题型 / 范围，并记录卷名')
 chk("data-v=\"wrong\"" in html and 'VIEWS.wrong' in html and 'function makeWrongPaper' in html and 'function wrongPaperToText' in html and 'id="wp-gen"' in html and '去错题重练' in html, 'v1.11：新标签「错题重练」按错题本组卷（含答案、可打印 / 复制）')
-chk('opts:q.opts ? q.opts.slice() : []' in html and 'seenQ.add(it.q); items.push(it);' in html, 'v1.11：错题记录保存选项，错题重练卷优先复用错题原文')
+chk('opts:q.opts ? q.opts.slice() : []' in html and 'seenQ.add(it.q); if(it.g) seenG2.add(it.g); items.push(it);' in html, 'v1.11：错题记录保存选项，错题重练卷优先复用错题原文')
+chk('function paperScopeKey' in html and 'function paperScopeSeen' in html and 'function paperCfgKey' in html and 'function paperPoolSize' in html and 'function paperScopeHistoryClean' in html, 'v1.12：同范围去重索引与历史工具函数存在')
+chk('id="p-batch"' in html and 'id="p-batch-go"' in html and 'function paperBatchWizard' in html and '连续出卷' in html and '已出过' in html, 'v1.12：组卷台「连续出卷」份数输入与批量向导存在')
+chk("if(excludeSet.has(cand.q)){ excluded++; cfg._excl++; continue; }" in html and 'const excludeSet = new Set((cfg.exclude || []).map(q => String(q)));' in html and 'paperDone = {' in html, 'v1.12：buildPaper 支持排除已出题并回传统计')
+chk("id=\"p-guess\"" in html and 'VIEWS.guess' in html and 'function guessHtml' in html and 'function guessBind' in html and '提交判分' in html and '已记入错题本' in html, 'v1.12：在线作答 / 自动批改视图与错题回写存在')
+chk("data-me-hist-del" in html and 'id="me-hist-clean"' in html and '去错题重练' in html and '已出过' in html, 'v1.12：学习记录页组卷去重工具（当前范围已出题数 / 清理其他范围 / 按范围删除历史）')
+chk('guess: window.__guess ? window.__guess : null' in html or 'guess: window.__guess' in html, 'v1.12：返回导航快照包含在线作答状态')
+chk('const SHARED = new Set(' in html and 'const seenW = new Map();' in html and 'excludeGSet' in html and 'paperScopeSeenG' in html, 'v1.12：同一份卷内词池类题型共享去重 + 跨份按词级 g 去重')
+chk('items.map(q => ({q:q.q, tid:q.tid || \'\', g:q.g || \'\'' in html or "rec.items = (items || []).map(q => ({q:q.q, tid:q.tid || '', g:q.g || ''" in html, 'v1.12：组卷历史记录保存题目对象（q/tid/g/word/选项）供跨份去重')
 # 数据口径核验（与 paperScope 同口径）
 _sw8 = D['stage_words']
 chk(sum(1 for r in _sw8 if r[4] == 8) == 483 and sum(1 for r in _sw8 if (r[6] & 1)) == 1962 and sum(1 for r in _sw8 if (r[6] & 2)) == 3737, '学段初一 483 词 / 中考词表 1962 / 高考词表 3737')

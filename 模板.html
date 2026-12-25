@@ -204,6 +204,15 @@
   .psheet .pq-o{display:flex;flex-wrap:wrap;gap:2px 20px;font-size:13px;color:#3a3733;margin:4px 0 0 16px}
   .psheet .pq-k{font-size:11.5px;color:var(--warm);margin:4px 0 0 16px}
   .ps-foot{margin-top:14px;padding-top:8px;border-top:1px solid #f0ece1;font-size:10.5px;color:#c0b8a6;text-align:center}
+  .gb-bar{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+  .gb-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .gb-score{font-size:12.5px;color:#1f5a7a;font-weight:600}
+  .gb-o{gap:4px 10px}
+  .gb-opt{font-family:inherit;font-size:13px;text-align:left;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#3a3733;cursor:pointer}
+  .gb-opt:hover{border-color:#9bb8cb}
+  .gb-opt.sel{border-color:var(--accent);background:#eef5f9}
+  .gb-opt.ok{border-color:#2f7d4f;background:#e9f6ee;color:#1f5a3a}
+  .gb-opt.no{border-color:#b5483f;background:#fbeeec;color:#8c2f28}
   .nav-float{position:fixed;right:16px;bottom:16px;z-index:70;display:none}
   .nav-back{border:1px solid #b9d0e0;background:#fff;color:#23485d;border-radius:20px;padding:7px 14px;font-size:12.5px;box-shadow:0 4px 16px rgba(30,60,80,.16);cursor:pointer;max-width:78vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .nav-back:hover{background:#eef7fb;border-color:#8fb8d0}
@@ -2052,7 +2061,7 @@ const PAPER_PRESETS = [
   ['xwz', '希望之星（中学组参考）', 'exam', {exams:['gk'], g:['高中']}, '演讲类竞赛无统一词表，按高考词表 + 高中语法作词汇参考；以赛事通知为准']
 ];
 function paperDefaults(){
-  return {scopeV:2, g:['小学','初中','高中'], scopeType:'stage', stage:'j1', bstage:'', exam:'gk', cefr:'B1', book:((DATA.textbook || [])[0] || {}).id || '', unit:'', comp:'pet', n:10, title:'英语基础知识练习', seed:'', types:{meaning:true, cnmatch:true, verb:true, confuse:true}, word:''};
+  return {scopeV:2, g:['小学','初中','高中'], scopeType:'stage', stage:'j1', bstage:'', exam:'gk', cefr:'B1', book:((DATA.textbook || [])[0] || {}).id || '', unit:'', comp:'pet', n:10, title:'英语基础知识练习', seed:'', types:{meaning:true, cnmatch:true, verb:true, confuse:true}, word:'', batchN:3};
 }
 let PAPER_CFG = paperDefaults();
 try { const sv = JSON.parse(localStorage.getItem(PAPER_KEY) || 'null'); if(sv){ PAPER_CFG = Object.assign(paperDefaults(), sv); if(!sv.scopeV || sv.scopeV < 2){ PAPER_CFG.scopeV = 2; if(PAPER_CFG.scopeType === 'all') PAPER_CFG.scopeType = 'stage'; } } } catch(e){}
@@ -2225,7 +2234,7 @@ function shuffleArr(arr, rng){
 }
 
 function buildPaper(cfg){
-  cfg = cfg || {};
+  if(typeof cfg !== 'object') cfg = {};
   const sc = paperScope(cfg);
   const gset = sc.gset;
   const pool = sc.pool;
@@ -2236,10 +2245,16 @@ function buildPaper(cfg){
   cfg.seed = seed;
   const enabled = Object.keys(PAPER_TYPES).filter(id => (cfg.types || {})[id]);
   if(!enabled.length) return [];
+  const excludeSet = new Set((cfg.exclude || []).map(q => String(q)));
+  const excludeGSet = new Set((cfg.excludeG || []).map(String));
+  const batch = cfg.batch || 0;
+  if(cfg._excl != null && cfg._excl < 1) cfg._excl = 1;
   const savedRandom = Math.random;
   Math.random = makeRng(seed);
   try {
     const seenQ = new Set();
+    const seenG = new Set();
+    let excluded = 0, noOpt = 0;
     const allPos = Array.from(new Set(DATA.words.map(w => w[2])));
     function buildOpts(ans, dist){
       const A = String(ans);
@@ -2253,48 +2268,58 @@ function buildPaper(cfg){
       const sh = shuffleArr(opts);
       return {opts: sh, a: sh.indexOf(String(ans))};
     }
+    const seenW = new Map();
     function take(rows, make){
       let i = 0;
       return function(){
         while(i < rows.length){
           const cand = make(rows[i++]);
-          if(!cand || !cand.q || seenQ.has(cand.q)) continue;
+          if(!cand || !cand.q) continue;
+          if(cand.tid && SHARED.has(cand.tid) && cand.word){ const owner = seenW.get(cand.word); if(owner && owner !== cand.tid){ noOpt++; continue; } }
+          if(cand.g && seenG.has(cand.g)) continue;
+          if(seenQ.has(cand.q)) continue;
+          if(excludeSet.has(cand.q)){ excluded++; cfg._excl++; continue; }
+          if(cand.g && excludeGSet.has(cand.g)){ excluded++; cfg._excl++; continue; }
           const o = buildOpts(cand.ans, cand.dist);
-          if(!o) continue;
+          if(!o){ noOpt++; continue; }
           seenQ.add(cand.q);
+          if(cand.tid && SHARED.has(cand.tid) && cand.word) seenW.set(cand.word, cand.tid);
+          if(cand.g) seenG.add(cand.g);
           return {q: cand.q, opts: o.opts, a: o.a, ans: String(cand.ans),
-                  type: PAPER_TYPES[cand.tid].n, tip: cand.tip || '', word: cand.word || ''};
+                  type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || ''};
         }
         return null;
       };
     }
     const gens = {};
+    // v1.12：同一份卷内词池类题型共用一个词池，避免同一词既出「词义选择」又出「中文选词」
+    const SHARED = new Set(['meaning', 'cnmatch', 'spell', 'ipa', 'pos']);
+    const wRowsM = shuffleArr(pool), wRowsC = wRowsM, wRowsS = wRowsM, wRowsI = wRowsM, wRowsP = wRowsM;
     // 词义选择：英文 → 中文（干扰项取同词性词）
-    const wRows = shuffleArr(pool);
-    gens.meaning = take(wRows, w => {
+    gens.meaning = take(wRowsM, w => {
       const same = DATA.words.filter(x => x[2] === w[2] && x[0] !== w[0]).map(x => x[3]);
       const ipaQ = w[1] ? (' /' + w[1] + '/ ') : ' ';
       return {q: '“' + w[0] + '”' + ipaQ + '的中文意思是？', ans: w[3], dist: same.concat(DATA.words.map(x => x[3])),
-              tip: w[0] + ' ' + w[2] + ' ' + w[3] + '（' + w[4] + ' · ' + w[5] + (w[6] ? ' · ' + w[6] : '') + '）', word: w[0], tid: 'meaning'};
+              tip: w[0] + ' ' + w[2] + ' ' + w[3] + '（' + w[4] + ' · ' + w[5] + (w[6] ? ' · ' + w[6] : '') + '）', word: w[0], tid: 'meaning', g: 'm:' + w[0]};
     });
     // 中文选词：中文 → 英文
-    gens.cnmatch = take(shuffleArr(pool), w => {
+    gens.cnmatch = take(wRowsC, w => {
       const same = DATA.words.filter(x => x[2] === w[2] && x[0] !== w[0]).map(x => x[0]);
       return {q: '表示“' + w[3] + '”的单词是？', ans: w[0], dist: same.concat(DATA.words.map(x => x[0])),
-              tip: w[0] + ' /' + w[1] + '/ ' + w[2] + ' ' + w[3] + '（' + w[4] + '）', word: w[0], tid: 'cnmatch'};
+              tip: w[0] + ' /' + w[1] + '/ ' + w[2] + ' ' + w[3] + '（' + w[4] + '）', word: w[0], tid: 'cnmatch', g: 'w:' + w[0]};
     });
     // 拼写补全：给中文 + 首字母 + 下划线 → 选正确拼写（干扰项用同长度词的错拼变形）
-    gens.spell = take(shuffleArr(pool.filter(w => w[0].length >= 4)), w => {
+    gens.spell = take(wRowsS.filter(w => w[0].length >= 4), w => {
       const miss = w[0].replace(/[aeiou]/i, '_');
       const others = shuffleArr(DATA.words.filter(x => x[0] !== w[0] && Math.abs(x[0].length - w[0].length) <= 1).map(x => x[0])).slice(0, 3);
       return {q: '补全单词：' + w[3] + ' → ' + miss + '（共 ' + w[0].length + ' 个字母）', ans: w[0], dist: others.concat(DATA.words.map(x => x[0])),
-              tip: w[0] + ' /' + w[1] + '/ ' + w[2] + ' ' + w[3], word: w[0], tid: 'spell'};
+              tip: w[0] + ' /' + w[1] + '/ ' + w[2] + ' ' + w[3], word: w[0], tid: 'spell', g: 'w:' + w[0]};
     });
     // 音标选词：给音标 → 选单词
-    gens.ipa = take(shuffleArr(pool), w => {
+    gens.ipa = take(wRowsI, w => {
       const dist = shuffleArr(DATA.words.filter(x => x[0] !== w[0]).map(x => x[0])).slice(0, 6);
       return {q: '音标 /' + w[1] + '/ 对应的单词是？'.replace('// ', ''), ans: w[0], dist: dist,
-              tip: w[0] + ' ' + w[2] + ' ' + w[3] + '（' + w[4] + '）', word: w[0], tid: 'ipa'};
+              tip: w[0] + ' ' + w[2] + ' ' + w[3] + '（' + w[4] + '）', word: w[0], tid: 'ipa', g: 'w:' + w[0]};
     });
     // 动词变化：原形 → 过去式（不规则）；小学只抽 BASIC_VERBS，初中以上抽全表
     const basicSet = new Set(DATA.basic_verbs || []);
@@ -2302,13 +2327,13 @@ function buildPaper(cfg){
     gens.verb = take(shuffleArr(verbRows), v => {
       const dist = DATA.verbs.map(x => x[1]).concat(['goed','buyed','teached','runned']);
       return {q: '“' + v[0] + '”的过去式是？', ans: v[1], dist: dist,
-              tip: v[0] + ' — ' + v[1] + ' — ' + v[2] + '（' + v[3] + '）', word: v[0], tid: 'verb'};
+              tip: v[0] + ' — ' + v[1] + ' — ' + v[2] + '（' + v[3] + '）', word: v[0], tid: 'verb', g: 'v:' + v[0]};
     });
     // 短语释义：英文短语 → 中文（按学段：小学含初中短语，高中可抽全部）
     const phraseOk = p => gset.has('高中') || p[2] === '初中' || gset.has(p[2]);
     gens.phrase = take(shuffleArr(DATA.phrases.filter(phraseOk)), p => {
       return {q: '短语 “' + p[0] + '” 的意思是？', ans: p[1], dist: shuffleArr(DATA.phrases.filter(x => x[0] !== p[0]).map(x => x[1])).slice(0, 6),
-              tip: p[0] + '：' + p[1] + '（' + p[2] + ' · ' + p[3] + '）', word: p[0], tid: 'phrase'};
+              tip: p[0] + '：' + p[1] + '（' + p[2] + ' · ' + p[3] + '）', word: p[0], tid: 'phrase', g: 'p:' + p[0]};
     });
     // 易混词辨析：给用法要点 → 选出这一组易混词
     gens.confuse = take(shuffleArr(DATA.confuse), c => {
@@ -2336,10 +2361,10 @@ function buildPaper(cfg){
               tip: r[0].replace('___', r[1]) + ' — ' + r[2], word: '', tid: 'prep'};
     });
     // 词性判断：给词 → 选词性
-    gens.pos = take(shuffleArr(pool), w => {
+    gens.pos = take(wRowsP, w => {
       const dist = allPos;
       return {q: '“' + w[0] + '” 的词性是？', ans: w[2], dist: dist,
-              tip: w[0] + ' /' + w[1] + '/ ' + w[2] + ' ' + w[3], word: w[0], tid: 'pos'};
+              tip: w[0] + ' /' + w[1] + '/ ' + w[2] + ' ' + w[3], word: w[0], tid: 'pos', g: 'w:' + w[0]};
     });
     // 短语（按学段取适合的短语）
     const phOk = p => gset.has('高中') || gset.has('初中') || p[2] === '初中';
@@ -2412,7 +2437,7 @@ function buildPaper(cfg){
     gens.sensemean = take(shuffleArr(seRows), r => {
       const own = (wsAll[r.wd] || []).filter(x => x[1] && x[1] !== r.zh).map(x => x[1]);
       return {q: '“' + r.ex + '” 句中 ' + r.wd + ' 的意思是？', ans: r.zh, dist: own.concat(seOther),
-              tip: r.wd + ' · ' + r.zh + '（' + r.pos + ' · ' + r.lv + '）：' + r.ex + ' ' + r.cn, word: r.wd, tid: 'sensemean'};
+              tip: r.wd + ' · ' + r.zh + '（' + r.pos + ' · ' + r.lv + '）：' + r.ex + ' ' + r.cn, word: r.wd, tid: 'sensemean', g: 's:' + r.wd + '|' + r.zh};
     });
     // 第三人称单数（v1.11 词法）：给动词原形 → 选第三人称单数；只抽该词池里的动词
     const thirdOf = w => {
@@ -2427,7 +2452,7 @@ function buildPaper(cfg){
       const a = thirdOf(r[0]); if(a === r[0]) return null;
       const dist = thirdRows.map(x => thirdOf(x[0])).concat([r[0] + 's', r[0] + 'es']);
       return {q: '“' + r[0] + '”的第三人称单数形式是？', ans: a, dist: dist,
-              tip: r[0] + ' → ' + a + '（' + (r[3] || '').slice(0, 24) + '）', word: r[0], tid: 'third'};
+              tip: r[0] + ' → ' + a + '（' + (r[3] || '').slice(0, 24) + '）', word: r[0], tid: 'third', g: 't:' + r[0]};
     });
     // 题量分配
     const weights = {}; enabled.forEach(k => weights[k] = PAPER_TYPES[k].w || 1);
@@ -2451,7 +2476,7 @@ function buildPaper(cfg){
     const out = [];
     enabled.forEach(k => got[k].forEach(it => out.push(it)));
     out.forEach((it, i) => { it.id = 'Q' + (i + 1); it.seed = seed; });
-    if(cfg._quiz){ out.paperDone = {title:(window.__quizTitle || '英语练习'), seed:String(seed), scope:sc.label || '', types:Object.keys(cfg.types || {})}; }
+    out.paperDone = {title:(window.__quizTitle || '英语练习'), seed:String(seed), scope:sc.label || '', types:Object.keys(cfg.types || {}), batch:batch, excluded:excluded, noOpt:noOpt, want:want, totalOut:out.length};
     return out;
   } finally { Math.random = savedRandom; }
 }
@@ -2486,6 +2511,70 @@ function paperToHtml(items, cfg, withKey){
 /* ------------------------------------------------------------------ */
 /* 组卷台 */
 /* ------------------------------------------------------------------ */
+function paperSeenHint(cfg){
+  const seen = paperScopeSeen(cfg); const size = paperPoolSize(cfg);
+  return '当前范围已出过 ' + seen.size + ' 题（词池 ' + size + ' 词）；再出卷会自动避开这些题。';
+}
+function paperBatchWizard(){
+  const num = Math.max(1, Math.min(10, +($('#p-batch') && $('#p-batch').value) || 3));
+  PAPER_CFG.batchN = num;
+  paperReadScope();
+  PAPER_CFG.g = Array.from(document.querySelectorAll('.p-gcb')).filter(el => el.checked).map(el => el.value);
+  if(!PAPER_CFG.g.length) PAPER_CFG.g = ['小学','初中','高中'];
+  PAPER_CFG.word = '';
+  PAPER_CFG.n = Math.max(1, Math.min(40, +$('#p-n').value || 10));
+  PAPER_CFG.types = {};
+  document.querySelectorAll('.p-tcb').forEach(el => { if(el.checked) PAPER_CFG.types[el.value] = true; });
+  if(!Object.keys(PAPER_CFG.types).length){ PAPER_CFG.types = {meaning:true}; }
+  PAPER_CFG.title = ($('#p-title').value || '').trim() || '英语基础知识练习';
+  PAPER_CFG.seed = ($('#p-seed').value || '').trim();
+  const baseSeed = PAPER_CFG.seed || String(Math.floor(Math.random() * 1e9));
+  PAPER_CFG.seed = baseSeed;
+  if($('#p-seed')) $('#p-seed').value = baseSeed;
+  // 连续出卷：按同范围 + 题型的累积已出题去重，先导出的第一份写入排除池，后续继续累积
+  const exclude = new Set(paperScopeSeen(PAPER_CFG));
+  const scoped = paperScope(PAPER_CFG);
+  const poolSize = (scoped.pool || []).length;
+  const out = [];
+  let totalExcluded = 0;
+  for(let b = 0; b < num; b++){
+    PAPER_CFG.exclude = Array.from(exclude);
+    PAPER_CFG.excludeG = Array.from(paperScopeSeenG(PAPER_CFG));
+    PAPER_CFG.batch = b + 1;
+    PAPER_CFG._excl = 1;
+    PAPER_CFG.seed = baseSeed + '+' + (b + 1);
+    const items = buildPaper(PAPER_CFG);
+    totalExcluded += (items.paperDone && items.paperDone.excluded) || 0;
+    items.forEach(q => exclude.add(q.q));
+    const pc = JSON.parse(JSON.stringify(PAPER_CFG));
+    window.__paper = items;
+    window.__paperCfg = JSON.parse(JSON.stringify(PAPER_CFG));
+    window.__paperCfg.cfg = JSON.parse(JSON.stringify(PAPER_CFG));
+    window.__paperCfg.type = 'batch';
+    window.__paperCfg.record = JSON.parse(JSON.stringify(PAPER_CFG));
+    learnLogAddPaper(items, Object.assign({}, items.paperDone || {}, {title:PAPER_CFG.title, batch:b + 1}));
+    const rec = LEARN.papers[0];
+    out.push({title:(rec && rec.title) || (PAPER_CFG.title + ' · 第 ' + (b + 1) + ' 份'), html:paperToHtml(items, pc, false), n:items.length});
+  }
+  window.__batch = out;
+  window.__paperCfg = JSON.parse(JSON.stringify(PAPER_CFG));
+  window.__paperCfg.cfg = JSON.parse(JSON.stringify(PAPER_CFG));
+  window.__paperCfg.type = 'batch';
+  window.__paperCfg.record = JSON.parse(JSON.stringify(PAPER_CFG));
+  window.__paperCfg.excluded = totalExcluded;
+  const wrap = $('#p-out');
+  if(wrap){
+    let h = '<div class="card no-print" style="margin-bottom:10px"><b>连续出卷完成</b>：共 ' + num + ' 份，同码递增（' + esc(baseSeed) + '+1 … +' + num + '），同一范围已出过 ' + paperScopeSeen(PAPER_CFG).size + ' 题，本次每份都避开前面所有已出题；每份已记入「学习记录」，可在组卷台按组卷码复现。</div>';
+    out.forEach((it, i) => { h += '<div class="card" style="margin-bottom:10px"><div class="no-print" style="font-size:12px;color:#5f5a50;margin-bottom:4px">第 ' + (i + 1) + ' 份 · ' + esc(it.title) + ' · ' + it.n + ' 题</div>' + it.html + '</div>'; });
+    h += '<div class="card no-print" style="font-size:12px;color:#5f5a50">连续出卷共 ' + num + ' 份；每份已记入「学习记录」（含组卷码），下次同范围出卷会自动避开这些题。要学生在线作答，请用「生成」出单份卷后点「在线作答」。</div>';
+    wrap.innerHTML = h;
+  }
+  const pm = $('#p-msg'); if(pm) pm.textContent = '已连续生成 ' + num + ' 份 · ' + paperScope(PAPER_CFG).label + ' · 同范围已出 ' + paperScopeSeen(PAPER_CFG).size + ' 题，后续出卷自动避开';
+  const toast = document.getElementById('toast') || (() => { const t = document.createElement('div'); t.id = 'toast'; t.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);background:#1c1b19;color:#fff;font-size:13px;padding:8px 16px;border-radius:8px;z-index:99;box-shadow:0 4px 16px rgba(0,0,0,.2)'; document.body.appendChild(t); return t; })();
+  toast.textContent = '已连续生成 ' + num + ' 份（' + paperScope(PAPER_CFG).label + '）';
+  clearTimeout(window.__batchToastT); window.__batchToastT = setTimeout(() => { toast.style.display = 'none'; }, 3200); toast.style.display = 'block';
+  const sm = $('#p-seen'); if(sm) sm.textContent = '当前范围已出过 ' + paperScopeSeen(PAPER_CFG).size + ' 题（词池 ' + poolSize + ' 词）；再出卷会自动避开这些题。';
+}
 VIEWS.paper = function(){
   const n = PAPER_CFG.n || 10;
   let stype = PAPER_CFG.scopeType || 'stage';
@@ -2529,9 +2618,14 @@ VIEWS.paper = function(){
       return '<div style="display:flex;flex-wrap:wrap;gap:6px 10px;margin:3px 0"><span class="pill">' + g + '</span>' +
         ids.map(id => '<label style="font-size:12.5px;display:inline-flex;gap:3px;align-items:center"><input type="checkbox" class="p-tcb" value="' + id + '"' + (PAPER_CFG.types && PAPER_CFG.types[id] ? ' checked' : '') + '>' + PAPER_TYPES[id].n + '</label>').join('') + '</div>';
     }).join('') + '</div>';
+  h += '<div class="no-print" style="display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:8px 0 4px">' +
+    '<label style="font-size:12.5px;color:#5f5a50">连续出卷 <input id="p-batch" type="number" min="1" max="10" value="' + esc(String(PAPER_CFG.batchN || 3)) + '" style="width:56px;font-family:inherit;font-size:13px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;margin:0 4px"> 份（同码递增，每份避开之前出过的题）</label>' +
+    '<button class="qbtn gh" id="p-batch-go">连续出卷</button>' +
+    '<span id="p-seen" style="font-size:11.5px;color:#8a8578"></span></div>';
   h += '<div class="pbar"><button class="qbtn" id="p-gen">生成</button>' +
     '<button class="qbtn gh" id="p-copy">复制文本</button>' +
     '<button class="qbtn gh" id="p-copy-key">复制含答案</button>' +
+    '<button class="qbtn gh" id="p-guess">在线作答</button>' +
     '<label style="font-size:12.5px;color:#5f5a50"><input type="checkbox" id="p-key"> 教师卷（显示答案）</label>' +
     '<button class="qbtn gh" id="p-print">打印 / 存 PDF</button>' +
     '<span id="p-msg" style="font-size:11.5px;color:#a8a091"></span></div></div><div id="p-out"></div>';
@@ -2544,7 +2638,7 @@ function renderPaper(){
   const out = $('#p-out'); if(!out) return;
   const sc = paperScope(pc);
   out.innerHTML = items.length ? paperToHtml(items, pc, withKey) : '<div class="card">没有符合条件的题目（范围：' + esc(sc.label) + '）。可减少题量、换范围或增加词汇类题目。</div>';
-  if($('#p-msg')) $('#p-msg').textContent = '共 ' + items.length + ' 题' + (items.length < (pc.n || 10) ? '（要求 ' + (pc.n || 10) + ' 题；当前范围可出题量不足，可减少题量、换范围或增加词汇类题目）' : '') + ' · ' + sc.label + (withKey ? ' · 教师卷（含答案）' : '');
+  if($('#p-msg')) $('#p-msg').textContent = '共 ' + items.length + ' 题' + (items.length < (pc.n || 10) ? '（要求 ' + (pc.n || 10) + ' 题；当前范围可出题量不足，可减少题量、换范围或增加词汇类题目）' : '') + ' · ' + sc.label + (pc.excluded ? ' · 已避开历史出过的题' : '') + (withKey ? ' · 教师卷（含答案）' : '');
 }
 
 /* ------------------------------------------------------------------ */
@@ -2565,6 +2659,77 @@ function renderQuiz(){
       '<div class="qo">' + opts.map((o, j) => '<button data-qo="' + j + '">' + 'ABCD'[j] + '. ' + esc(o) + '</button>').join('') + '</div>' +
       '<div class="qexp">答案：' + (q.a >= 0 ? 'ABCD'[q.a] + '. ' : '') + esc(q.ans) + (q.tip ? '　' + esc(q.tip) : '') + '</div></div>';
   }).join('');
+}
+
+/* ------------------------------------------------------------------ */
+/* 在线作答 / 自动批改（v1.12）：学生卷可点选项、一键判分 */
+/* ------------------------------------------------------------------ */
+VIEWS.guess = function(){
+  const items = window.__guess || window.__paper || [];
+  if(!items.length) return '<div class="card">还没有可作答的试卷。先到「组卷台」生成一份卷子，再点「在线作答」。</div>';
+  const st = window.__guessState || (window.__guessState = {answers:{}, graded:false});
+  const title = (window.__guessTitle || (window.__paperCfg && window.__paperCfg.title) || '英语练习');
+  const scope = (window.__paperCfg && window.__paperCfg.scopeLabel) || '';
+  let h = '<div class="card no-print gb-bar"><div><b class="gb-title">' + esc(title) + '</b> <span class="mp-k">' + esc(scope || '') + '</span></div>' +
+    '<div class="gb-actions"><button class="qbtn" id="gb-submit">提交判分</button><button class="qbtn gh" id="gb-reset">重做</button><span id="gb-score" class="gb-score"></span></div></div>';
+  h += '<div id="gb-out">' + guessHtml(items, st) + '</div>';
+  return h;
+};
+function guessHtml(items, st){
+  const graded = !!(st && st.graded);
+  let h = '<div class="psheet"><div class="psh"><div class="ps-title">' + esc(window.__guessTitle || '在线作答 · 英语练习') + '</div>' +
+    '<div class="ps-meta">姓名：____________　班级：____________　得分：________</div>' +
+    '<div class="ps-sub">' + (window.__paperCfg && window.__paperCfg.scopeLabel ? '范围：' + esc(window.__paperCfg.scopeLabel) + '　·　' : '') + '单选，点击选项即可作答；点「提交判分」看对错与解析。' + '</div></div>';
+  (items || []).forEach((it, i) => {
+    const opts = it.opts || [];
+    const ans = st.answers || {};
+    h += '<div class="pq gb-q" data-gqi="' + i + '"><div class="pq-q"><b>' + (i + 1) + '.</b> ' + esc(it.q) + '</div>' +
+      (opts.length ? '<div class="pq-o gb-o">' + opts.map((o, j) => {
+        const sel = ans[i] === j; let cls = '.gb-opt';
+        if(sel) cls += ' sel';
+        if(graded){
+          if(j === it.a) cls += ' ok';
+          if(sel && j !== it.a) cls += ' no';
+        }
+        return '<button type="button" class="gb-opt' + (sel ? ' sel' : '') + (graded && j === it.a ? ' ok' : '') + (graded && sel && j !== it.a ? ' no' : '') + '" data-gopt="' + j + '">' + 'ABCD'[j] + '. ' + esc(o) + '</button>';
+      }).join('') + '</div>' : '') +
+      (graded ? '<div class="pq-k gb-k">' + (ans[i] === it.a ? '✓ 正确' : '✗ 你的答案：' + (ans[i] != null ? ('ABCD'[ans[i]] + '. ' + esc(opts[ans[i]] || '')) : '未作答') + '；正确答案：' + esc('ABCD'[it.a] != null ? 'ABCD'[it.a] + '. ' + it.ans : it.ans)) + (it.tip ? '　' + esc(it.tip) : '') + '</div>' : '') +
+      '</div>';
+  });
+  h += '<div class="ps-foot">在线作答 · 共 ' + (items || []).length + ' 题 · 开放英语知识库（Open English）生成</div></div>';
+  return h;
+}
+function guessBind(){
+  const items = window.__guess || window.__paper || [];
+  const st = window.__guessState || (window.__guessState = {answers:{}, graded:false});
+  const out = $('#gb-out');
+  document.querySelectorAll('.gb-q').forEach(el => {
+    const i = +el.dataset.gqi;
+    el.querySelectorAll('[data-gopt]').forEach(b => b.onclick = () => {
+      st.answers[i] = +b.dataset.gopt; st.graded = false;
+      if(out) out.innerHTML = guessHtml(items, st);
+      const sc = $('#gb-score'); if(sc) sc.textContent = '已答 ' + Object.keys(st.answers).length + ' / ' + items.length;
+      guessBind();
+    });
+  });
+  const sm = $('#gb-submit'); if(sm) sm.onclick = () => {
+    st.graded = true; if(out) out.innerHTML = guessHtml(items, st);
+    let c = 0; const wrongs = [];
+    items.forEach((it, i) => {
+      if(st.answers[i] === it.a) c++;
+      else wrongs.push({ts:Date.now(), q:it.q, type:(PAPER_TYPES[it.tid] ? it.tid : '组卷'), tid:it.tid || '', g:it.g || '', ans:it.ans, opts:it.opts ? it.opts.slice() : [], a:it.a, your:(st.answers[i] != null && it.opts && it.opts[st.answers[i]] != null) ? it.opts[st.answers[i]] : '未作答', tip:it.tip || ''});
+    });
+    if(wrongs.length){
+      const seen = new Set(); const merged = [];
+      wrongs.concat(LEARN.wrongs).forEach(x => { if(x && x.q && !seen.has(x.q)){ seen.add(x.q); merged.push(x); } });
+      LEARN.wrongs = merged.slice(0, 60);
+      learnLogSave();
+    }
+    const sc = $('#gb-score'); if(sc) sc.textContent = '得分 ' + c + ' / ' + items.length + (wrongs.length ? ' · 答错 ' + wrongs.length + ' 题已记入错题本' : ' · 全部正确');
+    guessBind();
+  };
+  const rs = $('#gb-reset'); if(rs) rs.onclick = () => { window.__guessState = {answers:{}, graded:false}; if(out) out.innerHTML = guessHtml(items, window.__guessState); const sc = $('#gb-score'); if(sc) sc.textContent = ''; guessBind(); };
+  const sc0 = $('#gb-score'); if(sc0 && !sc0.textContent) sc0.textContent = '已答 ' + Object.keys(st.answers).length + ' / ' + items.length;
 }
 
 /* ------------------------------------------------------------------ */
@@ -2590,12 +2755,13 @@ function makeWrongPaper(){
   const w = LEARN.wrongs || [];
   if(!w.length) return [];
   const want = Math.min(40, w.length);
-  const items = []; const seenQ = new Set();
+  const items = []; const seenQ = new Set(); const seenG2 = new Set();
   w.forEach(x => {
     if(!x || !x.q || seenQ.has(x.q)) return;
-    const it = {q:x.q, ans:x.ans, tip:x.tip || '', verb: (String(x.ans || '').indexOf('—') >= 0 ? 'b' : 'a'), word: (x.type === 'verb' || x.type === 'third') && x.q ? (String(x.q).match(/“([^”]+)”/) || [])[1] || '' : '', wrongSrc:true};
+    if(x.g && seenG2.has(x.g)) return;
+    const it = {q:x.q, ans:x.ans, tip:x.tip || '', g:x.g || '', tid:x.tid || '', type:x.type || '', verb: (String(x.ans || '').indexOf('—') >= 0 ? 'b' : 'a'), word: (x.type === 'verb' || x.type === 'third') && x.q ? (String(x.q).match(/“([^”]+)”/) || [])[1] || '' : '', wrongSrc:true};
     if(x.opts && x.opts.length >= 2){ it.opts = x.opts.slice(); it.a = (x.a != null && x.a >= 0 && x.a < x.opts.length) ? x.a : Math.max(0, x.opts.indexOf(x.ans)); }
-    seenQ.add(it.q); items.push(it);
+    seenQ.add(it.q); if(it.g) seenG2.add(it.g); items.push(it);
   });
   if(items.length < want || !items.some(z => z.opts && z.opts.length)){
     const cfg = wrongPaperCfg(); cfg.n = want;
@@ -2649,7 +2815,7 @@ function learnLogAddWord(w){
   learnLogSave();
 }
 function learnLogAddPaper(items, done){
-  const pc = (done && done.cfg) ? done.cfg : (window.__paperCfg || PAPER_CFG);
+  const pc = (done && done.cfg) ? done.cfg : ((window.__paperCfg && window.__paperCfg.record) || PAPER_CFG);
   const rec = {ts:Date.now(), title:pc.title || '英语练习', n:(items || []).length, want:pc.n || 10,
     scope:pc.scopeLabel || '', seed:String(pc.seed || ''),
     types:Object.keys(pc.types || {}).map(k => PAPER_TYPES[k] ? PAPER_TYPES[k].n : k),
@@ -2658,6 +2824,9 @@ function learnLogAddPaper(items, done){
   if(done && done.scope) rec.scope = done.scope;
   if(done && done.seed != null) rec.seed = String(done.seed);
   if(done && done.types) rec.types = Object.keys(done.types).map(k => PAPER_TYPES[k] ? PAPER_TYPES[k].n : k);
+  if(done && done.batch) rec.batch = done.batch;
+  if(done && done.excluded != null) rec.excluded = done.excluded;
+  rec.items = (items || []).map(q => ({q:q.q, tid:q.tid || '', g:q.g || '', word:q.word || '', type:q.type || '', ans:q.ans || '', opts:q.opts ? q.opts.slice() : [], a:q.a}));
   LEARN.papers.unshift(rec);
   if(LEARN.papers.length > 20) LEARN.papers.length = 20;
   learnLogSave();
@@ -2668,7 +2837,7 @@ function learnLogAddQuiz(){
   const wrongs = []; let correct = 0;
   qs.forEach((q, i) => {
     if(ans[i] === q.a) correct++;
-    else wrongs.push({ts:Date.now(), q:q.q, type:q.type, ans:q.ans, opts:q.opts ? q.opts.slice() : [], a:q.a, your:(ans[i] != null && q.opts && q.opts[ans[i]] != null) ? q.opts[ans[i]] : '未作答', tip:q.tip || ''});
+    else wrongs.push({ts:Date.now(), q:q.q, type:q.type, tid:q.tid || '', g:q.g || '', ans:q.ans, opts:q.opts ? q.opts.slice() : [], a:q.a, your:(ans[i] != null && q.opts && q.opts[ans[i]] != null) ? q.opts[ans[i]] : '未作答', tip:q.tip || ''});
   });
   LEARN.quizzes.unshift({ts:Date.now(), total:total, correct:correct, wrong:total - correct, title:(window.__quizTitle || '自测'), seed:(QUIZ && QUIZ.paperDone && QUIZ.paperDone.seed) || ''});
   if(LEARN.quizzes.length > 20) LEARN.quizzes.length = 20;
@@ -2691,6 +2860,54 @@ function downloadLearnLog(){
   a.download = 'openenglish-learning-log-' + d.getFullYear() + p(d.getMonth()+1) + p(d.getDate()) + '.json';
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 400);
 }
+function paperScopeKey(cfg){
+  cfg = cfg || {};
+  const t = cfg.scopeType || 'all';
+  if(t === 'stage') return 'st:' + (cfg.stage || 'j1');
+  if(t === 'book') return 'bk:' + (cfg.book || '') + '|' + (cfg.unit || '');
+  if(t === 'exam') return 'ex:' + (cfg.exam || 'gk');
+  if(t === 'cefr') return 'cf:' + (cfg.cefr || 'B1');
+  if(t === 'comp') return 'cp:' + (cfg.comp || 'pet');
+  if(t === 'allStage') return 'as';
+  return 'all:' + (cfg.g || []).join(',');
+}
+function paperCfgKey(cfg){
+  cfg = cfg || {};
+  return paperScopeKey(cfg) + '||' + Object.keys(cfg.types || {}).sort().join(',');
+}
+function paperPoolSize(cfg){
+  const sc = paperScope(cfg);
+  return (sc.pool || []).length;
+}
+function paperScopeSeenG(cfg){
+  const k = paperScopeKey(cfg);
+  const set = new Set();
+  (LEARN.papers || []).forEach(r => {
+    if(r && r.items && r.cfg && paperScopeKey(r.cfg) === k) r.items.forEach(q => {
+      if(q && q.g) set.add(q.g);
+      if(q && q.word && q.tid && (q.tid === 'meaning' || q.tid === 'cnmatch' || q.tid === 'spell' || q.tid === 'ipa' || q.tid === 'pos')){ set.add('m:' + q.word); set.add('w:' + q.word); }
+    });
+  });
+  return set;
+}
+function paperScopeSeen(cfg){
+  const k = paperScopeKey(cfg);
+  const set = new Set();
+  (LEARN.papers || []).forEach(r => {
+    if(r && r.items && r.cfg && paperScopeKey(r.cfg) === k) r.items.forEach(q => set.add(typeof q === 'string' ? q : (q && q.q) || ''));
+  });
+  return set;
+}
+function paperScopeHistoryClean(){
+  const keys = new Set();
+  (LEARN.papers || []).forEach(r => { if(r && r.cfg) { keys.add(paperScopeKey(r.cfg)); keys.add(paperCfgKey(r.cfg)); } });
+  const keep = [];
+  const dropped = [];
+  (LEARN.papers || []).forEach(r => { if(r && r.cfg && keys.has(paperScopeKey(r.cfg))) keep.push(r); else dropped.push(r); });
+  LEARN.papers = keep;
+  learnLogSave();
+  return dropped.length;
+}
 VIEWS.me = function(){
   const st = learnLogSummary();
   const wordChips = LEARN.words.length ? LEARN.words.map(x => '<button class="wlink" data-wd="' + esc(x.w) + '" title="' + esc(learnFmtTime(x.ts)) + '">' + esc(x.w) + '</button><span style="font-size:10.5px;color:#a8a091;margin:0 8px 0 2px">' + esc(learnFmtTime(x.ts).slice(5, 16)) + '</span>').join(' ') : '<span style="color:var(--muted)">还没有查过词。点开任意单词或从知识地图进入词条，就会记在这里。</span>';
@@ -2698,6 +2915,15 @@ VIEWS.me = function(){
     '<div style="margin-top:6px;font-size:12.5px;color:#3a3733">这里自动记下你查过的词、组过的卷、做过的自测和错题。数据存在本机浏览器 <code>localStorage</code>，换浏览器 / 清浏览器数据会丢失；重要记录可点「导出备份 JSON」，在另一台设备「导入备份」。</div>' +
     '<div class="mp-stat">' + [['查词', st.words + ' 个'], ['组卷', st.papers + ' 份'], ['自测', st.quizzes + ' 次'], ['错题', st.wrongs + ' 道']].map(([a,b]) => '<span><b>' + a + '</b> ' + b + '</span>').join('') + '</div>' +
     '<div class="mp-actions" style="margin-top:8px"><button class="mp-btn" id="me-wrong">去错题重练（' + st.wrongs + '）</button><button class="mp-btn" id="me-export">导出备份 JSON</button><button class="mp-btn" id="me-import">导入备份</button><input type="file" id="me-file" accept=".json,application/json" style="display:none"><button class="mp-btn" id="me-clear">清空记录</button><span id="me-msg" style="font-size:11.5px;color:#8a8578;align-self:center"></span></div></div>';
+  const curKey = paperScopeKey(PAPER_CFG);
+  const seenCur = paperScopeSeen(PAPER_CFG).size;
+  const histKeys = [];
+  (LEARN.papers || []).forEach(r => { if(r && r.cfg){ const k = paperScopeKey(r.cfg); if(histKeys.every(x => x[0] !== k)) histKeys.push([k, r.scope || '', r.cfg]); } });
+  h += '<div class="mp-sec">组卷去重 · 历史记录工具</div><div class="card">' +
+    '<div style="font-size:12.5px;color:#3a3733;line-height:1.9">「连续出卷」时按 <b>范围 + 题型</b> 记住出过的题，下次出卷优先避开，保证不重复；当前组卷台范围（' + esc(paperScope(PAPER_CFG).label) + '）已出过 <b>' + seenCur + '</b> 题（历史记录累计，含本次之前）。</div>' +
+    '<div class="mp-actions" style="margin-top:8px"><button class="mp-btn" id="me-hist-clean">清理其他范围的组卷记录</button><span id="me-hist-msg" style="font-size:11.5px;color:#8a8578;align-self:center"></span></div>' +
+    (histKeys.length ? '<div style="margin-top:10px;font-size:12px;color:#5f5a50">历史记录涉及 ' + histKeys.length + ' 个范围（范围 + 题型）：</div>' + histKeys.map(([k, lab, c]) => '<div style="font-size:12px;color:#3a3733;margin:4px 0 0;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap"><span>' + esc(lab || k) + '</span><button class="mp-btn" data-me-hist-del="' + esc(k) + '" style="font-size:11px;padding:2px 9px">删除该范围历史</button></div>').join('') : '') +
+    '</div>';
   h += '<div class="mp-sec">最近查过的词 · ' + st.words + '</div><div class="card" style="line-height:2.1">' + wordChips + '</div>';
   h += '<div class="mp-sec">组卷记录 · ' + st.papers + '</div>';
   if(!LEARN.papers.length) h += '<div class="card">还没有组卷记录。去「组卷台」点一次「生成」，这里会保存卷名、范围、题量、组卷码与题型，之后可按原设置重新生成。</div>';
@@ -2734,6 +2960,12 @@ function bindMe(){
       rd.readAsText(f);
     };
   }
+  const hc = $('#me-hist-clean'); if(hc) hc.onclick = () => { const n = paperScopeHistoryClean(); if($('#me-hist-msg')) $('#me-hist-msg').textContent = n ? '已清理 ' + n + ' 条其他范围的组卷记录' : '没有需要清理的记录'; render(); if($('#me-hist-msg')) $('#me-hist-msg').textContent = n ? '已清理 ' + n + ' 条其他范围的组卷记录' : '没有需要清理的记录'; };
+  document.querySelectorAll('[data-me-hist-del]').forEach(b => b.onclick = () => {
+    const k = b.dataset.meHistDel;
+    LEARN.papers = (LEARN.papers || []).filter(r => !(r && r.cfg && paperScopeKey(r.cfg) === k));
+    learnLogSave(); render();
+  });
   const cl = $('#me-clear'); if(cl) cl.onclick = () => { if(window.confirm('确定清空本地学习记录？查词 / 组卷 / 自测 / 错题都会删除，且不可恢复。')){ learnLogClear(); render(); } };
   document.querySelectorAll('[data-me-delp]').forEach(b => b.onclick = () => { LEARN.papers.splice(+b.dataset.meDelp, 1); learnLogSave(); render(); });
   document.querySelectorAll('[data-me-delw]').forEach(b => b.onclick = () => { LEARN.wrongs.splice(+b.dataset.meDelw, 1); learnLogSave(); render(); });
@@ -2754,6 +2986,7 @@ let curV = 'home';
 const VNOTE = {
   home: () => '',
   wrong: () => '<b>错题重练</b>：错题本里的题（来自「自测」答错）按原顺序拼成一张练习卷，最多 40 题；重做对后到「学习记录」移除。',
+  guess: () => '<b>在线作答 · 自动批改</b>：把这组卷放到网页上当练习做——点选项即作答，点「提交判分」自动算分并显示每题的正确答案与解析；判分后答错的题会记入「学习记录」的错题本。',
   words: () => '<b>词汇表</b>：分级词库 ' + (DATA.stage_words || []).length + ' 词（按学习阶段：学前→小学1-6→小升初预备→初一二三→初高衔接→高中→四级→六级→考研→专四→专八→拓展）+ 教材单元 ' + (DATA.textbook || []).length + ' 册（PEP / 新起点 / 新目标 / 人教 2019 高中 / 新概念）+ 精选 ' + DATA.words.length + ' 词；每词含音标、词性、释义、词频与 10 个考试级别徽章（中考 / 高考 / 四级 / 六级 / 考研 / 托福 / 雅思 / GRE / 专四 / 专八）；「CEFR 分级」子标签按 A1–C2 筛 ' + Object.keys(DATA.cefr_words || {}).length + ' 个带 CEFR 词级的词（按词性标注，来自 CEFR-J 与 Octanove）。',
   word: () => '<b>词条页</b>：输入或点选任意一个词，一页看到它的全部知识 —— 分级词库信息（音标 / 词性 / 核心释义 / 学段 / 10 类考试级别 / 词频）· 一词多义 ' + Object.keys(DATA.word_senses || {}).length + ' 词 / ' + Object.keys(DATA.word_senses || {}).reduce((n,k2)=>n+DATA.word_senses[k2].length,0) + ' 义项（按学段排列）· 含该词的搭配与短语（合并去重）· 动词支配结构 ' + (DATA.verb_patterns || []).length + ' 条 · 小品词义项 · 不规则动词 · 易混辨析。',
   link: () => '<b>连接词反查</b>：' + (DATA.links || []).length + ' 条用法 / ' + new Set((DATA.links || []).map(r => r[0])).size + ' 个连接词 × ' + (DATA.link_funcs || []).length + ' 类语法功能（宾语 / 主语 / 表语 / 同位语从句 · 定语从句关系代词 / 关系副词 / 介词+关系词 · 时间 / 条件 / 原因 / 让步 / 目的 / 结果 / 地点 / 方式 / 比较状语从句 · 强调句 · 形式主语宾语 · there be · 并列句 · 疑问词+不定式 · 固定结构）；支持按连接词反查全部功能、按语法功能看全部连接词、易混对比 ' + (DATA.link_diff || []).length + ' 组。',
@@ -2797,6 +3030,8 @@ function navSnapshot(){
     paperCfg: JSON.parse(JSON.stringify(PAPER_CFG)),
     paper: (curV === 'paper' && window.__paper) ? window.__paper.slice() : null,
     paperCfgShown: window.__paperCfg ? JSON.parse(JSON.stringify(window.__paperCfg)) : null,
+    guess: window.__guess ? window.__guess : null, guessState: window.__guess ? Object.assign({}, window.__guessState || {}) : null,
+    batch: window.__batch ? window.__batch.map(x => ({title:x.title, html:x.html, n:x.n})) : null,
     scrollY: 0
   };
 }
@@ -2872,6 +3107,8 @@ function navRestore(s){
   if(s.paperCfg) PAPER_CFG = Object.assign(paperDefaults(), JSON.parse(JSON.stringify(s.paperCfg)));
   if(s.paper) window.__paper = s.paper.slice();
   if(s.paperCfgShown) window.__paperCfg = JSON.parse(JSON.stringify(s.paperCfgShown));
+  window.__guess = s.guess || null; window.__guessState = s.guessState ? Object.assign({}, s.guessState) : null;
+  window.__batch = s.batch ? s.batch : null;
   render();
   NAV_RESTORING = false;
   window.scrollTo(0, s.scrollY || 0);
@@ -2893,7 +3130,8 @@ function render(){
       if(NAV_STACK.length > 30) NAV_STACK.shift();
     }
   }
-  if(curV !== 'paper' && curV !== 'quiz') window.__paperCfg = null;
+  if(curV !== 'paper' && curV !== 'quiz'){ window.__paperCfg = null; window.__batch = null; window.__quizExclude = null; }
+  if(curV === 'guess' && window.__paper && window.__paper.length) window.__guess = window.__paper;
   if(note) note.innerHTML = (VNOTE[curV] ? VNOTE[curV]() : '');
   if(!v) return;
   try { v.innerHTML = VIEWS[curV] ? VIEWS[curV]() : '<div class="card">未知视图</div>'; }
@@ -3035,15 +3273,34 @@ function bindView(){
         if(!Object.keys(PAPER_CFG.types).length){ PAPER_CFG.types = {meaning:true}; }
         PAPER_CFG.title = ($('#p-title').value || '').trim() || '英语基础知识练习';
         PAPER_CFG.seed = ($('#p-seed').value || '').trim();
+        const seen = paperScopeSeen(PAPER_CFG);
+        PAPER_CFG.exclude = Array.from(seen);
+        PAPER_CFG.excludeG = Array.from(paperScopeSeenG(PAPER_CFG));
+        PAPER_CFG.batch = 0;
+        PAPER_CFG._excl = 1;
         const items = buildPaper(PAPER_CFG);
         window.__paper = items;
         window.__paperCfg = JSON.parse(JSON.stringify(PAPER_CFG));
         window.__paperCfg.cfg = JSON.parse(JSON.stringify(PAPER_CFG));
         window.__paperCfg.type = 'paper';
+        window.__paperCfg.record = JSON.parse(JSON.stringify(PAPER_CFG));
+        window.__paperCfg.excluded = Math.max(0, (PAPER_CFG._excl || 1) - 1);
+        window.__batch = null;
         if($('#p-seed')) $('#p-seed').value = PAPER_CFG.seed;
         try { localStorage.setItem(PAPER_KEY, JSON.stringify(PAPER_CFG)); } catch(e){}
         learnLogAddPaper(items);
         renderPaper();
+        const sm = $('#p-seen'); if(sm) sm.textContent = paperSeenHint(PAPER_CFG);
+      };
+      const bgo = $('#p-batch-go');
+      if(bgo) bgo.onclick = paperBatchWizard;
+      const gbtn = $('#p-guess');
+      if(gbtn) gbtn.onclick = () => {
+        const items = window.__paper || [];
+        if(!items.length){ const pm = $('#p-msg'); if(pm) pm.textContent = '请先生成一份试卷，再点在线作答。'; return; }
+        window.__guess = items; window.__guessState = {answers:{}, graded:false};
+        window.__guessTitle = (window.__paperCfg && window.__paperCfg.title) || '英语练习';
+        curV = 'guess'; render(); window.scrollTo({top:0});
       };
       const copy = (withKey) => {
         const pc = window.__paperCfg || PAPER_CFG;
@@ -3056,9 +3313,12 @@ function bindView(){
       $('#p-key').onchange = renderPaper;
       $('#p-print').onclick = () => window.print();
     }
-    if(window.__paper && window.__paper.length) renderPaper();
+    const sm0 = $('#p-seen'); if(sm0) sm0.textContent = paperSeenHint(PAPER_CFG);
+    if(window.__paper && window.__paper.length && !window.__batch) renderPaper();
+    if(window.__batch && window.__batch.length && $('#p-out')){ /* 连续出卷结果已渲染 */ }
   }
   if(curV === 'me'){ bindMe(); }
+  if(curV === 'guess'){ guessBind(); }
   if(curV === 'wrong'){
     window.__wrongPaper = null;
     const wg = $('#wp-gen');
@@ -3099,7 +3359,7 @@ function bindView(){
       }
       window.__quizTitle = qtitle;
       window.__quizCfg = {scopeType:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.scopeType) || 'stage', stage:qstage, scopeType: (window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.scopeType) || 'stage', book:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.book) || '', unit:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.unit) || '', exam:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.exam) || 'gk', cefr:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.cefr) || 'B1', comp:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.comp) || 'pet', bstage:(window.__paperCfg && window.__paperCfg.cfg && window.__paperCfg.cfg.bstage) || '', n:10, types:qtypes, g:['小学','初中','高中'], title:qtitle, seed:''};
-      QUIZ = buildPaper(Object.assign({}, qtitleCfg(), {_quiz:true}));
+      QUIZ = buildPaper(Object.assign({}, qtitleCfg(), {_quiz:true, exclude:(window.__quizExclude || [])}));
       renderQuiz(); bindQuiz();
       if($('#qz-msg')) $('#qz-msg').textContent = '共 ' + QUIZ.length + ' 题';
     };
