@@ -1,5 +1,27 @@
 # 更新日志 · CHANGELOG
 
+## v1.15 · 2026-12-25 · 图片识词卡升级为 OpenMoji 开源插画 + 词库扩到 501 条
+
+**用户反馈**：v1.14 自绘简笔画「太丑太抽象」（猴子/狐狸/熊都很像），要更好看的开源图片；并补充：数字 one–ten 与加减乘除 plus/minus、emoji 常见人物（uncle/aunt/表姐表弟）、房间（bathroom/kitchen/living room…）、太阳系行星（Sun/Earth/Moon/Mars…）、职业对应机构（primary school/middle school/college/university、hospital、court、shopping mall、火车站、飞机场）、公交/出租/轻轨/地铁/有轨电车、工程机械（卡车/挖掘机/吊车）、国家（国旗）、地理名词（bay/mountain/hill/山谷/山脊/峡湾/沙漠/草原/雪地/平原/高原/丘陵/城市/农村 urban）。
+
+**数据与素材**
+- 图形来源改为开源 emoji 项目 **OpenMoji 15.1.0**（CC BY-SA 4.0，https://openmoji.org ，来自 unpkg `openmoji@15.1.0/color/svg/`），只保留词条用到的 402 个 SVG；经 `数据源/fetch_openmoji.py` 下载并压缩（去 id、去 g 标签、空白压缩）生成 `数据源/emoji图片.json`（约 1.1 MB，内嵌到 `DATA.emoji_pics`）。
+- `数据源/低龄图片词.py` 新增 `V2_GROUPS`：**22 组 501 条 / 457 个词**（数字 17 / 加减乘除 12 / 亲戚 15 / 房间 17 / 学校与设施 18 / 交通工程 22 / 工程机械 8 / 行星 13 / 地形地理 17 / 国旗 18 / 小动物 75 / 交通工具 19 / 蔬菜 20 / 水果 17 / 食物 26 / 身体 14 / 颜色形状 31 / 衣服 20 / 文具学校 30 / 居家 36 / 自然 33 / 家人职业 23）；条目 `[英文, 中文, 学段, 'OM:<hexcode>', 例句]`。
+- 许可：新增 `数据源/emoji图片-LICENSE.txt`（CC BY-SA 4.0 署名文本）；`LICENSE-DATA` 追加第三方图形声明；`SOURCES.md` 加行说明；页面词卡底部注明「OpenMoji · CC BY-SA 4.0」。
+
+**界面与逻辑**
+- `picHtml(icon, cls)` 支持 `OM:` 前缀（viewBox 0 0 72 72，取 `DATA.emoji_pics[hex]`）与旧的 `ICONS`；`lowPicSvg` 委托 `picHtml`，卷面 / 在线作答 / 错题重练自动沿用。
+- 图片识词页分组按钮自动来自 `DATA.low_pics`（22 组 + 全部），搜索与学段筛选照旧。
+- 图片题题库新增「**场景分组池**」：出题时把 number/math/family2/room/place/vehicle2/engineer/planet/geo/flag/animal/veg/fruit/food 的核心词混入（去重、最多 60 个），低龄范围（如小学一年级 50 词）也能出到完整 10 题不重复。
+- `gens.picmean` / `gens.picmatch` 用 `picIsOm ? DATA.emoji_pics[...] : ICONS[...]` 判素材可用；题目带 `picScene`，卷面显示场景名（如「小动物」）。
+- `构建.py` 注入 `emoji_pics`，meta.ver → v1.15。
+
+**验证**
+- `构建.py` → `index.html`（v1.15，4,231,826 字节）；`node --check` 通过。
+- `检查.py` **511 项全过**（新增 3 项：22 组 501 词 / 素材包 400+ SVG 且每个 OM: 可解析 / 页面注明 OpenMoji；并把旧 12 组 198 断言更新）。
+- 无头 Chrome：v1.15 图片页 + 图片题 34 项全过（501 卡 / 501 图标无空 / 23 个分组按钮 / 数字 17、数学 12、行星 13、地理 17、国旗 18、小动物 75 / 搜索 bathroom・kitchen・uncle・mars・bay・plus・China・crane・primary school / 一年级 10 题图片卷渲染 + 在线作答 10/10）。
+- 截图核对 OpenMoji 版图卡（小动物分组、数字分组）与图片试卷；线上抽查 v1.15。
+
 ## v1.14 · 2026-12-25 · 低龄图片识词卡 + 图片题型（看图选词 / 看词选图）
 
 **用户要求**：学前 / 一二年级单词教学要有对应图片（警车 / 消防车 / 火车 / 飞机 / 汽车 / 自行车 / 摩托车…；蔬菜：卷心菜 / 南瓜 / 土豆 / 番茄 / 青菜 / 芹菜…；小动物…），像儿童识词卡 / 挂画；并且要能生成图片配单词、单词选图片的题目。

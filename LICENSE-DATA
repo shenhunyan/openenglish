@@ -31,3 +31,15 @@ Special notice for `数据源/CEFR词表.json`:
   (© Tono Laboratory, TUFS; free use with citation). It is therefore distributed
   under CC BY-SA 4.0, not CC BY 4.0. See `数据源/CEFR词表-LICENSE.txt`.
 
+Third-party graphics: OpenMoji (CC BY-SA 4.0)
+---------------------------------------------
+The picture-vocabulary cards (low-age picture words) use SVG graphics from the
+open-source emoji project OpenMoji (version 15.1.0):
+    All emojis designed by OpenMoji – the open-source emoji and icon project.
+    License: CC BY-SA 4.0  (https://creativecommons.org/licenses/by-sa/4.0/)
+Project: https://openmoji.org/  —  Repository: https://github.com/hfg-gmuend/openmoji
+The OpenMoji graphics (stored in 数据源/emoji图片.json and embedded in index.html)
+remain under CC BY-SA 4.0 and are NOT covered by the Apache-2.0 code license or
+the CC BY 4.0 data license above. They were trimmed only technically (removed
+ids/groups, whitespace) — the artwork itself is unmodified.
+See 数据源/emoji图片-LICENSE.txt for details.

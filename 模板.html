@@ -668,8 +668,21 @@ const ICONS = {
 };
 
 function lowPicGroups(){ return DATA.low_pics || []; }
+const OM_NS = 'xmlns="http://www.w3.org/2000/svg"';
+const SCENE_NAMES = {number:'数字', math:'加减乘除', family2:'亲戚家庭', room:'房间', place:'学校与城市设施', vehicle2:'交通工具', engineer:'工程机械', planet:'太阳系行星', geo:'地形地理', flag:'国家国旗', animal:'小动物', veg:'蔬菜', fruit:'水果', food:'食物饮料', vehicle:'交通工具', family:'家人职业', nature:'自然天气', home:'居家', color:'颜色形状', school:'文具学校', cloth:'衣服'};
+function sceneName(k){ return SCENE_NAMES[k] || k || ''; }
+function picIsOm(icon){ return String(icon || '').indexOf('OM:') === 0; }
+function picHtml(icon, cls){
+  const c = 'lp-ico' + (cls ? ' ' + cls : '');
+  if(picIsOm(icon)){
+    const hc = String(icon).slice(3);
+    const body = (DATA.emoji_pics || {})[hc] || '';
+    return '<svg class="' + c + '" viewBox="0 0 72 72" ' + OM_NS + ' aria-hidden="true">' + body + '</svg>';
+  }
+  return '<svg class="' + c + '" viewBox="0 0 100 100" aria-hidden="true">' + (ICONS[icon] || '') + '</svg>';
+}
 function lowPicIcon(k){ return ICONS[k] || ''; }
-function lowPicSvg(k, cls){ return '<svg class="lp-ico' + (cls ? ' ' + cls : '') + '" viewBox="0 0 100 100" aria-hidden="true">' + lowPicIcon(k) + '</svg>'; }
+function lowPicSvg(k, cls){ return picHtml(k, cls); }
 function lowPicFind(word){
   const w = String(word || '').trim().toLowerCase();
   for(const g of lowPicGroups()) for(const it of g[2]){ if(it[0].toLowerCase() === w || it[1] === word) return {g:g, it:it, word:it[0], zh:it[1], stage:it[2], icon:it[3], ex:it[4]}; }
@@ -691,7 +704,7 @@ VIEWS.pics = function(){
   if(!list.length) return h + '<div class="card">没有符合条件的图片词。</div>';
   h += '<div class="lp-grid">' + list.map(r => '<div class="lp-card" data-wd="' + esc(r.en) + '" title="点看词条">' + lowPicSvg(r.icon) +
     '<div class="lp-en">' + esc(r.en) + '</div><div class="lp-zh">' + esc(r.zh) + '</div><div class="lp-st">' + esc(r.st) + '</div></div>').join('') + '</div>';
-  h += '<div class="vnote" style="margin-top:10px">图片为项目自绘的 <b>矢量简笔画</b>（离线随文件分发，非照片）；按 <b>交通工具 / 小动物 / 蔬菜 / 水果 / 食物饮料 / 身体 / 颜色形状 / 衣服 / 文具学校 / 居家 / 自然 / 家人职业</b> 分组，共 ' + rows.length + ' 个低龄常见词。点卡片看词条；用「图片题」可出「看图选单词 / 看单词选图片」练习。</div>';
+  h += '<div class="vnote" style="margin-top:10px"><b>图片</b>：' + rows.filter(r => String(r.icon).indexOf("OM:") === 0).length + ' 张来自开源 emoji 项目 <b>OpenMoji</b>（CC BY-SA 4.0，OpenMoji.org，离线随文件分发）；另有少量项目自绘图形。共 ' + rows.length + ' 个学前 / 一二年级常见词，覆盖 <b>数字与运算、加减乘除、家庭亲戚、房间、学校与城市设施、交通工具与工程机械、太阳系行星、地形地理、国旗、小动物、蔬菜水果、食物饮料、颜色形状、衣物、文具、居家、自然天气、职业</b>。点卡片看词条；用「批量出图片题」可出「看图选词 / 看词选图」练习。</div>';
   return h;
 };
 VIEWS.words = function(){
@@ -2551,7 +2564,7 @@ function buildPaper(cfg){
             if(cand._pic === 'match'){
               const pool = [cand._imgOpts[0]].concat(cand._picDist || []);
               const sh = shuffleArr(pool.slice(0, Math.min(4, pool.length)));
-              return {q: cand.q, opts: null, imgOpts: sh, a: sh.indexOf(cand._imgOpts[0]), ans: cand.ans, type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || '', pic: 'match', imgRes: cand._imgOpts };
+              return {q: cand.q, opts: null, imgOpts: sh, a: sh.indexOf(cand._imgOpts[0]), ans: cand.ans, type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || '', pic: 'match', imgRes: cand._imgOpts, picScene: cand._picScene || ''};
             }
             // 看图选词：4 个英文选项，干扰项来自其他图片词
             const A = String(cand.ans);
@@ -2559,7 +2572,7 @@ function buildPaper(cfg){
             for(const d of shuffleArr(cand.dist || [])){ if(opts.length >= 4) break; if(d && !seenO.has(d)){ seenO.add(d); opts.push(d); } }
             if(opts.length < 4) return null;
             const sh = shuffleArr(opts);
-            return {q: cand.q, opts: sh, a: sh.indexOf(A), ans: String(cand.ans), type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || '', pic: 'mean', img: cand._img };
+            return {q: cand.q, opts: sh, a: sh.indexOf(A), ans: String(cand.ans), type: PAPER_TYPES[cand.tid].n, tid: cand.tid, g: cand.g || '', tip: cand.tip || '', word: cand.word || '', pic: 'mean', img: cand._img, _picScene: cand._picScene || ''};
           }
           const o = buildOpts(cand.ans, cand.dist);
           if(!o){ noOpt++; continue; }
@@ -2750,22 +2763,34 @@ function buildPaper(cfg){
       if((cfg.picGroup || 'all') !== 'all' && g[0] !== cfg.picGroup) return;
       picRows.push({en:it[0], zh:it[1], st:it[2], icon:it[3], ex:it[4], g:g[0], gn:g[1]});
     }));
-    if(cfg._picStage && !picRows.length){ /* fallback: ignore stage filter */ }
+    // 场景分组（v1.15）：每个分组的核心词作为"看图选词 / 看词选图"的额外出题池（只取前 14 个组，避免太大）
+    const SCENE_GROUPS = ['number','math','family2','room','place','vehicle2','engineer','planet','geo','flag','animal','veg','fruit','food'];
+    if(picScopeOk && (cfg.picGroup || 'all') === 'all'){
+      const pool = [];
+      (DATA.low_pics || []).forEach(g => {
+        if(SCENE_GROUPS.indexOf(g[0]) < 0) return;
+        g[2].forEach(it => { if(it[3] && it[3].indexOf('OM:') === 0 && (DATA.emoji_pics || {})[it[3].slice(3)]) pool.push({en:it[0], zh:it[1], st:it[2], icon:it[3], ex:it[4] || '', g:g[0], gn:g[1], scene:true}); });
+      });
+      // 去重（同 en+icon）
+      const seen = new Set(); const extra = [];
+      pool.forEach(x => { const k = x.en.toLowerCase() + '|' + x.icon; if(seen.has(k)) return; seen.add(k); extra.push(x); });
+      if(extra.length) picRows.push.apply(picRows, extra.slice(0, 60));
+    }
     const picDist = (r, get) => shuffleArr(picRows.filter(x => x.en !== r.en && get(x) !== get(r))).slice(0, 9).map(get);
     const picShuffledMean = shuffleArr(picRows), picShuffledMatch = shuffleArr(picRows);
     gens.picmean = take(picShuffledMean, r => {
-      if(!r.icon || !ICONS[r.icon]) return null;
+      if(!r.icon || !(picIsOm(r.icon) ? (DATA.emoji_pics || {})[String(r.icon).slice(3)] : ICONS[r.icon])) return null;
       const d = shuffleArr(picRows.filter(x => x.en !== r.en)).slice(0, 10).map(x => x.en);
       d.unshift('__NOPE__');
-      return {q: '【看图选词】的图对应哪个单词？', _pic: 'mean', _img: r.icon, ans: r.en,
+      return {q: '【看图选词】的图对应哪个单词？', _pic: 'mean', _img: r.icon, _picScene: r.g, ans: r.en,
               dist: d,
               tip: r.en + ' · ' + r.zh + '（' + r.st + '）' + (r.ex ? '　例：' + r.ex : ''), word: r.en, tid: 'picmean', g: 'pic:' + r.en};
     });
     gens.picmatch = take(picShuffledMatch, r => {
-      if(!r.icon || !ICONS[r.icon]) return null;
+      if(!r.icon || !(picIsOm(r.icon) ? (DATA.emoji_pics || {})[String(r.icon).slice(3)] : ICONS[r.icon])) return null;
       const dist = picDist(r, x => x.icon);
       if(dist.length < 3) return null;
-      return {q: '【看词选图】“' + r.en + '（' + r.zh + '）” 选对应的图：', _pic: 'match', _imgOpts: [r.icon], ans: r.icon,
+      return {q: '【看词选图】“' + r.en + '（' + r.zh + '）” 选对应的图：', _pic: 'match', _imgOpts: [r.icon], _picScene: r.g, ans: r.icon,
               dist: dist, _picDist: dist,
               tip: r.en + ' · ' + r.zh + '（' + r.st + '）', word: r.en, tid: 'picmatch', g: 'pic:' + r.en};
     });
@@ -2817,7 +2842,7 @@ function paperToHtml(items, cfg, withKey){
     '<div class="ps-sub">' + (cfg && cfg.scopeLabel ? '范围：' + esc(cfg.scopeLabel) + '　·　' : '') + (cfg && cfg.seed ? '组卷码：' + esc(String(cfg.seed).slice(0, 12)) + '　·　' : '') + (withKey ? '教师卷（含答案）' : '学生卷') + '</div></div>';
   (items || []).forEach((it, i) => {
     let extra = '';
-    if(it.pic === 'mean') extra = '<div class="pq-pic">' + lowPicSvg(it.img) + '</div>';
+    if(it.pic === 'mean') extra = '<div class="pq-pic">' + lowPicSvg(it.img) + '</div>' + (it.picScene ? '<div class="pq-scene">' + esc(sceneName(it.picScene)) + '</div>' : '');
     else if(it.pic === 'match' && it.imgOpts) extra = '<div class="pq-pic-row">' + it.imgOpts.map((ic, j) => '<div class="pq-pic-opt"><div class="pq-pic-a">' + 'ABCD'[j] + '</div>' + lowPicSvg(ic) + '</div>').join('') + '</div>';
     const ansTxt = it.pic === 'match' ? (it.imgOpts ? 'ABCD'[it.a] + '（图）' + it.ans : it.ans) : it.ans;
     h += '<div class="pq"><div class="pq-q"><b>' + (i + 1) + '.</b> ' + esc(it.q) + '</div>' + extra +
@@ -3084,7 +3109,7 @@ function guessHtml(items, st){
     const opts = it.opts || [];
     const ans = st.answers || {};
     let imgBlock = '';
-    if(it.pic === 'mean') imgBlock = '<div class="pq-pic">' + lowPicSvg(it.img) + '</div>';
+    if(it.pic === 'mean') imgBlock = '<div class="pq-pic">' + lowPicSvg(it.img) + '</div>' + (it.picScene ? '<div class="pq-scene">' + esc(sceneName(it.picScene)) + '</div>' : '');
     else if(it.pic === 'match' && it.imgOpts) imgBlock = '<div class="pq-pic-row">' + it.imgOpts.map((ic, j) => '<div class="pq-pic-opt gb-pic' + (ans[i] === j ? ' sel' : '') + (graded ? (j === it.a ? ' ok' : (ans[i] === j ? ' no' : '')) : '') + '" data-gopt="' + j + '"><div class="pq-pic-a">' + 'ABCD'[j] + '</div>' + lowPicSvg(ic) + '</div>').join('') + '</div>';
     h += '<div class="pq gb-q" data-gqi="' + i + '"><div class="pq-q"><b>' + (i + 1) + '.</b> ' + esc(it.q) + '</div>' + imgBlock +
       (opts.length ? '<div class="pq-o gb-o">' + opts.map((o, j) => {
@@ -3231,7 +3256,7 @@ function learnLogAddPaper(items, done){
   if(done && done.types) rec.types = Object.keys(done.types).map(k => PAPER_TYPES[k] ? PAPER_TYPES[k].n : k);
   if(done && done.batch) rec.batch = done.batch;
   if(done && done.excluded != null) rec.excluded = done.excluded;
-  rec.items = (items || []).map(q => ({q:q.q, tid:q.tid || '', g:q.g || '', word:q.word || '', type:q.type || '', ans:q.ans || '', opts:q.opts ? q.opts.slice() : [], a:q.a, pic:q.pic || '', img:q.img || '', imgOpts:q.imgOpts ? q.imgOpts.slice() : undefined}));
+  rec.items = (items || []).map(q => ({q:q.q, tid:q.tid || '', g:q.g || '', word:q.word || '', type:q.type || '', ans:q.ans || '', opts:q.opts ? q.opts.slice() : [], a:q.a, pic:q.pic || '', img:q.img || '', imgOpts:q.imgOpts ? q.imgOpts.slice() : undefined, picScene:q.picScene || ''}));
   LEARN.papers.unshift(rec);
   if(LEARN.papers.length > 20) LEARN.papers.length = 20;
   learnLogSave();

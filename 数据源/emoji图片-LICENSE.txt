@@ -1,0 +1,18 @@
+OpenMoji 彩色 SVG 素材（数据源/emoji图片.json）
+====================================================
+本项目的"图片识词卡"使用了开源 emoji 项目 OpenMoji 的彩色 SVG 文件（经裁剪 viewBox/去 id 后内嵌）。
+
+- 项目：OpenMoji — Open-source emojis for designers, developers and everyone else!
+- 作者：HfG Schwäbisch Gmünd（Benedikt Groß、Daniel Utz 与 70+ 学生及外部贡献者）
+- 网站：https://openmoji.org/  仓库：https://github.com/hfg-gmuend/openmoji
+- 版本：15.1.0（通过 unpkg 获取 color/svg/<hex>.svg）
+- 许可：Creative Commons Attribution-ShareAlike 4.0 International（CC BY-SA 4.0）
+  https://creativecommons.org/licenses/by-sa/4.0/
+- 署名（引用要求）：
+    All emojis designed by OpenMoji – the open-source emoji and icon project.
+    License: CC BY-SA 4.0
+- 说明：
+  * 页面「图片识词」「组卷台·图片题型」中使用的 OpenMoji 图形保留 CC BY-SA 4.0 许可；
+    本项目仅对其做技术性裁剪（去 id、去 g 标签、空白压缩），未改动图形造型。
+  * 本项目其余代码与自建数据为 Apache-2.0；OpenMoji 图形不适用 Apache-2.0，须按 CC BY-SA 4.0 使用与再分发。
+  * 另有少量项目自绘的矢量简笔画（模板.html 中 ICONS），同样随项目分发。

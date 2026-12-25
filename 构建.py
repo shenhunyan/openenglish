@@ -28,7 +28,7 @@ _cefr_rows = sum(len(v) for v in _cefr['words'].values())
 _pa = json.load(io.open(os.path.join(SRC, '音素音频.json'), encoding='utf-8'))
 
 payload = {
-    'meta': {'ver': 'v1.14', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v1.15', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'phoneme_audio': _pa['audio'],
@@ -145,6 +145,9 @@ payload['textbook'] = _tb['books']
 # v1.14：低龄图片识词卡（学前 / 一二年级常见词 + 图标键）
 _lp = 低龄图片词.pic_payload()['low_pics']
 payload['low_pics'] = _lp
+# v1.15：OpenMoji 彩色 SVG 素材（CC BY-SA 4.0，OpenMoji 项目）；只带用到的编码
+_ep = json.load(io.open(os.path.join(SRC, 'emoji图片.json'), encoding='utf-8'))
+payload['emoji_pics'] = _ep
 
 data_json = json.dumps(payload, ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')
 tpl = io.open(os.path.join(HERE, '模板.html'), encoding='utf-8').read()
@@ -185,7 +188,7 @@ stats = {
     'write_intents': len(写作表达.INTENTS), 'write_exprs': len(写作表达.EXPRS), 'write_formal': {k: sum(1 for r in 写作表达.EXPRS if r[3] == k) for k in ('正式', '中性', '口语')},
     'cefr_words': len(_cefr['words']), 'cefr_entries': _cefr_rows, 'cefr_grammar': len(国际分级.CEFR_GRAMMAR), 'cefr_exams': len(国际分级.CEFR_EXAMS), 'cefr_level_words': _cefr['meta'].get('level_words', {}),
     'semantic_fields': len(语义场.FIELDS), 'field_words': len(语义场.FIELD_WORDS), 'antonym_pairs': len(语义场.ANTONYMS),
-    'low_pics': sum(len(g[2]) for g in _lp), 'low_pic_groups': len(_lp),
+    'low_pics': sum(len(g[2]) for g in _lp), 'low_pic_groups': len(_lp), 'emoji_pics': len(_ep),
     'roots': len(词根.ROOTS), 'affixes': len(词根.AFFIXES), 'root_prefix': sum(1 for r in 词根.AFFIXES if r[0] == '前缀'), 'root_suffix': sum(1 for r in 词根.AFFIXES if r[0] == '后缀'), 'families': len(词根.FAMILIES), 'family_nodes': len(_fam_nodes),
 }
 print(json.dumps(stats, ensure_ascii=False))
