@@ -9,7 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '数据源')
 sys.path.insert(0, SRC)
 
-import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构, 介词语义, 连接词, 词根, 语义场, 国际分级, 写作表达, 低龄图片词
+import 语音, 词法, 语法, 课标, 词汇, 词类, 句子, 句式题库, 短语, 搭配, 句型转换, 小品词, 级别, 竞赛考级, 词义, 动词结构, 介词语义, 连接词, 词根, 语义场, 国际分级, 写作表达, 低龄图片词, 写作进阶
 
 _fam_nodes = []
 
@@ -28,7 +28,7 @@ _cefr_rows = sum(len(v) for v in _cefr['words'].values())
 _pa = json.load(io.open(os.path.join(SRC, '音素音频.json'), encoding='utf-8'))
 
 payload = {
-    'meta': {'ver': 'v1.15', 'built': date.today().isoformat()},
+    'meta': {'ver': 'v1.16', 'built': date.today().isoformat()},
     'letters': 语音.LETTERS,
     'phonemes': 语音.PHONEMES,
     'phoneme_audio': _pa['audio'],
@@ -115,6 +115,13 @@ payload = {
     # v1.7 模块⑨
     'write_intents': 写作表达.INTENTS,
     'write_exprs': 写作表达.EXPRS,
+    # v1.16 写作进阶：段落组织 / 写作题型 / 论证衔接
+    'para_funcs': 写作进阶.PARA_FUNCS,
+    'para_func_note': 写作进阶.PARA_FUNC_NOTE,
+    'write_tasks': 写作进阶.WRITE_TASKS,
+    'write_specs': 写作进阶.WRITE_SPECS,
+    'arg_funcs': 写作进阶.ARG_FUNCS,
+    'essay_pat': 写作进阶.ESSAY_PAT,
     # v0.7 新增
     'exams': 竞赛考级.EXAMS,
     'exam_ladder': 竞赛考级.EXAM_LADDER,
@@ -186,6 +193,7 @@ stats = {
     'sense_tags': len(介词语义.TAGS), 'sense_tag_dist': _sem,
     'link_words': len({r[0] for r in 连接词.LINKS}), 'links': len(连接词.LINKS), 'link_funcs': len(连接词.FUNCS), 'link_diff': len(连接词.LINK_DIFF),
     'write_intents': len(写作表达.INTENTS), 'write_exprs': len(写作表达.EXPRS), 'write_formal': {k: sum(1 for r in 写作表达.EXPRS if r[3] == k) for k in ('正式', '中性', '口语')},
+    'para_funcs': len(写作进阶.PARA_FUNCS), 'para_func_note': len(写作进阶.PARA_FUNC_NOTE), 'write_tasks': len(写作进阶.WRITE_TASKS), 'write_specs': len(写作进阶.WRITE_SPECS), 'arg_funcs': len(写作进阶.ARG_FUNCS), 'essay_pat': len(写作进阶.ESSAY_PAT),
     'cefr_words': len(_cefr['words']), 'cefr_entries': _cefr_rows, 'cefr_grammar': len(国际分级.CEFR_GRAMMAR), 'cefr_exams': len(国际分级.CEFR_EXAMS), 'cefr_level_words': _cefr['meta'].get('level_words', {}),
     'semantic_fields': len(语义场.FIELDS), 'field_words': len(语义场.FIELD_WORDS), 'antonym_pairs': len(语义场.ANTONYMS),
     'low_pics': sum(len(g[2]) for g in _lp), 'low_pic_groups': len(_lp), 'emoji_pics': len(_ep),

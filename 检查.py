@@ -647,6 +647,18 @@ chk('const ICONS = {' in html and 'function lowPicSvg' in html and 'VIEWS.pics' 
 chk('picmean' in html and 'picmatch' in html and '【看图选词】' in html and '【看词选图】' in html and 'imgOpts' in html, 'v1.14：图片题型「看图选词 / 看词选图」接入组卷')
 chk('id="p-picgroup"' in html and 'id="p-picstage"' in html and '图片范围' in html and 'openPicPaper' in html, 'v1.14：组卷台图片范围选择 + 图片识词页批量出图片题')
 chk('pq-pic' in html and 'pq-pic-row' in html and 'gb-pic' in html, 'v1.14：卷面与在线作答渲染图片题')
+# --- v1.16 写作进阶（段落组织 / 写作题型 / 论证衔接） ---
+chk('para_funcs' in D and len(D['para_funcs']) == 68 and all(len(r) == 7 for r in D['para_funcs']), 'v1.16：段落组织过渡语 68 条（功能/英文表达/中文/类型/后接/例句/学段）')
+chk('para_func_note' in D and len(D['para_func_note']) == 10, 'v1.16：语篇功能分组说明 10 类（起/承/转/层进/例证/因果/对比/让步/排序/总结）')
+_pf = {r[0] for r in D['para_funcs']}
+chk({'起','承','转','层进','例证','因果','对比','让步','排序','总结'} <= _pf, 'v1.16：过渡语覆盖 openyuwen 式 10 类语篇功能')
+chk('write_tasks' in D and len(D['write_tasks']) == 12 and all(len(r) == 8 for r in D['write_tasks']), 'v1.16：写作题型 12 种（代号/题型/适用考试/要求/格式/范式/开头/结尾）')
+chk('write_specs' in D and len(D['write_specs']) == 5, 'v1.16：中高考四六级考研写作要求对照 5 条')
+chk('arg_funcs' in D and len(D['arg_funcs']) == 11 and all(len(r) == 6 for r in D['arg_funcs']), 'v1.16：论证方式 11 种与英文衔接句式')
+chk('essay_pat' in D and len(D['essay_pat']) == 12 and all(len(r) == 4 for r in D['essay_pat']), 'v1.16：段落骨架模板 12 条')
+chk('function ewParaTable' in html and 'function ewWriteTaskCard' in html and 'function ewArgTable' in html and 'function ewParaChips' in html, 'v1.16：写作进阶渲染函数存在')
+chk("['para', '段落组织']" in html and "['task', '写作题型']" in html and "['arg', '论证衔接']" in html and 'data-ewpf' in html, 'v1.16：写作页新增 段落组织 / 写作题型 / 论证衔接 三个子标签')
+chk('EW_PFUNC' in html and 'EW_PFUNC_ORDER' in html, 'v1.16：语篇功能筛选状态与顺序常量存在')
 # 数据口径核验（与 paperScope 同口径）
 _sw8 = D['stage_words']
 chk(sum(1 for r in _sw8 if r[4] == 8) == 483 and sum(1 for r in _sw8 if (r[6] & 1)) == 1962 and sum(1 for r in _sw8 if (r[6] & 2)) == 3737, '学段初一 483 词 / 中考词表 1962 / 高考词表 3737')

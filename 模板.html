@@ -1749,7 +1749,9 @@ let EW_MODE = 'intent';
 let EW_Q = '';
 let EW_INTENT = '原因';
 let EW_FORMAL = 'all';
+let EW_PFUNC = 'all';
 const EW_FORMAL_ORDER = ['正式', '中性', '口语'];
+const EW_PFUNC_ORDER = ['起','承','转','层进','例证','因果','对比','让步','排序','总结'];
 const EW_FORMAL_DESC = {正式:'书面语、学术写作、正式信件与演讲', 中性:'通用：作文、书面与日常口语都常见', 口语:'日常对话、非正式便条与口语表达'};
 function ewMembers(name){ return (DATA.write_exprs || []).filter(r => r[0] === name); }
 function ewExpr(w){
@@ -1790,10 +1792,80 @@ function ewWordHits(q){
   });
   return {exact: exact, related: related};
 }
+function ewParaTable(rows, opts){
+  opts = opts || {};
+  const hl = opts.hl ? String(opts.hl).toLowerCase() : '';
+  return '<table class="tbl"><tr><th style="width:52px">功能</th><th style="width:24%">英文表达</th><th style="width:14%">中文</th><th style="width:84px">类型</th><th style="width:12%">后接结构</th><th>例句</th><th style="width:52px">学段</th></tr>' +
+    rows.map(r => '<tr' + (hl && String(r[1]).toLowerCase().indexOf(hl) >= 0 ? ' class="cur"' : '') + '>' +
+      '<td><span class="sem-tag">' + esc(r[0]) + '</span></td>' +
+      '<td>' + ewExpr(r[1]) + '</td><td>' + esc(r[2]) + '</td><td class="mono">' + esc(r[3]) + '</td><td>' + esc(r[4]) + '</td><td class="mono">' + esc(r[5]) + '</td><td>' + lvTag(r[6]) + '</td></tr>').join('') + '</table>';
+}
+function ewParaChips(active){
+  const PN = DATA.para_func_note || [];
+  const PF = DATA.para_funcs || [];
+  const fc = {}; EW_PFUNC_ORDER.forEach(f => fc[f] = PF.filter(r => r[0] === f).length);
+  return '<div class="prep-grid" style="margin-bottom:10px"><span style="align-self:center;font-size:12px;color:var(--muted)">按语篇功能（起 / 承 / 转 / 合…）</span>' +
+    [['all', '全部']].concat(EW_PFUNC_ORDER.map(f => [f, f])).map(([k, n]) => {
+      const note = (PN.find(x => x[0] === k) || [k, ''])[1];
+      return '<button class="prep-chip' + (active === k ? ' on' : '') + '" data-ewpf="' + esc(k) + '" title="' + esc(note) + '">' + esc(n) + '<i>' + (k === 'all' ? PF.length : fc[k]) + '</i></button>';
+    }).join('') + '</div>';
+}
+function ewWriteTaskCard(t){
+  return '<div class="card" style="margin-bottom:10px">' +
+    '<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap"><span style="font-size:18px;font-weight:700">' + esc(t[1]) + '</span>' +
+    '<span class="sem-tag">' + esc(t[2]) + '</span></div>' +
+    '<div style="margin-top:6px;font-size:13px;color:#3a3733"><b>要求</b>：' + esc(t[3]) + '</div>' +
+    '<div style="margin-top:4px;font-size:12.5px;color:#5f5a50"><b>格式</b>：' + esc(t[4]) + '</div>' +
+    '<div class="vnote" style="margin:8px 0 0"><b>写作范式</b>：' + esc(t[5]) + '</div>' +
+    '<div style="margin-top:6px;font-size:12.5px"><b>常用开头</b>：' + ewExpr(t[6]) + '　<b>常用结尾</b>：' + ewExpr(t[7]) + '</div>' +
+    '</div>';
+}
+function ewArgTable(rows){
+  return '<table class="tbl"><tr><th style="width:96px">论证方式</th><th style="width:20%">英文衔接</th><th style="width:18%">论证模板</th><th>例句</th></tr>' +
+    rows.map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td><td class="mono">' + esc(r[4]) + '</td></tr>').join('') + '</table>';
+}
 function renderWriting(){
   const out = $('#ew-out'), cnt = $('#ew-cnt'); if(!out) return;
   const INT = DATA.write_intents || [], EX = DATA.write_exprs || [];
   const q = (EW_Q || '').trim().toLowerCase();
+  /* ---- v1.16 新增四块：段落组织 / 写作题型 / 论证衔接 / 段落模板 ---- */
+  if(EW_MODE === 'para'){
+    const PF = DATA.para_funcs || [];
+    const list = EW_PFUNC === 'all' ? PF : PF.filter(r => r[0] === EW_PFUNC);
+    if(cnt) cnt.textContent = '语篇功能过渡语 ' + list.length + ' 条' + (EW_PFUNC !== 'all' ? '（只看「' + EW_PFUNC + '」）' : '');
+    let h = ewParaChips(EW_PFUNC);
+    const PN = DATA.para_func_note || [];
+    if(EW_PFUNC !== 'all'){
+      const note = (PN.find(x => x[0] === EW_PFUNC) || [EW_PFUNC, ''])[1];
+      h += '<div class="vnote" style="margin-bottom:8px"><b>' + esc(EW_PFUNC) + '</b>：' + esc(note) + '</div>';
+    }
+    h += ewParaTable(list, {hl: ''});
+    out.innerHTML = h; return;
+  }
+  if(EW_MODE === 'task'){
+    const WT = DATA.write_tasks || [], SP = DATA.write_specs || [];
+    if(cnt) cnt.textContent = '写作题型 ' + WT.length + ' 种 · 考试要求对照 ' + SP.length + ' 条';
+    let h = '<div class="prep-h"><b>各考试写作要求对照</b><span>字数 / 体裁 / 评分要点</span></div>' +
+      '<table class="tbl"><tr><th style="width:80px">考试</th><th style="width:150px">字数要求</th><th>常见体裁</th><th>评分要点</th></tr>' +
+      SP.map(r => '<tr><td><b>' + esc(r[0]) + '</b></td><td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>').join('') + '</table>' +
+      '<div class="sec-t">常见写作题型 · ' + WT.length + ' 种</div>' + WT.map(ewWriteTaskCard).join('');
+    out.innerHTML = h; return;
+  }
+  if(EW_MODE === 'arg'){
+    const AR = DATA.arg_funcs || [], EP = DATA.essay_pat || [];
+    if(cnt) cnt.textContent = '论证方式 ' + AR.length + ' 种 · 段落骨架模板 ' + EP.length + ' 条';
+    let h = '<div class="vnote">借鉴语文「论证方法」的分类框架（举例 / 对比 / 因果 / 让步 / 引用 / 比喻 / 归纳 / 演绎 / 类比 / 反面 / 数据论证），整理成英语议论文写作可直接套用的<b>衔接表达 + 论证模板 + 例句</b>。用在「主体段」的层次里，比单纯罗列理由更有说服力。</div>' +
+      ewArgTable(AR);
+    const byStyle = {};
+    EP.forEach(r => { (byStyle[r[0]] = byStyle[r[0]] || []).push(r); });
+    h += '<div class="sec-t">段落骨架模板</div>';
+    Object.keys(byStyle).forEach(st => {
+      h += '<div class="prep-h"><b>' + esc(st) + '</b></div>' +
+        '<table class="tbl"><tr><th style="width:110px">段位</th><th>句式骨架</th><th style="width:28%">说明</th></tr>' +
+        byStyle[st].map(r => '<tr><td><b>' + esc(r[1]) + '</b></td><td class="mono">' + esc(r[2]) + '</td><td>' + esc(r[3]) + '</td></tr>').join('') + '</table>';
+    });
+    out.innerHTML = h; return;
+  }
   if(EW_MODE === 'formal'){
     const fc = {}; EW_FORMAL_ORDER.forEach(f => fc[f] = EX.filter(r => r[3] === f).length);
     const list = EW_FORMAL === 'all' ? EX : EX.filter(r => r[3] === EW_FORMAL);
@@ -1879,12 +1951,12 @@ function renderWriting(){
 }
 VIEWS.writing = function(){
   const EX = DATA.write_exprs || [];
-  const tabs = [['intent', '按表达意图看'], ['word', '按英文表达查'], ['formal', '按正式度看']];
+  const tabs = [['intent', '按表达意图看'], ['word', '按英文表达查'], ['formal', '按正式度看'], ['para', '段落组织'], ['task', '写作题型'], ['arg', '论证衔接']];
   return '<div class="fbar"><span>查表达意图或英文表达</span><input id="ew-q" placeholder="原因 / 转折 / because / however / 建议" value="' + esc(EW_Q) + '" style="width:330px">' +
     '<span id="ew-cnt" class="cnt"></span></div>' +
     '<div class="subtab">' + tabs.map(([k, n]) => '<button data-ewm="' + k + '"' + (EW_MODE === k ? ' class="on"' : '') + '>' + n + '</button>').join('') + '</div>' +
     '<div id="ew-out"></div>' +
-    '<div class="vnote" style="margin-top:14px">按<b>表达意图</b>（中文概念）反查英文表达：' + (DATA.write_intents || []).length + ' 类意图（原因 / 结果 / 让步 / 转折 / 递进 / 比较 / 假设 / 观点 / 可能性 / 赞同与反对 / 建议与请求 / 总结）；每条给<b>语法类型、正式度（正式 / 中性 / 口语）、后接结构、写法说明、例句、学段</b>，共 ' + EX.length + ' 条表达。可「按英文表达查」看一个词能表达哪些意图（如 however / while 跨意图），「按正式度看」对比书面与口语；词条页同步显示。</div>';
+    '<div class="vnote" style="margin-top:14px">按<b>表达意图</b>（中文概念）反查英文表达：' + (DATA.write_intents || []).length + ' 类意图（原因 / 结果 / 让步 / 转折 / 递进 / 比较 / 假设 / 观点 / 可能性 / 赞同与反对 / 建议与请求 / 总结）；每条给<b>语法类型、正式度（正式 / 中性 / 口语）、后接结构、写法说明、例句、学段</b>，共 ' + EX.length + ' 条表达。可「按英文表达查」看一个词能表达哪些意图（如 however / while 跨意图），「按正式度看」对比书面与口语；词条页同步显示。' + '　·　<b>v1.16 新增</b>：「段落组织」按语篇功能（起 / 承 / 转 / 层进 / 例证 / 因果 / 对比 / 让步 / 排序 / 总结）查 ' + (DATA.para_funcs || []).length + ' 条承上启下过渡语；「写作题型」整理中高考四六级考研 ' + (DATA.write_tasks || []).length + ' 种常见写作题型（书信 / 通知 / 看图写话 / 议论文 / 图表 / 演讲稿 / 日记 / 读后续写 / 摘要 / 应用文）与各考试字数要求对照；「论证衔接」移植语文论证方法体系，给出 ' + (DATA.arg_funcs || []).length + ' 种论证方式的英文衔接、论证模板与段落骨架。</div>';
 };
 
 /* ------------------------------------------------------------------ */
@@ -3631,7 +3703,7 @@ function navSnapshot(){
     PI_W: PI_W, PI_PREP: PI_PREP, PI_MODE: PI_MODE, PI_SRC: PI_SRC, PI_TAG: PI_TAG,
     LK_W: LK_W, LK_MODE: LK_MODE, LK_FUNC: LK_FUNC,
     FD_MODE: FD_MODE, FD_Q: FD_Q, FD_FIELD: FD_FIELD,
-    EW_MODE: EW_MODE, EW_Q: EW_Q, EW_INTENT: EW_INTENT, EW_FORMAL: EW_FORMAL,
+    EW_MODE: EW_MODE, EW_Q: EW_Q, EW_INTENT: EW_INTENT, EW_FORMAL: EW_FORMAL, EW_PFUNC: EW_PFUNC,
     MP_MODE: MP_MODE, MP_Q: MP_Q,
     WF_MODE: WF_MODE, WR_Q: WR_Q, WR_ROOT: WR_ROOT,
     XF_MODE: XF_MODE, EX_MODE: EX_MODE,
@@ -3648,7 +3720,7 @@ function navIdentity(s){
   if(v === 'word') return 'word|' + s.CUR_WORD;
   if(v === 'map') return 'map|' + s.MP_MODE;
   if(v === 'field') return 'field|' + s.FD_MODE + '|' + (s.FD_MODE === 'fields' ? s.FD_FIELD : s.FD_Q);
-  if(v === 'writing') return 'writing|' + s.EW_MODE + '|' + (s.EW_MODE === 'word' ? s.EW_Q : (s.EW_MODE === 'intent' ? s.EW_INTENT : s.EW_FORMAL));
+  if(v === 'writing') return 'writing|' + s.EW_MODE + '|' + (s.EW_MODE === 'word' ? s.EW_Q : (s.EW_MODE === 'intent' ? s.EW_INTENT : (s.EW_MODE === 'para' ? s.EW_PFUNC : s.EW_FORMAL)));
   if(v === 'link') return 'link|' + s.LK_MODE + '|' + (s.LK_MODE === 'word' ? s.LK_W : (s.LK_MODE === 'func' ? s.LK_FUNC : ''));
   if(v === 'pidx') return 'pidx|' + s.PI_MODE + '|' + s.PI_W + '|' + s.PI_TAG + '|' + s.PI_SRC;
   if(v === 'words') return 'words|' + s.WFILT.tab + '|' + (s.WFILT.tab === 'book' ? s.WFILT.book + '|' + s.WFILT.unit : (s.WFILT.tab === 'stage' ? s.WFILT.stage : (s.WFILT.tab === 'exam' ? s.WFILT.exam : (s.WFILT.tab === 'cefr' ? s.WFILT.cefr : ''))));
@@ -3667,7 +3739,7 @@ function navLabel(s){
   if(v === 'word') return '词条 · ' + s.CUR_WORD;
   if(v === 'map') return '知识地图' + (s.MP_MODE === 'from' && s.MP_Q ? ' · ' + s.MP_Q : '');
   if(v === 'field') return '语义场' + (s.FD_MODE === 'word' && s.FD_Q ? ' · ' + s.FD_Q : (s.FD_MODE === 'fields' ? ' · ' + s.FD_FIELD : ''));
-  if(v === 'writing') return '写作表达' + (s.EW_MODE === 'word' && s.EW_Q ? ' · ' + s.EW_Q : (s.EW_MODE === 'intent' ? ' · ' + s.EW_INTENT : ''));
+  if(v === 'writing') return '写作表达' + (s.EW_MODE === 'word' && s.EW_Q ? ' · ' + s.EW_Q : (s.EW_MODE === 'intent' ? ' · ' + s.EW_INTENT : (s.EW_MODE === 'para' ? ' · 段落组织' : (s.EW_MODE === 'task' ? ' · 写作题型' : (s.EW_MODE === 'arg' ? ' · 论证衔接' : '')))));
   if(v === 'link') return '连接词' + (s.LK_MODE === 'word' ? ' · ' + s.LK_W : '');
   if(v === 'pidx') return '介词反查 · ' + s.PI_W;
   if(v === 'words') return '词汇 · ' + ({stage:'分级词库', book:'教材单元', exam:'按考试级别', cefr:'CEFR 分级', compact:'精选词'}[s.WFILT.tab] || s.WFILT.tab);
@@ -3708,7 +3780,7 @@ function navRestore(s){
   PI_W = s.PI_W; PI_PREP = s.PI_PREP; PI_MODE = s.PI_MODE; PI_SRC = s.PI_SRC; PI_TAG = s.PI_TAG;
   LK_W = s.LK_W; LK_MODE = s.LK_MODE; LK_FUNC = s.LK_FUNC;
   FD_MODE = s.FD_MODE; FD_Q = s.FD_Q; FD_FIELD = s.FD_FIELD;
-  EW_MODE = s.EW_MODE; EW_Q = s.EW_Q; EW_INTENT = s.EW_INTENT; EW_FORMAL = s.EW_FORMAL;
+  EW_MODE = s.EW_MODE; EW_Q = s.EW_Q; EW_INTENT = s.EW_INTENT; EW_FORMAL = s.EW_FORMAL; if(s.EW_PFUNC) EW_PFUNC = s.EW_PFUNC;
   MP_MODE = s.MP_MODE; MP_Q = s.MP_Q;
   WF_MODE = s.WF_MODE; WR_Q = s.WR_Q; WR_ROOT = s.WR_ROOT;
   XF_MODE = s.XF_MODE; EX_MODE = s.EX_MODE;
@@ -4082,6 +4154,8 @@ document.addEventListener('click', e => {
   if(eww){ EW_MODE = 'word'; EW_Q = eww.dataset.eww; if(curV !== 'writing') curV = 'writing'; render(); window.scrollTo({top:0}); return; }
   const ewf = e.target.closest('[data-ewf]');
   if(ewf){ EW_FORMAL = ewf.dataset.ewf; renderWriting(); return; }
+  const ewpf = e.target.closest('[data-ewpf]');
+  if(ewpf){ EW_PFUNC = ewpf.dataset.ewpf; renderWriting(); return; }
   const ewgo = e.target.closest('[data-ewgo]');
   if(ewgo){ EW_MODE = 'intent'; EW_INTENT = ewgo.dataset.ewgo; EW_Q = ''; curV = 'writing'; render(); window.scrollTo({top:0}); return; }
   const fdm = e.target.closest('[data-fdm]');
