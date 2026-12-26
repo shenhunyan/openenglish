@@ -1,5 +1,29 @@
 # 更新日志 · CHANGELOG
 
+## v1.17 · 2026-12-26 · 口语俚语库（119 条 · 带语域标注）
+
+**需求**：补充常见俚语与口语固定搭配，方便学生看懂影视、外刊与日常对话；并明确「非正式、作文慎用」。
+
+**数据（新增 `数据源/口语俚语.py`）**
+- `SLANG` **119 条** × 8 列：`[英文表达, 中文, 语域, 用法/注意, 例句, 例句翻译, 学段, 标签]`
+  - 语域三类：**口语 80 / 俚语 17 / 习语 22**；标签：社交 22 / 评价 18 / 工作学习 14 / 钱物 12 / 情绪 11 / 时间 9 等。
+  - 代表条目：break a leg / piece of cake / no big deal / take it easy / chill out / over the moon / hit the sack / hang out / grab a bite / call it a day / hit the books / long time no see / what's up / you bet / no worries / awesome / that's a rip-off / it's a steal / once in a blue moon / be broke / go Dutch / make ends meet / pull an all-nighter / ace a test 等。
+- `SLANG_NOTE` 3 条语域说明 + `SLANG_REMIND` 慎用提醒（文案）。
+- 标注：**俚语**类明确注「非正式，不要写进中考 / 高考作文」——页面顶部有提示，样例行用「语域」标签着色区分。
+
+**界面与逻辑**
+- 词汇页（`VIEWS.words`）新增子标签 **口语俚语 119**（第 7 个），`WTABS` 加入 `['slang', ...]`。
+- 新视图 `VIEWS.slang()`：搜索框 `#sg-q`（按英文 / 中文 / 例句 / 标签搜）+ 语域 chip（全部 / 口语 / 俚语 / 习语）+ 表格 6 列（表达 · 中文 · 语域 · 用法 · 例句+译文 · 学段）。
+- `WFILT.slangreg` 语域筛选状态；`data-sgreg` 按钮；`[data-sgq]` 全局搜索直达。
+- 全局搜索 `doSearch` 加 slang 命中：搜 `hit the sack` → 「口语俚语：hit the sack」，点进去自动切到 slang 子标签并填 `#sg-q`。
+- `构建.py` 注入 `slang / slang_note / slang_remind` 与统计；`meta.ver → v1.17`。
+
+**验证**
+- 构建 `index.html`（v1.17，4,283,130 字节）；`node --check` 通过。
+- `检查.py` **526 项全过**（+5 项 v1.17 断言）。
+- 无头 Chrome 冒烟 `v117.html` 11 项 + `v117b.html` 6 项全过（7 个词汇子标签 / 119 行 / 点「俚语」17 条 / 搜索 sack 过滤 / 全局搜索直达 slang 并回填 `#sg-q`）。
+- 截图核对口语俚语页（语域标签、例句译文显示正常）。
+
 ## v1.16 · 2026-12-26 · 写作进阶（段落组织 / 写作题型 / 论证衔接）
 
 **需求**：① 补充英语写作的段落常见表达与承上启下；② 补充中高考四六级考研常见写作形式（看图写话、命题作文、书信、格式…）与常见段落表达（firstly / secondly / thirdly / 论证衔接）；③ 参考 openyuwen 的论证方式与对应表达知识库。

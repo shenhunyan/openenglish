@@ -659,6 +659,12 @@ chk('essay_pat' in D and len(D['essay_pat']) == 12 and all(len(r) == 4 for r in 
 chk('function ewParaTable' in html and 'function ewWriteTaskCard' in html and 'function ewArgTable' in html and 'function ewParaChips' in html, 'v1.16：写作进阶渲染函数存在')
 chk("['para', '段落组织']" in html and "['task', '写作题型']" in html and "['arg', '论证衔接']" in html and 'data-ewpf' in html, 'v1.16：写作页新增 段落组织 / 写作题型 / 论证衔接 三个子标签')
 chk('EW_PFUNC' in html and 'EW_PFUNC_ORDER' in html, 'v1.16：语篇功能筛选状态与顺序常量存在')
+chk('slang' in D and len(D['slang']) == 119 and all(len(r) == 8 for r in D['slang']), 'v1.17：口语俚语 119 条（8 列：表达/中文/语域/用法/例句/译文/学段/标签）')
+chk('slang_note' in D and len(D['slang_note']) == 3 and 'slang_remind' in D, 'v1.17：口语俚语语域说明 3 条 + 慎用提醒')
+_sl = {r[2] for r in D['slang']}
+chk(_sl >= {'口语','俚语','习语'}, 'v1.17：俚语表覆盖 口语/俚语/习语 三类语域')
+chk('VIEWS.slang' in html and 'function renderSlang' not in html and "['slang','口语俚语 " in html and 'data-sgreg' in html, 'v1.17：词汇页「口语俚语」子标签与语域筛选存在')
+chk('sg-q' in html and 'WFLT.slangreg' in html or 'WFILT.slangreg' in html, 'v1.17：口语俚语搜索与语域状态存在')
 # 数据口径核验（与 paperScope 同口径）
 _sw8 = D['stage_words']
 chk(sum(1 for r in _sw8 if r[4] == 8) == 483 and sum(1 for r in _sw8 if (r[6] & 1)) == 1962 and sum(1 for r in _sw8 if (r[6] & 2)) == 3737, '学段初一 483 词 / 中考词表 1962 / 高考词表 3737')

@@ -452,8 +452,8 @@ VIEWS.home = function(){
 /* ------------------------------------------------------------------ */
 /* 词汇（v0.5：按学习阶段排序的分级词库 1.78 万词 + 343 精选） */
 /* ------------------------------------------------------------------ */
-let WFILT = {tab:'stage', stage:'all', pos:'all', exam:'all', cefr:'A1', q:'', book:'', unit:''};
-const WTABS = [['stage','分级词库'],['book','教材单元'],['exam','按考试级别'],['cefr','CEFR 分级'],['compact','精选 ' + DATA.words.length + ' 词'],['pics','图片识词 ' + ((DATA.low_pics || []).reduce((n, g) => n + g[2].length, 0))]];
+let WFILT = {tab:'stage', stage:'all', pos:'all', exam:'all', cefr:'A1', q:'', book:'', unit:'', slangreg:'all'};
+const WTABS = [['stage','分级词库'],['book','教材单元'],['exam','按考试级别'],['cefr','CEFR 分级'],['compact','精选 ' + DATA.words.length + ' 词'],['pics','图片识词 ' + ((DATA.low_pics || []).reduce((n, g) => n + g[2].length, 0))],['slang','口语俚语 ' + ((DATA.slang || []).length)]];
 
 /* ---------- 低龄图片识词卡（v1.14）：学前 / 一二年级常见词 + 矢量简笔画（随文件离线） ---------- */
 const ICONS = {
@@ -712,6 +712,7 @@ VIEWS.words = function(){
   const examOpts = EXAM_API.keys.map((k, i) => '<option value="' + k + '"' + (WFILT.exam===k?' selected':'') + '>' + EXAM_NAMES[i] + '</option>').join('');
   let h = '<div class="subtab">' + WTABS.map(([k,n]) => '<button data-wtab="' + k + '"' + (WFILT.tab===k?' class="on"':'') + '>' + n + '</button>').join('') + '</div>';
   if(WFILT.tab === 'pics') return h + VIEWS.pics();
+  if(WFILT.tab === 'slang') return h + VIEWS.slang();
   if(WFILT.tab === 'book'){
     const books = DATA.textbook || [];
     const cur = books.find(b => b.id === WFILT.book) || books[0] || null;
@@ -1949,6 +1950,27 @@ function renderWriting(){
     (others.length ? '<div class="sec-t">其他匹配意图</div>' + others.map(x => '<div class="card" style="margin-bottom:8px"><b>' + esc(x[0]) + '</b> <span class="sem-tag">' + esc(x[1]) + '</span> <span style="color:var(--muted);font-size:12px">' + esc(x[2]) + '</span><div style="margin-top:4px">' + ewMembers(x[0]).slice(0, 6).map(r => ewExpr(r[1])).join('　·　') + '</div></div>').join('') : '');
   out.innerHTML = h;
 }
+VIEWS.slang = function(){
+  const SG = DATA.slang || [], NT = DATA.slang_note || [];
+  const q = (WFILT.q || '').trim().toLowerCase();
+  const regs = ['口语', '俚语', '习语'];
+  let list = SG.filter(r => {
+    if(WFILT.stage !== 'all' && r[6] !== WFILT.stage) return false;
+    if(!q) return true;
+    return (r[0] + ' ' + r[1] + ' ' + r[3] + ' ' + r[4] + ' ' + r[5] + ' ' + r[2] + ' ' + r[7]).toLowerCase().indexOf(q) >= 0;
+  });
+  let h = '<div class="fbar"><span>搜索口语 / 俚语</span><input id="sg-q" placeholder="hit the sack / break a leg / 小菜一碟" value="' + esc(WFILT.q) + '" style="width:280px">' +
+    '<span class="cnt" id="sg-cnt">共 ' + list.length + ' 条</span></div>' +
+    '<div class="prep-grid" style="margin-bottom:8px"><span style="align-self:center;font-size:12px;color:var(--muted)">语域</span>' +
+    [['all','全部'],['口语','口语'],['俚语','俚语'],['习语','习语']].map(([k,n]) => '<button class="prep-chip' + (WFILT.slangreg === k ? ' on' : '') + '" data-sgreg="' + k + '">' + n + '<i>' + (k === 'all' ? SG.length : SG.filter(r => r[2] === k).length) + '</i></button>').join('') + '</div>' +
+    '<div class="vnote" style="margin-bottom:8px">口语 / 俚语是<b>看懂影视、外刊与日常对话</b>用的，不等于写作规范。<b>俚语（非正式）不要写进中考 / 高考作文</b>，否则会被判「语域不当」；考试时请用书面语替代。</div>';
+  if(WFILT.slangreg && WFILT.slangreg !== 'all') list = list.filter(r => r[2] === WFILT.slangreg);
+  if(!list.length){ h += '<div class="card">没有符合条件的口语 / 俚语。换个关键词或清空搜索。</div>'; return h; }
+  h += '<table class="tbl"><tr><th style="width:20%">英文表达</th><th style="width:16%">中文</th><th style="width:46px">语域</th><th>用法 / 注意</th><th>例句</th><th style="width:52px">学段</th></tr>' +
+    list.map(r => '<tr><td>' + ewExpr(r[0]) + '</td><td>' + esc(r[1]) + '</td><td><span class="reg-tag ' + (r[2]==='俚语'?'口语':r[2]) + '">' + esc(r[2]) + '</span></td><td>' + esc(r[3]) + '</td><td class="mono">' + esc(r[4]) + '<br><span style="color:var(--muted)">' + esc(r[5]) + '</span></td><td>' + lvTag(r[6]) + '</td></tr>').join('') + '</table>';
+  h += '<div class="vnote" style="margin-top:10px">共 ' + SG.length + ' 条；语域分 <b>口语 / 俚语 / 习语</b>，学段为项目推定。' + (NT.length ? '俚语、习语等判断借通行词典与影视/口语语料归纳，并非官方词表。' : '') + '</div>';
+  return h;
+};
 VIEWS.writing = function(){
   const EX = DATA.write_exprs || [];
   const tabs = [['intent', '按表达意图看'], ['word', '按英文表达查'], ['formal', '按正式度看'], ['para', '段落组织'], ['task', '写作题型'], ['arg', '论证衔接']];
@@ -3831,6 +3853,10 @@ function bindView(){
       const pq = $('#lp-q'); if(pq) pq.oninput = e => { LP_FILT.q = e.target.value; render(); const el2 = $('#lp-q'); if(el2){ el2.focus(); el2.setSelectionRange(el2.value.length, el2.value.length); } };
       const pb = $('#lp-batch'); if(pb) pb.onclick = () => { openPicPaper(); };
     }
+    if(WFILT.tab === 'slang'){
+      const sq = $('#sg-q'); if(sq) sq.oninput = e => { WFILT.q = e.target.value; render(); const el2 = $('#sg-q'); if(el2){ el2.focus(); el2.setSelectionRange(el2.value.length, el2.value.length); } };
+      document.querySelectorAll('[data-sgreg]').forEach(b => b.onclick = () => { WFILT.slangreg = b.dataset.sgreg; render(); });
+    }
     const lv = $('#wf-lv'); if(lv) lv.onchange = e => { WFILT.stage = e.target.value; renderWords(); syncLastNav(); };
     const ex = $('#wf-exam'); if(ex) ex.onchange = e => { WFILT.exam = e.target.value; renderWords(); syncLastNav(); };
     const pos = $('#wf-pos'); if(pos) pos.onchange = e => { WFILT.pos = e.target.value; renderWords(); syncLastNav(); };
@@ -4108,6 +4134,8 @@ function doSearch(q){
       out.unshift({v:'writing', t:'写作表达：' + wi[0] + '（' + wi[1] + '）', s: wl2.length + ' 条表达：' + Array.from(new Set(wl2.map(r => r[1]))).slice(0, 6).join(' / ') + '…', eq:wi[0], em:'intent'});
     }
   }
+  const sgr = (DATA.slang || []).filter(r => (r[0] + ' ' + r[1] + ' ' + r[2]).toLowerCase().indexOf(q) >= 0);
+  if(sgr.length) out.unshift({v:'words', t:'口语俚语：' + sgr[0][0], s:sgr.slice(0, 3).map(r => r[0] + ' = ' + r[1] + '（' + r[2] + '）').join('；') + (sgr.length > 3 ? ' …' : ''), sgm:'slang', sgq:q});
   const lkr = linkLookup(q);
   const rf = (DATA.families || []).find(f => f[0].toLowerCase() === q) || (DATA.families || []).find(f => famTreeWords(f[4]).some(w => w.toLowerCase() === q));
   if(rf){ const fw = famTreeWords(rf[4]); out.unshift({v:'wordform', t:'词根词族：' + rf[0] + '（' + rf[1] + '）', s:'词族 ' + fw.length + ' 词：' + fw.slice(0, 6).join(' / ') + '…', rq:rf[0]}); }
@@ -4116,9 +4144,10 @@ function doSearch(q){
   else if(collocLookup(q).rows.length) out.unshift({v:'pidx', t:'反查：含「' + q + '」的搭配', s:'共 ' + collocLookup(q).rows.length + ' 条'});
   (DATA.convert || []).filter(r => (r[0] + ' ' + r[2] + ' ' + r[1]).toLowerCase().indexOf(q) >= 0).slice(0, 3).forEach(r => out.push({v:'xform', t:r[0], s:'句型转换 · ' + r[1]}));
   if(!out.length){ res.innerHTML = '<div style="padding:12px;font-size:12px;color:#8a8578">没有找到。试搜单词（apple）、短语（look after）或语法（现在完成时）。</div>'; res.classList.add('on'); return; }
-  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + (o.lw ? ' data-lw="' + esc(o.lw) + '"' : '') + (o.rq ? ' data-rq="' + esc(o.rq) + '"' : '') + (o.fq ? ' data-fq="' + esc(o.fq) + '" data-fm="' + esc(o.fm || 'fields') + '"' : '') + (o.eq ? ' data-eq="' + esc(o.eq) + '" data-em="' + esc(o.em || 'intent') + '"' : '') + (o.mpm ? ' data-mpm2="' + esc(o.mpm) + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
+  res.innerHTML = out.map(o => '<button data-gv="' + o.v + '"' + (o.sgm ? ' data-sgm="' + esc(o.sgm) + '" data-sgq="' + esc(o.sgq) + '"' : '') + (o.wq ? ' data-wq="' + esc(o.wq) + '"' : '') + (o.lw ? ' data-lw="' + esc(o.lw) + '"' : '') + (o.rq ? ' data-rq="' + esc(o.rq) + '"' : '') + (o.fq ? ' data-fq="' + esc(o.fq) + '" data-fm="' + esc(o.fm || 'fields') + '"' : '') + (o.eq ? ' data-eq="' + esc(o.eq) + '" data-em="' + esc(o.em || 'intent') + '"' : '') + (o.mpm ? ' data-mpm2="' + esc(o.mpm) + '"' : '') + '><span class="nm">' + esc(o.t) + '</span><span class="sn">' + esc(o.s) + '</span></button>').join('');
   res.classList.add('on');
   res.querySelectorAll('[data-gv]').forEach(b => b.onclick = () => {
+    if(b.dataset.sgq){ res.classList.remove('on'); $('#sq').value = ''; WFILT.tab = b.dataset.sgm; WFILT.q = b.dataset.sgq; WFILT.slangreg = 'all'; curV = 'words'; render(); window.scrollTo({top:0}); return; }
     if(b.dataset.wq){ res.classList.remove('on'); $('#sq').value = ''; goWord(b.dataset.wq); return; }
     if(b.dataset.lw){ res.classList.remove('on'); $('#sq').value = ''; goLink(b.dataset.lw); return; }
     if(b.dataset.rq){ res.classList.remove('on'); $('#sq').value = ''; WF_MODE = 'roots'; WR_ROOT = b.dataset.rq; WR_Q = ''; curV = 'wordform'; render(); window.scrollTo({top:0, behavior:'smooth'}); return; }
